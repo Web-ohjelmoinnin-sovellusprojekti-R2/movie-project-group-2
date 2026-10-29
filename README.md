@@ -102,3 +102,17 @@ erDiagram
     Users ||--o{ Custom_Lists : ""
     Groups ||--o{ Custom_Lists : ""
     Custom_Lists ||--o{ List_Items : ""
+
+    
+# How to use
+Make sure Docker Desktop is running.<br>
+Then run: docker compose up --build<br>
+
+When the services have started, open:<br>
+
+Frontend: http://localhost:5173/ <br>
+Backend:  http://localhost:3000/ <br>
+Health:   http://localhost:3000/api/health <br>
+
+Stop application: <br>
+docker compose down -v or without -v if you dont want to delete database data
