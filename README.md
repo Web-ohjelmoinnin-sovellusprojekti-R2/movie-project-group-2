@@ -4,3 +4,6 @@ Rate and talk about movies website
 # frameworks
 CSS: Bootstrap
 React-Router
+
+# API
+TMDB movie databse
