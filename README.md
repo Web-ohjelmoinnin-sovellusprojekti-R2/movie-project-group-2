@@ -2,7 +2,7 @@
 Rate and talk about movies website
 
 # frameworks
-CSS: Bootstrap
+CSS: Bootstrap <br>
 React-Router
 
 # API
