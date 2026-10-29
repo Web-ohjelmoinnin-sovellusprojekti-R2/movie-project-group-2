@@ -27,6 +27,7 @@ function App() {
 
   return (
     <>
+      <h1>Tervetuloa sivustolle</h1>
       <h1>Docker Sample</h1>
       <div className="card">
         {loading && <p>Loading...</p>}
