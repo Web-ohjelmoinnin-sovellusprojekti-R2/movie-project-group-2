@@ -104,12 +104,10 @@ erDiagram
         timestamp cached_at
     }
 
-    Users ||--o{ Groups : ""
     Users ||--o{ Group_Members : ""
     Groups ||--o{ Group_Members : ""
     Groups ||--o{ Group_Messages : ""
     Users ||--o{ Group_Messages : ""
-    Group_Messages ||--o{ Group_Messages : ""
     Users ||--o{ Movie_logs : ""
     Users ||--o{ Custom_Lists : ""
     Groups ||--o{ Custom_Lists : ""
