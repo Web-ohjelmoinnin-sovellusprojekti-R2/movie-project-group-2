@@ -51,13 +51,9 @@ Käyttäjillä ei ole nykyisin riittävästi aikaa kokoontua yhteen katsomaan el
  
 
 | Rooli | Tarve | Oikeudet | 
-
 |---|---|---| 
-
 | **Kirjautumaton vierailija** | Selailla ajankohtaisia elokuvia, lukea julkisia arvosteluja ja hakea teatteriesityksiä. | Selaus- ja hakuoikeudet; ei voi kirjoittaa arvosteluja eikä liittyä ryhmiin. | 
-
 | **Kirjautunut käyttäjä** | Kirjoittaa arvosteluja, hallinnoida omia/yhteisiä toivelistoja, perustaa ryhmiä ja keskustella ryhmissä. | Vierailijan oikeuksien lisäksi arvostelujen luonti (julkinen/ryhmä), toivelistojen hallinta, ryhmien luonti ja niihin liittyminen. | 
-
 | **Ryhmän ylläpitäjä (Admin)** | Hallinnoida ryhmän jäseniä, viestejä ja ryhmän yhteistä toivelistaa. | Käyttäjän oikeuksien lisäksi jäsenten poistaminen ryhmästä, viestien poistaminen sekä ryhmän yhteisen toivelistan muokkaus. | 
 
  
@@ -93,37 +89,21 @@ Jokaisella vaatimuksella on yksilöllinen tunniste. **Must** = ensimmäisen julk
  
 
 | ID | Vaatimus | Prioriteetti | 
-
 |---|---|---| 
-
 | **FR-01** | Käyttäjä voi selailla ja hakea elokuvia etusivulla ilman kirjautumista. | **Must** | 
-
 | **FR-02** | Elokuvien tiedot (julisteet, perustiedot) haetaan ulkoisesta rajapinnasta (esim. TMDB). | **Must** | 
-
 | **FR-03** | Elokuvia voi suodattaa julkaisuvuoden, näyttelijän tai muiden kriteerien mukaan. | **Must** | 
-
 | **FR-04** | Käyttäjä voi rekisteröityä ja kirjautua palveluun. | **Must** | 
-
 | **FR-05** | Kirjautunut käyttäjä voi antaa elokuvalle tähtiarvion (1–5 tähteä, puolikkaat tähdet sallittu) ja kirjoittaa arvostelun aikaleimalla. | **Must** | 
-
 | **FR-06** | Käyttäjä voi valita, meneekö arvostelu julkiseksi vai pelkästään tiettyyn ryhmään. | **Must** | 
-
 | **FR-07** | Käyttäjä voi luoda ryhmän (julkinen tai yksityinen) ja poistua ryhmästä. | **Must** | 
-
 | **FR-08** | Ryhmän jäsenet voivat keskustella ryhmän sisäisessä chatissa (samaantapaan kuin Discord). | **Must** | 
-
 | **FR-09** | Ryhmän ylläpitäjä voi poistaa käyttäjiä ja viestejä ryhmästä. Ryhmässä voi olla useita ylläpitäjiä. | **Must** | 
-
 | **FR-10** | Käyttäjä voi luoda omia toivelistoja (watchlist) ja jakaa niitä muille. | **Must** | 
-
 | **FR-11** | Ryhmäsivulla voidaan pitää yhteistä ryhmän toivelistaa, jota ryhmän ylläpitäjä voi hallinnoida. | **Should** | 
-
 | **FR-12** | Palvelu näyttää elokuvien teatteriesitysajat (esim. Finnkino-integraatio). | **Should** | 
-
 | **FR-13** | Käyttäjä voi vaihtaa näkyvää nimimerkkiään arvosteluissa. | **Should** | 
-
 | **FR-14** | Elokuvasuositukset aiemman arvosteluhistorian ja toivelistojen perusteella. | **Could** | 
-
 | **FR-15** | Kaksivaiheinen tunnistautuminen (2FA) esimerkiksi sähköpostilla kirjautumisen yhteydessä. | **Could** | 
 
  
@@ -149,22 +129,14 @@ Jokaisella vaatimuksella on yksilöllinen tunniste. **Must** = ensimmäisen julk
  
 
 | ID | Vaatimus | Todentaminen | 
-
 |---|---|---| 
-
 | **NFR-01** | **Mobiiliyhteensopivuus:** Käyttöliittymän tulee mukautua saumattomasti mobiililaitteiden näytöille (Responsive design). | Käyttöliittymätestaus eri näytönkoilla. | 
-
 | **NFR-02** | **Kielituki:** Palvelun käyttöliittymä on lähtökohtaisesti suomeksi, ja arkkitehtuurin tulee tukea monikielisyyttä (englanti, ruotsi). | Lokalisointitestaus. | 
-
 | **NFR-03** | **Ulkoasu:** Sivuston ulkoasun tulee olla siisti, selkeä ja asiallinen. | Asiakaskatselmus / UX-arviointi. | 
-
 | **NFR-04** | **Tietoturva:** Salasanat tallennetaan turvallisesti tiivisteinä (hash), ja ryhmäkohtaiset oikeudet tarkistetaan aina taustajärjestelmässä (backend API). | Koodikatselmus ja tietoturvatestaus. | 
 
- 
 
 --- 
-
- 
 
  
 
@@ -207,23 +179,14 @@ Jokaisella vaatimuksella on yksilöllinen tunniste. **Must** = ensimmäisen julk
  
 
 | Viikko | Tavoite ja näytettävä tulos | 
-
 |---|---| 
-
 | **1** | Vaatimusmäärittely, tietokantakuvauksen viimeistely ja kehitysympäristön pystytys. | 
-
 | **2** | Ulkoisen elokuvarajapinnan (TMDB) integraatio: elokuvien haku ja etusivun selaus toiminnassa. | 
-
 | **3** | Käyttäjähallinta (rekisteröityminen, kirjautuminen) ja tietokannan perusrakenne. | 
-
 | **4** | Arvostelut ja tähtiluokitukset: julkisten ja yksityisten arvostelujen tallennus ja näyttö. | 
-
 | **5** | Ryhmätoiminnot: ryhmän luonti, jäsenyydet ja ryhmächat (viestintä). | 
-
 | **6** | Toivelistat (Watchlists), elokuvateatteriaikataulujen integraatio ja mobiiliasettelun hiominen. | 
-
 | **7** | Testaus, virheiden korjaus ja järjestelmän vakauttaminen. | 
-
 | **8** | Dokumentaation viimeistely ja loppuesitys. | 
 
  
@@ -261,17 +224,11 @@ Vaatimus katsotaan valmiiksi vasta, kun seuraavat ehdot täyttyvät:
 Tämä vaatimusmäärittely katselmoidaan yhdessä asiakkaan kanssa ennen toteutusvaiheen alkua. 
 
  
-
 | Kenttä | Arvo | 
-
 |---|---| 
-
 | **Asiakkaan edustaja** | _________________________ | 
-
 | **Hyväksytty versio** | _________________________ | 
-
 | **Hyväksynnän päivämäärä** | _________________________ | 
-
 | **Mahdolliset ehdot** | _________________________ | 
 
  
@@ -285,11 +242,8 @@ Tämä vaatimusmäärittely katselmoidaan yhdessä asiakkaan kanssa ennen toteut
  
 
 | Versio | Päivämäärä | Muutos | 
-
 |---|---|---| 
-
 | **0.1** | 29.10.2026 | Ensimmäinen luonnos Word-muistiinpanojen pohjalta. | 
-
 | **1.0** | 29.10.2026 | Vaatimusmäärittely muotoiltu standardiformaatin mukaisesti. | 
 
  
