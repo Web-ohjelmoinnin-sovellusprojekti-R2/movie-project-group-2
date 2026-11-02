@@ -12,7 +12,7 @@ function App() {
     setError(null)
     
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_URL}/`)
+      const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular`)
       setData(response.data)
     } catch (err) {
       setError(err.message)
@@ -36,9 +36,11 @@ function App() {
           <div style={{ marginTop: '20px', padding: '10px', background: '#f0f0f0' }}>
             <h3>Data from Backend:</h3>
             <ul style={{ textAlign: 'left', margin: '10px 0' }}>
-              { data.map((item) => (
-                <li key={item.id} style={{ marginBottom: '10px' }}>
-                  {`ID: ${item.id} - ${item.description}`}
+              { data.map((movie) => (
+                <li key={movie.id}>
+                  <h3>{movie.title}</h3>
+                  <p>{movie.release_date}</p>
+                  <p>{movie.overview?.trim() || 'Kuvausta ei saatavilla'}</p>
                 </li>
               ))}
             </ul>
