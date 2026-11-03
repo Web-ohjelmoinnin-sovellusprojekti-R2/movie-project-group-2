@@ -1,10 +1,4 @@
-<<<<<<< HEAD
-import React from 'react'
-import "./SignIn.css"
-import { useState } from 'react'; 
-=======
 import React, { useState } from 'react'; 
->>>>>>> 4a1df77137447f6917d6a239f34564f64e615e1a
 import { Link } from 'react-router';
 import './SignIn.css';
 

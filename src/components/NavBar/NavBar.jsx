@@ -28,35 +28,19 @@ export default function Navbar() {
                 <Link to="/" className="nav-link">Kotisivu</Link>
               </li>
               <li className="nav-item">
-<<<<<<< HEAD
-                <Link to="/Films" className="nav-link">Elokuvat</Link>
+                <Link to="/films" className="nav-link">Elokuvat</Link>
               </li>
               <li className="nav-item">
-                <Link to="/Groups" className="nav-link">Ryhmät</Link>
+                <Link to="/groups" className="nav-link">Ryhmät</Link>
               </li>
               <li className="nav-item">
-                <Link to="/Lists" className="nav-link">Listat</Link>
+                <Link to="/lists" className="nav-link">Listat</Link>
               </li>
               <li className="nav-item">
-                <Link to="/SignIn" className="nav-link">Kirjaudu sisään</Link>
+                <Link to="/login" className="nav-link">Kirjaudu sisään</Link>
               </li>
               <li className="nav-item">
-                <Link to="/CrtAccount" className="nav-link">Rekisteröidy</Link>
-=======
-                <Link to="/films" className="nav-link">Films</Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/groups" className="nav-link">Groups</Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/lists" className="nav-link">Lists</Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/login" className="nav-link">Sign In</Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/register" className="nav-link">Create account</Link>
->>>>>>> 4a1df77137447f6917d6a239f34564f64e615e1a
+                <Link to="/register" className="nav-link">Rekisteröidy</Link>
               </li>
             </ul>
           </div>

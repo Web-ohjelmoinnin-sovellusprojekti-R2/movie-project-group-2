@@ -51,3 +51,12 @@
     border: 1px solid #ccc;
   }
 }
+
+.topnav select[id = menu] {
+  float: left;
+  padding: 6px;
+  border: none;
+  margin-top: 8px;
+  margin-right: 2px;
+  font-size: 17px;
+}
