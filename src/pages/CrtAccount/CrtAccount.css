@@ -1,0 +1,52 @@
+.register-container {
+  width: 100%;
+  max-width: 360px;
+  margin: 50px auto;
+  padding: 20px;
+}
+
+.register-title {
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.form-group label {
+  font-weight: 500;
+}
+
+.form-input {
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+}
+
+.btn-submit {
+  padding: 12px;
+  margin-top: 8px;
+  background-color: #111;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.back-text {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 14px;
+}

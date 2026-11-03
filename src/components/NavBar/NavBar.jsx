@@ -28,6 +28,7 @@ export default function Navbar() {
                 <Link to="/" className="nav-link">Kotisivu</Link>
               </li>
               <li className="nav-item">
+<<<<<<< HEAD
                 <Link to="/Films" className="nav-link">Elokuvat</Link>
               </li>
               <li className="nav-item">
@@ -41,6 +42,21 @@ export default function Navbar() {
               </li>
               <li className="nav-item">
                 <Link to="/CrtAccount" className="nav-link">Rekisteröidy</Link>
+=======
+                <Link to="/films" className="nav-link">Films</Link>
+              </li>
+              <li className="nav-item">
+                <Link to="/groups" className="nav-link">Groups</Link>
+              </li>
+              <li className="nav-item">
+                <Link to="/lists" className="nav-link">Lists</Link>
+              </li>
+              <li className="nav-item">
+                <Link to="/login" className="nav-link">Sign In</Link>
+              </li>
+              <li className="nav-item">
+                <Link to="/register" className="nav-link">Create account</Link>
+>>>>>>> 4a1df77137447f6917d6a239f34564f64e615e1a
               </li>
             </ul>
           </div>
