@@ -1,7 +1,7 @@
-import "./CrtAccount.css"
+//import "./CrtAccount.css"
 import React from 'react'
 import { useState } from 'react'; 
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 export default function CrtAccount() {
   const [email, setEmail] = useState('');
