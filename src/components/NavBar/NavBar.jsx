@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import testi from '../../assets/testi.png'
-import './Navbar.css'
+import './NavBar.css'
 
 export default function Navbar() {
   return (
