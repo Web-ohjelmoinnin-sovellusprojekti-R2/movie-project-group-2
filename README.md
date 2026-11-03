@@ -15,11 +15,12 @@ TMDB movie databse
 
     When the services have started, open:<br>
 
-    Frontend: http://localhost:5173/ <br>
-    Backend:  http://localhost:3000/ <br>
-    Health:   http://localhost:3000/api/health <br>
+    Frontend: http://localhost:5173/
+    Backend:  http://localhost:3000/ 
+    Health:   http://localhost:3000/api/health
+    TMDB: http://localhost:3000/api/movies/popular
 
-    Stop application: <br>
+    Stop application:
     docker compose down -v or without -v if you dont want to delete database data
     
 # ER Diagram
