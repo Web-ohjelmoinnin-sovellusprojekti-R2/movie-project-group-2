@@ -78,6 +78,9 @@ function App() {
           <Route path="/Groups" element={<Groups />} />
 
           <Route path="/Lists" element={<Lists />} />
+          <Route path="/SignIn" element={<SignIn />} />
+          <Route path="/CrtAccount" element={<CrtAccount />} />
+
     
         </Routes>
       </main>

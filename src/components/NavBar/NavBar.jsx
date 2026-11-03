@@ -36,6 +36,12 @@ export default function Navbar() {
               <li className="nav-item">
                 <Link to="/Lists" className="nav-link">Lists</Link>
               </li>
+              <li className="nav-item">
+                <Link to="/SignIn" className="nav-link">Sign In</Link>
+              </li>
+              <li className="nav-item">
+                <Link to="/CrtAccount" className="nav-link">Create account</Link>
+              </li>
             </ul>
           </div>
         </div>
