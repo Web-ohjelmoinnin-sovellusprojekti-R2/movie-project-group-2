@@ -39,6 +39,18 @@ function App() {
               { data.map((movie) => (
                 <li key={movie.id}>
                   <h3>{movie.title}</h3>
+
+                  {movie.poster_path ? (
+                  <img
+                    src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`}
+                    alt={`¤{movie.title} - juliste`}
+                    className="movie-poster"
+                    loading="lazy"
+                  />
+                  ) : (
+                    <p>Julistetta ei saatavilla</p>
+                  )}
+
                   <p>{movie.release_date}</p>
                   <p>{movie.overview?.trim() || 'Kuvausta ei saatavilla'}</p>
                 </li>
