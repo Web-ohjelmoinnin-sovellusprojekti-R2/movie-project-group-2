@@ -59,7 +59,7 @@ export default function CrtAccount() {
       </form>
 
       <p className="back-text">
-        Onko sinulla jo tili? <Link to="/login">Login</Link>
+        Onko sinulla jo tili? <Link to="/login">Kirjaudu sisään</Link>
       </p>
     </div>
   )
