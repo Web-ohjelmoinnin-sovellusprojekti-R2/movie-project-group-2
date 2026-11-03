@@ -3,11 +3,9 @@ import "./Films.css"
 
 export default function Films() {
   return (
-    <div>Films
-
-
-
+    <div className="topnav">
+        <input type="text" placeholder="Search.."/>
+        <p>testi</p>
     </div>
-    
   )
 }
