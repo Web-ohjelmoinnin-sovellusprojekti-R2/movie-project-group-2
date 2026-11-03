@@ -1,4 +1,4 @@
-//import "./CrtAccount.css"
+import "./CrtAccount.css"
 import React from 'react'
 import { useState } from 'react'; 
 import { Link } from 'react-router';
@@ -13,14 +13,14 @@ export default function CrtAccount() {
   }
 
   return (
-    <div className="register" style={{ maxWidth: '400px' }}>
-      <h2>Rekisteröidy</h2>
-      <form onSubmit={handleSubmit}> 
-        <div className="email">
-          <label className="form-label">Sähköposti</label>
+    <div className="register-container">
+      <h2 className="register-title">Rekisteröidy</h2>
+      <form onSubmit={handleSubmit} className="register-form"> 
+        <div className="form-group">
+          <label>Sähköposti</label>
           <input
             type="email"
-            className="form"
+            className="form-input"
             placeholder="esimerkki@mail.com"
             value={email} 
             onChange={(e) => setEmail(e.target.value)}
@@ -28,11 +28,11 @@ export default function CrtAccount() {
           />
         </div>
 
-        <div className="nickname">
-          <label className="form-label">Nimimerkki</label>
+        <div className="form-group">
+          <label>Nimimerkki</label>
           <input 
             type="text"
-            className="form"
+            className="form-input"
             placeholder=""
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
@@ -41,11 +41,11 @@ export default function CrtAccount() {
         </div>
         
 
-        <div className="password">
-          <label className="form-label">Salasana</label>
+        <div className="form-group">
+          <label>Salasana</label>
           <input 
             type="password"
-            className="form"
+            className="form-input"
             placeholder="*********"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -58,7 +58,7 @@ export default function CrtAccount() {
         </button>
       </form>
 
-      <p className="back">
+      <p className="back-text">
         Onko sinulla jo tili? <Link to="/login">Login</Link>
       </p>
     </div>

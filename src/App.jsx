@@ -70,16 +70,12 @@ function App() {
       
       <main>
         <Routes>  
-          <Route  path="/Films" element={<Films />} />
-
+          <Route path="/" element={<Films />} />
+          <Route path="/films" element={<Films />} />
+          <Route path="/groups" element={<Groups />} />
           <Route path="/login" element={<SignIn />} />
           <Route path="/register" element={<CrtAccount />} />
-
-          <Route path="/Groups" element={<Groups />} />
-
-          <Route path="/Lists" element={<Lists />} />
-          <Route path="/SignIn" element={<SignIn />} />
-          <Route path="/CrtAccount" element={<CrtAccount />} />
+          <Route path="/lists" element={<Lists />} />
 
     
         </Routes>
