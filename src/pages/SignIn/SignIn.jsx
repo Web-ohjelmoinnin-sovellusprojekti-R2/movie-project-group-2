@@ -45,7 +45,7 @@ export default function SignIn() {
       </form>
 
       <p className="register-text">
-        Eikö sinulla ole tiliä? <Link to="/CrtAccount">Rekisteröidy</Link>
+        Eikö sinulla ole tiliä? <Link to="/register">Rekisteröidy</Link>
       </p>
     </div>
   );
