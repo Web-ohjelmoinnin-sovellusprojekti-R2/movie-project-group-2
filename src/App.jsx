@@ -8,6 +8,8 @@ import NavBar from "./components/NavBar/NavBar.jsx";
 import Films from "./Pages/Films/Films";
 import Lists from "./Pages/Lists/Lists";
 import Groups from "./Pages/Groups/Groups";
+import CrtAccount from "./pages/CrtAccount/CrtAccount"
+import SignIn from './pages/SignIn/SignIn';
 
 //import Pages from "./Pages/Pages/Pages.jsx";
 
@@ -69,6 +71,9 @@ function App() {
       <main>
         <Routes>  
           <Route  path="/Films" element={<Films />} />
+
+          <Route path="/login" element={<SignIn />} />
+          <Route path="/register" element={<CrtAccount />} />
 
           <Route path="/Groups" element={<Groups />} />
 
