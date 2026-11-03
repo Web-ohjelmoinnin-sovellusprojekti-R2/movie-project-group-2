@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import testi from '../../assets/testi.png'
 import './Navbar.css'
 
 export default function Navbar() {
@@ -6,7 +7,9 @@ export default function Navbar() {
 
     <nav className="navbar navbar-expand-lg bg-light">
       <div className="container-fluid">
-        <Link to="/" className="navbar-brand">Brand</Link>
+        <Link to="/" className="navbar-brand" >
+        <img src= {testi} alt="Brand-logo" width="50" height="50"/> 
+        </Link>
         
         <div 
           className="offcanvas offcanvas-end" 
