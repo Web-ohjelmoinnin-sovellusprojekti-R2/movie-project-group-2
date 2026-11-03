@@ -18,8 +18,6 @@ function MoviePoster({ movie }) {
 export default function Header({ data = [], loading, error }) {
   return (
     <header>
-      <h1>Tervetuloa sivustolle</h1>
-      <h1>Docker Sample</h1>
 
       <div className="card">
         {loading && <p role="status">Ladataan elokuvia...</p>}
@@ -31,8 +29,8 @@ export default function Header({ data = [], loading, error }) {
         )}
 
         {!loading && !error && data.length > 0 && (
-          <ul>
-            {data.map((movie) => (
+          <ul className="movie-list">
+            {data.slice(0,6).map((movie) => (
               <li key={movie.id}>
 
                 <MoviePoster movie={movie} />
@@ -42,6 +40,7 @@ export default function Header({ data = [], loading, error }) {
           </ul>
         )}
       </div>
+
     </header>
   )
 }
