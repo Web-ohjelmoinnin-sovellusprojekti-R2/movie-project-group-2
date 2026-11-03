@@ -1,6 +1,16 @@
 import { useState, useEffect } from 'react'
+import { Routes, Route } from 'react-router'
 import axios from 'axios'
 import './App.css'
+import Footer from "./components/Footer/Footer.jsx";
+import Header from "./components/Header/Header.jsx";
+import NavBar from "./components/NavBar/NavBar.jsx";
+import Films from "./Pages/Films/Films";
+import Lists from "./Pages/Lists/Lists";
+import Groups from "./Pages/Groups/Groups";
+
+//import Pages from "./Pages/Pages/Pages.jsx";
+
 
 function App() {
   const [data, setData] = useState([])
@@ -27,6 +37,9 @@ function App() {
 
   return (
     <>
+    <NavBar/>
+    <Header/>
+{/* 
       <h1>Tervetuloa sivustolle</h1>
       <h1>Docker Sample</h1>
       <div className="card">
@@ -51,7 +64,20 @@ function App() {
             <p>{error}</p>
           </div>
         )}
-      </div>
+      </div> */}
+      
+      <main>
+        <Routes>  
+          <Route  path="/Films" element={<Films />} />
+
+          <Route path="/Groups" element={<Groups />} />
+
+          <Route path="/Lists" element={<Lists />} />
+    
+        </Routes>
+      </main>
+
+      <Footer/>
     </>
   )
 }
