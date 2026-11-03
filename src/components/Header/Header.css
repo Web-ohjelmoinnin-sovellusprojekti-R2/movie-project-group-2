@@ -1,6 +1,11 @@
 header {
-  /*background-image: url(../../assets/testi.png);*/
-  height: 366px;
+  min-height: 366px;
+  height: auto;
   width: 100%;
-  background-size: cover;
+}
+
+.movie-poster {
+  width: 200px;
+  max-width: 100%;
+  height: auto;
 }
