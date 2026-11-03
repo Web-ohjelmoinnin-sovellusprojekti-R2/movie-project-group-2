@@ -28,19 +28,19 @@ export default function Navbar() {
                 <Link to="/" className="nav-link">Home</Link>
               </li>
               <li className="nav-item">
-                <Link to="/Films" className="nav-link">Films</Link>
+                <Link to="/films" className="nav-link">Films</Link>
               </li>
               <li className="nav-item">
-                <Link to="/Groups" className="nav-link">Groups</Link>
+                <Link to="/groups" className="nav-link">Groups</Link>
               </li>
               <li className="nav-item">
-                <Link to="/Lists" className="nav-link">Lists</Link>
+                <Link to="/lists" className="nav-link">Lists</Link>
               </li>
               <li className="nav-item">
-                <Link to="/SignIn" className="nav-link">Sign In</Link>
+                <Link to="/login" className="nav-link">Sign In</Link>
               </li>
               <li className="nav-item">
-                <Link to="/CrtAccount" className="nav-link">Create account</Link>
+                <Link to="/register" className="nav-link">Create account</Link>
               </li>
             </ul>
           </div>
