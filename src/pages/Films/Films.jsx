@@ -5,27 +5,27 @@ import "./Films.css"
 
 export default function Films() {
 
-    const [data, setData] = useState([])
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState(null)
+    // const [data, setData] = useState([])
+    // const [loading, setLoading] = useState(true)
+    // const [error, setError] = useState(null)
 
-    const fetchData = async () => {
-        setLoading(true)
-        setError(null)
+    // const fetchData = async () => {
+    //     setLoading(true)
+    //     setError(null)
         
-        try {
-        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular`)
-        setData(response.data)
-        } catch (err) {
-        setError(err.response?.data?.error?.message || err.message)
-        } finally {
-        setLoading(false)
-        }
-    }
+    //     try {
+    //     const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular`)
+    //     setData(response.data)
+    //     } catch (err) {
+    //     setError(err.response?.data?.error?.message || err.message)
+    //     } finally {
+    //     setLoading(false)
+    //     }
+    // }
 
-    useEffect(() => {
-        fetchData()
-    }, [])
+    // useEffect(() => {
+    //     fetchData()
+    // }, [])
 
 
   return (
@@ -56,11 +56,11 @@ export default function Films() {
             <option value="2000">2000s</option>
             <option value="alltime">1900s</option>
         </select>
-
+{/* 
         <Route
             path="/"
             element={<Header data={data} loading={loading} error={error} />}
-          />
+          /> */}
     </div>
   )
 }
