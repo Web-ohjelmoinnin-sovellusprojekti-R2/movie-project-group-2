@@ -1,4 +1,4 @@
-import "./CrtAccount.css"
+//import "./CrtAccount.css"
 import React from 'react'
 import { useState } from 'react'; 
 import { Link } from 'react-router';
