@@ -48,10 +48,8 @@ function App() {
 
           <Route path="/login" element={<SignIn />} />
           <Route path="/register" element={<CrtAccount />} />
+          <Route path="/lists" element={<Lists />} />
 
-          <Route path="/Groups" element={<Groups />} />
-
-          <Route path="/Lists" element={<Lists />} />
     
         </Routes>
       </main>

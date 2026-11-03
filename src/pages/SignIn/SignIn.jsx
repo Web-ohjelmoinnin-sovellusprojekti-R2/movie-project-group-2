@@ -1,7 +1,6 @@
-import React from 'react'
-//import "./SignIn.css"
-import { useState } from 'react'; 
+import React, { useState } from 'react'; 
 import { Link } from 'react-router';
+import './SignIn.css';
 
 export default function SignIn() {
   const [email, setEmail] = useState('');
@@ -12,14 +11,15 @@ export default function SignIn() {
   };
 
   return (
-    <div className="login" style={{ maxWidth: '400px' }}>
-      <h2>Kirjaudu sisään</h2>
-      <form onSubmit={handleSubmit}> 
-        <div className="email">
-          <label className="form-label">Sähköposti</label>
+    <div className="login-container">
+      <h2 className="login-title">Kirjaudu sisään</h2>
+      
+      <form onSubmit={handleSubmit} className="login-form"> 
+        <div className="form-group">
+          <label>Sähköposti</label>
           <input
             type="email"
-            className="form"
+            className="form-input"
             placeholder="esimerkki@mail.com"
             value={email} 
             onChange={(e) => setEmail(e.target.value)}
@@ -27,11 +27,11 @@ export default function SignIn() {
           />
         </div>
 
-        <div className="password">
-          <label className="form-label">Salasana</label>
+        <div className="form-group">
+          <label>Salasana</label>
           <input 
             type="password"
-            className="form-control"
+            className="form-input"
             placeholder="*********"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -44,7 +44,7 @@ export default function SignIn() {
         </button>
       </form>
 
-      <p className="register">
+      <p className="register-text">
         Eikö sinulla ole tiliä? <Link to="/register">Rekisteröidy</Link>
       </p>
     </div>
