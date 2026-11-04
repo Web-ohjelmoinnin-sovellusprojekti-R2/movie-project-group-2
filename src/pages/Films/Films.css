@@ -60,3 +60,16 @@
   margin-right: 2px;
   font-size: 17px;
 }
+
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 20px;
+  list-style: none;
+}
+
+button{
+  margin-right: 2px;
+}

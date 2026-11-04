@@ -1,37 +1,81 @@
 import React from 'react'
+import axios from "axios";
 import "./Films.css"
+import { useEffect, useState } from "react";
 
 
 
 export default function Films() {
 
-    // const [data, setData] = useState([])
-    // const [loading, setLoading] = useState(true)
-    // const [error, setError] = useState(null)
+    const [movies, setMovies] = useState([])
+    const [loading, setLoading] = useState(true)
+    const [error, setError] = useState(null)
+    const [filters, setFilters] = useState(0)
+    const [query, setQuery] = useState('')
 
-    // const fetchData = async () => {
-    //     setLoading(true)
-    //     setError(null)
+
+    const handleSearch = async (event) => {
+        event.preventDefault();
+
+        if(query === ''){
+            console.log("query oli tyhjä")
+            return;
+        }
+
+        setLoading(true)
+        setError(null)
+
+
+        try{
+            const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/search?query=${encodeURIComponent(query)}`)
+            setMovies(response.data)
+            console.log(response.data)
+            console.log(query)
+
+    }   catch (err) {
+            setError(err.response?.data?.error?.message || err.message)
+        } finally {
+            setLoading(false)
+        }
+
+         setFilters(1)
+    }
+
+    const fetchMovie = async () => {
+        setLoading(true)
+        setError(null)
         
-    //     try {
-    //     const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular`)
-    //     setData(response.data)
-    //     } catch (err) {
-    //     setError(err.response?.data?.error?.message || err.message)
-    //     } finally {
-    //     setLoading(false)
-    //     }
-    // }
+        try {
+        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular`)
+        setMovies(response.data)
+        console.log(response.data);
+        
 
-    // useEffect(() => {
-    //     fetchData()
-    // }, [])
+        } catch (err) {
+        setError(err.response?.data?.error?.message || err.message)
+        } finally {
+        setLoading(false)
+        }
+}
+    
+    useEffect(() => {
+        if(filters === 0){
+            fetchMovie()
+        }
+    }, [filters])
 
 
   return (
+    <div>
     <div className="topnav">
-        <input type="text" placeholder="Hae elokuvaa..."/>
-        <button type="button">Suodata</button>
+
+        <form onSubmit={handleSearch}>
+            <input type="text" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Hae elokuvaa..."/>
+            <button type="submit">Suodata</button>
+            <button type="button" onClick = {() => {
+                setFilters(0);
+                setQuery('');}}>tyhjennä suodatukset</button>
+        </form>
 
         <select name="popular" id="menu">
             <option value="popular" disabled selected hidden>Suosittu</option>
@@ -56,11 +100,13 @@ export default function Films() {
             <option value="2000">2000s</option>
             <option value="alltime">1900s</option>
         </select>
-{/* 
-        <Route
-            path="/"
-            element={<Header data={data} loading={loading} error={error} />}
-          /> */}
+
+    </div>
+        <ul >
+            {movies.map(movie => (
+                <li key={movie.id}>{movie.title}</li>
+            ))}       
+        </ul>
     </div>
   )
 }
