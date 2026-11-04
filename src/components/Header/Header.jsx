@@ -15,7 +15,7 @@ function MoviePoster({ movie }) {
   }
 }
 
-export default function Header({   }) {
+export default function Header({ data = [], loading, error }) {
   return (
     <header>
 
