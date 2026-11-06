@@ -25,22 +25,22 @@ export default function Navbar() {
           <div className="offcanvas-body">
             <ul className="navbar-nav ms-auto mb-2 mb-lg-0">
               <li className="nav-item">
-                <Link to="/" className="nav-link">Home</Link>
+                <Link to="/" className="nav-link">Kotisivu</Link>
               </li>
               <li className="nav-item">
-                <Link to="/films" className="nav-link">Films</Link>
+                <Link to="/films" className="nav-link">Elokuvat</Link>
               </li>
               <li className="nav-item">
-                <Link to="/groups" className="nav-link">Groups</Link>
+                <Link to="/groups" className="nav-link">Ryhmät</Link>
               </li>
               <li className="nav-item">
-                <Link to="/lists" className="nav-link">Lists</Link>
+                <Link to="/lists" className="nav-link">Listat</Link>
               </li>
               <li className="nav-item">
-                <Link to="/login" className="nav-link">Sign In</Link>
+                <Link to="/login" className="nav-link">Kirjaudu sisään</Link>
               </li>
               <li className="nav-item">
-                <Link to="/register" className="nav-link">Create account</Link>
+                <Link to="/register" className="nav-link">Rekisteröidy</Link>
               </li>
             </ul>
           </div>
