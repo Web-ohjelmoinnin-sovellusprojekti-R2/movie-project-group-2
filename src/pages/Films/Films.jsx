@@ -32,6 +32,7 @@ export default function Films() {
     const [error, setError] = useState(null)
     const [filters, setFilters] = useState(0)
     const [query, setQuery] = useState('')
+    const [amount, setAmount] = useState(18) // tämä kertoo montako leffaa pitää ladata sivulle
 
 
     const handleSearch = async (event) => {
@@ -94,7 +95,8 @@ export default function Films() {
             <button type="submit">Suodata</button>
             <button type="button" onClick = {() => {
                 setFilters(0);
-                setQuery('');}}>tyhjennä suodatukset</button>
+                setQuery('');
+                setAmount(18);}}>tyhjennä suodatukset</button>
         </form>
 
         <select name="popular" id="menu">
@@ -145,7 +147,7 @@ export default function Films() {
 
         {!loading && !error && movies.length > 0 && (
           <ul className="movie-list">
-            {movies.map((movie) => (
+            {movies.slice(0,amount).map((movie) => (
               <li key={movie.id}>
 
                 <MoviePoster movie={movie} />
@@ -154,6 +156,7 @@ export default function Films() {
             ))}
           </ul>
         )}
+        <button type="button" onClick= {() => {setAmount(amount+18)}} >Lisää</button>
       </div>
     </div>
   )
