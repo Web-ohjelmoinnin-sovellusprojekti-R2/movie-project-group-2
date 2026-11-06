@@ -45,7 +45,7 @@ function App() {
             element={<Header data={data} loading={loading} error={error} />}
           />
           <Route  path="/Films" element={<Films />} />
-
+          <Route path="/groups" element={<Groups />} />
           <Route path="/login" element={<SignIn />} />
           <Route path="/register" element={<CrtAccount />} />
           <Route path="/lists" element={<Lists />} />
