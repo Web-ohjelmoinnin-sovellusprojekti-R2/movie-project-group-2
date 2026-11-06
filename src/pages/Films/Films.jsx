@@ -1,6 +1,6 @@
 import React from 'react'
 import axios from "axios";
-import { Routes, Route } from 'react-router'
+import { Link } from 'react-router'
 
 import "./Films.css"
 //import Header from "../../components/Header/Header.jsx";
@@ -148,7 +148,9 @@ export default function Films() {
             {movies.map((movie) => (
               <li key={movie.id}>
 
-                <MoviePoster movie={movie} />
+                <Link to={`/movieownpage/${movie.id}`}>
+                  <MoviePoster movie={movie} />
+                </Link>
 
               </li>
             ))}

@@ -35,7 +35,7 @@ export default function Header({ data = [], loading, error }) {
             {data.slice(0,6).map((movie) => (
               <li key={movie.id}>
 
-                <MoviePoster movie={movie} />
+                <Link to={`/movieownpage/${movie.id}`}> <MoviePoster movie={movie} /> </Link>
 
               </li>
             ))}
