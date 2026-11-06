@@ -1,7 +1,27 @@
 import React from 'react'
 import axios from "axios";
+import { Routes, Route } from 'react-router'
+
 import "./Films.css"
+//import Header from "../../components/Header/Header.jsx";
+
 import { useEffect, useState } from "react";
+
+
+function MoviePoster({ movie }) {
+  if (movie.poster_path) {
+    return (
+      <img
+        src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`}
+        alt={`${movie.title} - juliste`}
+        className="movie-poster"
+        loading="lazy"
+      />
+    )
+  } else {
+    return <p>Julistetta ei saatavilla.</p>
+  }
+}
 
 
 
@@ -102,11 +122,39 @@ export default function Films() {
         </select>
 
     </div>
-        <ul >
+        {/* <ul >
             {movies.map(movie => (
                 <li key={movie.id}>{movie.title}</li>
             ))}       
-        </ul>
+        </ul> */}
+        {/* <Routes>
+        <Route
+            path="/"
+            element={<Header data={movies} loading={loading} error={error} />}
+          /> 
+          </Routes> */}
+
+        <div className="card">
+        {loading && <p role="status">Ladataan elokuvia...</p>}
+
+        {error && <p role="alert">{error}</p>}
+
+        {!loading && !error && movies.length === 0 && (
+          <p>Elokuvia ei saatavilla.</p>
+        )}
+
+        {!loading && !error && movies.length > 0 && (
+          <ul className="movie-list">
+            {movies.map((movie) => (
+              <li key={movie.id}>
+
+                <MoviePoster movie={movie} />
+
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   )
 }
