@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Routes, Route } from 'react-router'
+import { Routes, Route , BrowserRouter} from 'react-router'
 import axios from 'axios'
 import './App.css'
 import Footer from "./components/Footer/Footer.jsx";
@@ -10,6 +10,8 @@ import Lists from "./pages/Lists/Lists";
 import Groups from "./pages/Groups/Groups";
 import CrtAccount from "./pages/CrtAccount/CrtAccount"
 import SignIn from './pages/SignIn/SignIn';
+import ProtectedRoute from './ProtectedRoute.jsx';
+import { AuthProvider } from './AuthProvider.jsx';
 
 function App() {
   const [data, setData] = useState([])
@@ -35,7 +37,7 @@ function App() {
   }, [])
 
   return (
-    <>
+    <AuthProvider>
       <NavBar/>
       
       <main>
@@ -44,18 +46,20 @@ function App() {
             path="/"
             element={<Header data={data} loading={loading} error={error} />}
           />
-          <Route  path="/Films" element={<Films />} />
-
+          <Route  path="/films" element={<Films />} />
           <Route path="/login" element={<SignIn />} />
           <Route path="/register" element={<CrtAccount />} />
-          <Route path="/lists" element={<Lists />} />
 
-    
+          <Route element = {<ProtectedRoute />}>
+            <Route path="/lists" element={<Lists />} />
+            <Route path="/group" element = {<Group />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
 
       <Footer/>
-    </>
+    </AuthProvider>
   )
 }
 

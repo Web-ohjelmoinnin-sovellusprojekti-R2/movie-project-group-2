@@ -1,29 +1,40 @@
 import "./CrtAccount.css"
-import React from 'react'
 import { useState } from 'react'; 
 import { Link } from 'react-router';
+import { api } from "../../api";
 
 export default function CrtAccount() {
-  const [email, setEmail] = useState('');
-  const [nickname, setNickname] = useState('');
-  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  const handleSubmit = (e) => {
+  async function submit(e) {
     e.preventDefault();
+    setError('');
+    setNotice('');
+    try {
+      await api('/auth/register', {
+        headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        body: JSON.stringify({ email: e.target.email.value, nickname: e.target.nickname.value, password: e.target.password.value })
+      });
+      setNotice('Tili luotu. Siirry kirjautumaan.');
+      e.target.reset();
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   return (
     <div className="register-container">
       <h2 className="register-title">Rekisteröidy</h2>
-      <form onSubmit={handleSubmit} className="register-form"> 
+      <form onSubmit={submit} className="register-form"> 
         <div className="form-group">
           <label>Sähköposti</label>
           <input
+            name="email"
             type="email"
             className="form-input"
             placeholder="esimerkki@mail.com"
-            value={email} 
-            onChange={(e) => setEmail(e.target.value)}
             required
           />
         </div>
@@ -31,11 +42,10 @@ export default function CrtAccount() {
         <div className="form-group">
           <label>Nimimerkki</label>
           <input 
+            name = "nickname"
             type="text"
             className="form-input"
             placeholder=""
-            value={nickname}
-            onChange={(e) => setNickname(e.target.value)}
             required
           />
         </div>
@@ -44,14 +54,16 @@ export default function CrtAccount() {
         <div className="form-group">
           <label>Salasana</label>
           <input 
+            name = "password"
             type="password"
             className="form-input"
             placeholder="*********"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
             required
           />
         </div>
+
+        {error && <p role="alert">{error}</p>}
+        {notice && <p>{notice} <Link to="/login">Kirjaudu</Link></p>}
 
         <button type="submit" className="btn-submit">
           Rekisteröidy

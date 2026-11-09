@@ -1,28 +1,36 @@
-import React, { useState } from 'react'; 
-import { Link } from 'react-router';
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router';
+import { useAuth } from '../../AuthProvider'; 
 import './SignIn.css';
 
 export default function SignIn() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const {login} = useAuth();
+  const navigate = useNavigate();
+  const [error, setError] = useState('')
 
-  const handleSubmit = (e) => {
+  async function submit(e) {
     e.preventDefault();
-  };
+    setError('');
+    try {
+      await login(e.target.email.value, e.target.password.value);
+      navigate('/lists', { replace: true });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   return (
     <div className="login-container">
       <h2 className="login-title">Kirjaudu sisään</h2>
       
-      <form onSubmit={handleSubmit} className="login-form"> 
+      <form onSubmit={submit} className="login-form"> 
         <div className="form-group">
           <label>Sähköposti</label>
           <input
+            name = "email"
             type="email"
             className="form-input"
             placeholder="esimerkki@mail.com"
-            value={email} 
-            onChange={(e) => setEmail(e.target.value)}
             required
           />
         </div>
@@ -30,14 +38,15 @@ export default function SignIn() {
         <div className="form-group">
           <label>Salasana</label>
           <input 
+            name = "password"
             type="password"
             className="form-input"
             placeholder="*********"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
             required
           />
         </div>
+
+        {error && <p role="alert">{error}</p>}
 
         <button type="submit" className="btn-submit">
           Kirjaudu
