@@ -116,6 +116,9 @@ app.get('/api/search', async (req, res, next) => {
 app.get('/api/discover/movie', async (req, res, next) => {
   const token = process.env.TMDB_READ_TOKEN
   const selectedGenre = req.query?.with_genres
+  const selectedYear = req.query?.primary_release_year
+  const selectedSort = req.query?.sort_by
+  const selectedPage = req.query?.page
 
   console.log("backend",selectedGenre)
 
@@ -127,7 +130,7 @@ app.get('/api/discover/movie', async (req, res, next) => {
 
   try {
     const response = await fetch(
-      `https://api.themoviedb.org/3/discover/movie?with_genres=${encodeURIComponent(selectedGenre)}&language=fi-FI`,
+      `https://api.themoviedb.org/3/discover/movie?with_genres=${encodeURIComponent(selectedGenre)}&primary_release_year=${encodeURIComponent(selectedYear)}&sort_by=${encodeURIComponent(selectedSort)}&page=${encodeURIComponent(selectedPage)}&language=fi-FI`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
