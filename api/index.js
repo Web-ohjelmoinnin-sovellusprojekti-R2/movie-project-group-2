@@ -3,6 +3,7 @@ import express from 'express'
 import cors from 'cors'
 import errorHandler from './middleware/errorHandler.js'
 import testRouter from './routes/testRouter.js'
+import movieDetailsRouter from './routes/movieDetailsRouter.js'
 
 const port = process.env.PORT || 3000
 
@@ -71,6 +72,8 @@ app.get('/api/movies/popular', async (req, res, next) => {
     next(error)
   }
 })
+
+app.use('/api/movies', movieDetailsRouter)
 
 app.get('/api/search', async (req, res, next) => {
   const token = process.env.TMDB_READ_TOKEN

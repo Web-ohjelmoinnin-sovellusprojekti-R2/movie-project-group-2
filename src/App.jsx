@@ -52,8 +52,9 @@ function App() {
           <Route path="/lists" element={<Lists />} />
           <Route
             path="/movieownpage/:id"
-            element={<MovieOwnPage data={data} loading={loading} error={error} />}
+            element={<MovieOwnPage />}
           />
+          <Route path="/movieownpage/:id/cast" element={<MovieOwnPage showCredits />} />
 
     
         </Routes>
