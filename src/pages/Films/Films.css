@@ -73,3 +73,27 @@ ul {
 button{
   margin-right: 2px;
 }
+
+
+.movie-poster {
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+}
+
+.movie-list li {
+  width: 200px; 
+  flex-shrink: 0; 
+}
+
+.movie-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 20px;
+  list-style: none;
+  /* max-width: 1400px;  */
+  margin: 0 auto;
+  /*padding-top: 50px;*/
+}

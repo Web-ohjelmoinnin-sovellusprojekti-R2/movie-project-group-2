@@ -8,6 +8,7 @@ import NavBar from "./components/NavBar/NavBar.jsx";
 import Films from "./pages/Films/Films";
 import Lists from "./pages/Lists/Lists";
 import Groups from "./pages/Groups/Groups";
+import MovieOwnPage from './pages/movieOwnPage/movieOwnPage.jsx';
 import CrtAccount from "./pages/CrtAccount/CrtAccount"
 import SignIn from './pages/SignIn/SignIn';
 
@@ -49,6 +50,11 @@ function App() {
           <Route path="/login" element={<SignIn />} />
           <Route path="/register" element={<CrtAccount />} />
           <Route path="/lists" element={<Lists />} />
+          <Route
+            path="/movieownpage/:id"
+            element={<MovieOwnPage />}
+          />
+          <Route path="/movieownpage/:id/cast" element={<MovieOwnPage showCredits />} />
 
     
         </Routes>

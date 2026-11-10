@@ -1,6 +1,8 @@
 import React from 'react'
 import axios from "axios";
 import { Routes, Route } from 'react-router'
+import { Link } from 'react-router'
+
 import "./Films.css"
 //import Header from "../../components/Header/Header.jsx";
 import { useEffect, useState } from "react";
@@ -190,7 +192,9 @@ const handleFilters = async (selectedGenre, selectedYear) => {
             {movies.slice(0,amount).map((movie) => (
               <li key={movie.id}>
 
-                <MoviePoster movie={movie} />
+                <Link to={`/movieownpage/${movie.id}`}>
+                  <MoviePoster movie={movie} />
+                </Link>
 
               </li>
             ))}
