@@ -191,6 +191,13 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
     releaseYearText = null
   }
 
+  let ratingText = 'Not rated'
+  if (movie.vote_count > 0) {
+    if (Number.isFinite(movie.vote_average)) {
+      ratingText = `${movie.vote_average.toFixed(1)}/10`
+    }
+  }
+
   let overview
   if (movie.overview) {
     overview = movie.overview
@@ -251,10 +258,16 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
         </div>
 
         <section className="movie-overview" aria-labelledby="movie-title">
-          <h1 id="movie-title">
-            {movie.title}{' '}
-            {releaseYearText}
-          </h1>
+          <div className="movie-heading">
+            <h1 id="movie-title">
+              {movie.title}{' '}
+              {releaseYearText}
+            </h1>
+            <div className="movie-rating" aria-label={`TMDB rating: ${ratingText}`}>
+              <span className="movie-rating-label">TMDB</span>
+              <strong>{ratingText}</strong>
+            </div>
+          </div>
           <p>{overview}</p>
         </section>
 
@@ -270,6 +283,11 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
         <Link className="movie-action movie-credits-button" to={`/movieownpage/${movie.id}/cast`}>
           All actors and crew
         </Link>
+      </section>
+
+      <section className="movie-reviews" aria-labelledby="movie-reviews-title">
+        <h2 id="movie-reviews-title">Reviews</h2>
+        <p>No reviews yet.</p>
       </section>
     </article>
   )
