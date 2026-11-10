@@ -1,10 +1,8 @@
 import React from 'react'
 import axios from "axios";
 import { Routes, Route } from 'react-router'
-
 import "./Films.css"
 //import Header from "../../components/Header/Header.jsx";
-
 import { useEffect, useState } from "react";
 
 
@@ -33,6 +31,7 @@ export default function Films() {
     const [filters, setFilters] = useState(0)
     const [query, setQuery] = useState('')
     const [amount, setAmount] = useState(18) // tämä kertoo montako leffaa pitää ladata sivulle
+    const [genre, setGenre] = useState('')
 
 
     const handleSearch = async (event) => {
@@ -61,6 +60,30 @@ export default function Films() {
 
          setFilters(1)
     }
+
+
+const handleFilters = async (selectedGenre) => {
+        // event.preventDefault()
+
+        setLoading(true)
+        setError(null)
+
+
+        try{
+            const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/discover/movie?with_genres=${encodeURIComponent(genre)}`)
+            setMovies(response.data)
+            console.log(response.data)
+            console.log(genre)
+
+    }   catch (err) {
+            setError(err.response?.data?.error?.message || err.message)
+        } finally {
+            setLoading(false)
+        }
+
+         setFilters(1)
+    }
+
 
     const fetchMovie = async () => {
         setLoading(true)
@@ -96,8 +119,10 @@ export default function Films() {
             <button type="button" onClick = {() => {
                 setFilters(0);
                 setQuery('');
-                setAmount(18);}}>tyhjennä suodatukset</button>
+                setAmount(18);
+                }}>tyhjennä suodatukset</button>
         </form>
+
 
         <select name="popular" id="menu">
             <option value="popular" disabled selected hidden>Suosittu</option>
@@ -107,12 +132,17 @@ export default function Films() {
             <option value="alltime">Kaikkien aikojen</option>
         </select>
         
-        <select name="genre" id="menu">
+        <select name="genre" id="menu" value = {genre} onChange={(e) => {
+            // const newGenre = e.target.value;
+            // setGenre(newGenre);
+            // handleFilters(newGenre);
+              setGenre(e.target.value);
+                }}>
             <option value="genre" disabled selected hidden>Genre</option>
-            <option value="action">Toiminta</option>
-            <option value="horror">Kauhu</option>
-            <option value="comedy">Komedia</option>
-            <option value="romance">Romanssi</option>
+            <option value="28">Toiminta</option>
+            <option value="27">Kauhu</option>
+            <option value="35">Komedia</option>
+            <option value="10749">Romanssi</option>
         </select>
 
         <select name="year" id="menu">
@@ -122,6 +152,7 @@ export default function Films() {
             <option value="2000">2000s</option>
             <option value="alltime">1900s</option>
         </select>
+        <button type = "button" onClick = {handleFilters}> suodatus2</button>
 
     </div>
         {/* <ul >
