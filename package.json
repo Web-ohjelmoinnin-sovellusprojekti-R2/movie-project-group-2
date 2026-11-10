@@ -4,6 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "start": "node api/index.js",
+    "postinstall": "npm --prefix api ci",
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
