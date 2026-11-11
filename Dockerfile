@@ -17,8 +17,9 @@ FROM node:24
 # Set the working directory inside the container
 WORKDIR /app
 
-# Copy package.json and package-lock.json (if available)
+# Copy root and API dependency manifests; root postinstall runs npm --prefix api ci
 COPY package*.json ./
+COPY api/package*.json ./api/
 
 # Install dependencies
 RUN npm ci
