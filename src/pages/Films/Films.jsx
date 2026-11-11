@@ -38,7 +38,86 @@ export default function Films() {
     const[sort, setSort] = useState('') // millä sorttauksella järjestetään leffat
     const[page, setPage] = useState(1)  // tämä vielä työnalla
     const yearsArray = [2026,2025,2024,2023,2022,2021,2020,2019,2018,2017,2016,2015,2014,2013,2012];
-
+    const genresArray = {
+  "genres": [
+    {
+      "id": 28,
+      "name": "Toiminta"
+    },
+    {
+      "id": 12,
+      "name": "Seikkailu"
+    },
+    {
+      "id": 16,
+      "name": "Animaatio"
+    },
+    {
+      "id": 35,
+      "name": "Komedia"
+    },
+    {
+      "id": 80,
+      "name": "Rikos"
+    },
+    {
+      "id": 99,
+      "name": "Dokumentti"
+    },
+    {
+      "id": 18,
+      "name": "Draama"
+    },
+    {
+      "id": 10751,
+      "name": "Perhe"
+    },
+    {
+      "id": 14,
+      "name": "Fantasia"
+    },
+    {
+      "id": 36,
+      "name": "Historia"
+    },
+    {
+      "id": 27,
+      "name": "Kauhu"
+    },
+    {
+      "id": 10402,
+      "name": "Musiikki"
+    },
+    {
+      "id": 9648,
+      "name": "Mysteeri"
+    },
+    {
+      "id": 10749,
+      "name": "Romanssi"
+    },
+    {
+      "id": 878,
+      "name": "Science fiction"
+    },
+    {
+      "id": 10770,
+      "name": "TV Movie"
+    },
+    {
+      "id": 53,
+      "name": "Trilleri"
+    },
+    {
+      "id": 10752,
+      "name": "Sota"
+    },
+    {
+      "id": 37,
+      "name": "Lännenelokuva"
+    }
+  ]
+}
 
     const handleSearch = async (event) => {
         event.preventDefault();
@@ -122,15 +201,15 @@ const handleFilters = async (selectedGenre, selectedYear) => {
 
         <form onSubmit={handleSearch}>
             <input type="text" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Hae elokuvaa..."/>
-            <button type="submit">Suodata</button>
-            <button type="button" onClick = {() => {
+            <button type="submit">Hae</button>
+            {/* <button type="button" onClick = {() => {
                 setFilters(0);
                 setQuery('');
                 setAmount(18);
                 setYear(0);
                 setGenre('');
                 setSort('');
-                }}>tyhjennä suodatukset</button>
+                }}>tyhjennä suodatukset</button> */}
         </form>
 
 
@@ -146,7 +225,7 @@ const handleFilters = async (selectedGenre, selectedYear) => {
         </select>
 
         
-        <select name="genre" id="menu" value = {genre} onChange={(e) => {
+        {/* <select name="genre" id="menu" value = {genre} onChange={(e) => {
               setGenre(e.target.value);
                 }}>
             <option value="" disabled selected hidden>Genre</option>
@@ -154,6 +233,16 @@ const handleFilters = async (selectedGenre, selectedYear) => {
             <option value="27">Kauhu</option>
             <option value="35">Komedia</option>
             <option value="10749">Romanssi</option>
+        </select> */}
+
+        <select name="genre" id="menu" value = {genre} onChange={(e) => {
+              setGenre(e.target.value);
+                }}>
+            <option value="" disabled selected hidden>Genre</option>
+            <div>{genresArray.genres.map((genres) => (
+            <option value= {genres.id} >{genres.name}</option>
+           ))}</div>
+
         </select>
 
 
@@ -173,7 +262,15 @@ const handleFilters = async (selectedGenre, selectedYear) => {
         <button type = "button" onClick = {() => {
                 setMovies([]);
                 handleFilters();
-                }}> suodatus2</button>
+                }}> Suodata filttereillä</button>
+        <button type="button" onClick = {() => {
+                setFilters(0);
+                setQuery('');
+                setAmount(18);
+                setYear(0);
+                setGenre('');
+                setSort('');
+                }}>tyhjennä suodatukset</button>
 
 
     </div>
