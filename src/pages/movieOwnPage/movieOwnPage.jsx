@@ -52,8 +52,10 @@ function PersonCard({ person, role }) {
 
   return (
     <li className="movie-person-card">
-      {portrait}
-      <p className="movie-person-name">{person.name}</p>
+      <Link to={`/personownpage/${person.id}`}>
+        {portrait}
+        <p className="movie-person-name">{person.name}</p>
+      </Link>
       {roleText}
     </li>
   )
@@ -278,16 +280,16 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
       </div>
 
       <section className="movie-main-cast" aria-labelledby="movie-cast-title">
-        <h2 id="movie-cast-title">Main cast</h2>
+        <h2 id="movie-cast-title">Pääosanesittäjät</h2>
         {mainCastContent}
         <Link className="movie-action movie-credits-button" to={`/movieownpage/${movie.id}/cast`}>
-          All actors and crew
+          Kaikki näyttelijät ja tuotantoryhmä
         </Link>
       </section>
 
       <section className="movie-reviews" aria-labelledby="movie-reviews-title">
-        <h2 id="movie-reviews-title">Reviews</h2>
-        <p>No reviews yet.</p>
+        <h2 id="movie-reviews-title">Arvostelut</h2>
+        <p>Ei arvosteluja vielä</p>
       </section>
     </article>
   )

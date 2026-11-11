@@ -9,6 +9,7 @@ import Films from "./pages/Films/Films";
 import Lists from "./pages/Lists/Lists";
 import Groups from "./pages/Groups/Groups";
 import MovieOwnPage from './pages/movieOwnPage/movieOwnPage.jsx';
+import PersonOwnPage from './pages/personOwnPage/personOwnPage.jsx';
 import CrtAccount from "./pages/CrtAccount/CrtAccount"
 import SignIn from './pages/SignIn/SignIn';
 
@@ -55,6 +56,8 @@ function App() {
             element={<MovieOwnPage />}
           />
           <Route path="/movieownpage/:id/cast" element={<MovieOwnPage showCredits />} />
+          <Route path="/personownpage/:id" element={<PersonOwnPage />} />
+          <Route path="/personownpage/:id/movies" element={<PersonOwnPage showMovies />} />
 
     
         </Routes>
