@@ -1,0 +1,224 @@
+.person-detail-page {
+  max-width: 1160px;
+  margin: 3rem auto 0;
+  padding-bottom: 6rem;
+  text-align: left;
+}
+
+.person-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(180px, 280px) minmax(0, 1fr) minmax(160px, 200px);
+  gap: 2.5rem;
+  align-items: start;
+}
+
+.person-detail-portrait,
+.person-portrait-placeholder {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.person-portrait-placeholder {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: #e9ecef;
+  color: #495057;
+  text-align: center;
+}
+
+.person-overview,
+.person-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.person-overview h1,
+.person-movies-page h1 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  line-height: 1.25;
+}
+
+.person-detail-page h2 {
+  margin: 0 0 1.25rem;
+  font-size: 1.25rem;
+}
+
+.person-overview p {
+  line-height: 1.8;
+  white-space: pre-line;
+}
+
+.person-details {
+  border-left: 1px solid #ced4da;
+  padding-left: 1.5rem;
+}
+
+.person-facts {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+}
+
+.person-facts dt {
+  margin-bottom: 0.35rem;
+  color: #6c757d;
+  font-size: 0.875rem;
+}
+
+.person-facts dd {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.person-page-status {
+  margin: 3rem auto;
+}
+
+.person-age {
+  display: inline-block;
+  color: #6c757d;
+  font-size: 0.875rem;
+}
+
+.person-movies {
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid #ced4da;
+}
+
+.person-movies-preview,
+.person-movies-grid {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.person-movies-preview {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.person-movies-grid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+.person-movie-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.person-movie-card a {
+  display: block;
+  border-radius: 6px;
+}
+
+.person-movie-title {
+  margin: 0.65rem 0 0.2rem;
+  font-weight: 600;
+}
+
+.person-movie-role {
+  margin: 0;
+  color: #6c757d;
+  font-size: 0.875rem;
+}
+
+.person-movie-poster {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.person-movie-placeholder {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: #e9ecef;
+  color: #495057;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.person-action {
+  display: inline-block;
+  padding: 0.65rem 1.1rem;
+  border: 1px solid #6c757d;
+  border-radius: 6px;
+  color: inherit;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+}
+
+.person-action:hover {
+  color: inherit;
+  border-color: #535bf2;
+  background: rgba(100, 108, 255, 0.08);
+}
+
+.person-action:focus-visible,
+.person-movie-card a:focus-visible,
+.person-back-link:focus-visible {
+  outline: 3px solid #535bf2;
+  outline-offset: 4px;
+}
+
+.person-movies-page .person-back-link {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+}
+
+.person-movies-description {
+  margin-bottom: 1.5rem;
+  color: #6c757d;
+}
+
+@media (max-width: 900px) {
+  .person-movies-preview {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .person-detail-layout {
+    grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .person-details {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 600px) {
+  .person-movies-preview,
+  .person-movies-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .person-detail-page {
+    margin-top: 1.5rem;
+  }
+
+  .person-detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .person-portrait-column {
+    width: min(100%, 260px);
+    margin: 0 auto;
+  }
+
+  .person-details {
+    grid-column: auto;
+    border-left: 0;
+    border-top: 1px solid #ced4da;
+    padding: 1.5rem 0 0;
+  }
+}

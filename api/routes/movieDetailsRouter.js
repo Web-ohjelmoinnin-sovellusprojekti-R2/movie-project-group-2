@@ -27,14 +27,38 @@ router.get('/:id', async (req, res, next) => {
     )
 
     if (!response.ok) {
-      const error = new Error(response.status === 404
-        ? 'Elokuvaa ei löytynyt.'
-        : `Elokuvan hakeminen epäonnistui (TMDB ${response.status}).`)
-      error.status = response.status === 404 ? 404 : 502
+      let error
+      if (response.status === 404) {
+        error = new Error('Elokuvaa ei löytynyt.')
+        error.status = 404
+      } else {
+        error = new Error(`Elokuvan hakeminen epäonnistui (TMDB ${response.status}).`)
+        error.status = 502
+      }
       throw error
     }
 
-    res.json(await response.json())
+    const movie = await response.json()
+
+    if (!movie.overview) {
+      const englishResponse = await fetch(
+        `https://api.themoviedb.org/3/movie/${id}?language=en-US`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/json',
+          },
+          signal: AbortSignal.timeout(10000),
+        }
+      )
+
+      if (englishResponse.ok) {
+        const englishMovie = await englishResponse.json()
+        movie.overview = englishMovie.overview
+      }
+    }
+
+    res.json(movie)
   } catch (error) {
     if (error.name === 'TimeoutError') {
       const timeoutError = new Error('Elokuvan hakeminen kesti liian kauan. Yritä uudelleen.', { cause: error })

@@ -13,6 +13,7 @@ import errorHandler from './middleware/errorHandler.js'
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error('JWT_SECRET puuttuu tai on liian lyhyt (vähintään 32 merkkiä)')
 }
+import personDetailsRouter from './routes/personDetailsRouter.js'
 
 const port = process.env.PORT || 3000
 const app = express()
@@ -258,6 +259,7 @@ app.get('/api/movies/popular', async (req, res, next) => {
 })
 
 app.use('/api/movies', movieDetailsRouter)
+app.use('/api/people', personDetailsRouter)
 
 app.get('/api/search', async (req, res, next) => {
   const token = process.env.TMDB_READ_TOKEN

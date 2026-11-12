@@ -1,5 +1,5 @@
 import React, { useState } from 'react'; 
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useLocation } from 'react-router';
 import './SignIn.css';
 import { useAuth } from '../../AuthProvider';
 
@@ -9,6 +9,10 @@ export default function SignIn() {
   const [error, setError] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const authMessage = location.state?.message;
+  const from = location.state?.from?.pathname || location.state?.from || '/';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -16,7 +20,7 @@ export default function SignIn() {
     
     try {
       await login(email, password);
-      navigate('/');
+      navigate(from, { replace: true });
     } catch (err) {
       setError(err.message);
     }
@@ -25,6 +29,12 @@ export default function SignIn() {
   return (
     <div className="login-container">
       <h2 className="login-title">Kirjaudu sisään</h2>
+
+      {authMessage && (
+        <div className="auth-alert" role="status">
+          {authMessage}
+        </div>
+      )}
       
       <form onSubmit={handleSubmit} className="login-form"> 
         <div className="form-group">

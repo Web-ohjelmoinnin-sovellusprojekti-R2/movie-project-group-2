@@ -7,7 +7,9 @@ FROM node:24
 WORKDIR /app
 
 # Copy root package manifests
+# Copy root and API dependency manifests; root postinstall runs npm --prefix api ci
 COPY package*.json ./
+COPY api/package*.json ./api/
 
 # Install dependencies
 RUN npm ci --ignore-scripts
