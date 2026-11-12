@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router'
 import testi from '../../assets/testi.png'
 import {useAuth} from '../../AuthProvider'
-import './Navbar.css'
+import './NavBar.css'
 
 export default function Navbar() {
   const { user, logout} = useAuth();
