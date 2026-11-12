@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { fetchEnglishFallback, localizeMovieTitles, localizePersonNames } from '../services/tmdbLocalization.js'
 
 const router = Router()
 
@@ -15,16 +16,17 @@ router.get('/:id', async (req, res, next) => {
   }
 
   try {
-    const response = await fetch(
-      `https://api.themoviedb.org/3/movie/${id}?language=fi-FI&append_to_response=credits`,
-      {
+    const url = `https://api.themoviedb.org/3/movie/${id}?language=fi-FI&append_to_response=credits,translations`
+    const [response, englishMovie] = await Promise.all([
+      fetch(url, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json',
         },
         signal: AbortSignal.timeout(10000),
-      }
-    )
+      }),
+      fetchEnglishFallback(url, token),
+    ])
 
     if (!response.ok) {
       let error
@@ -40,23 +42,16 @@ router.get('/:id', async (req, res, next) => {
 
     const movie = await response.json()
 
-    if (!movie.overview) {
-      const englishResponse = await fetch(
-        `https://api.themoviedb.org/3/movie/${id}?language=en-US`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: 'application/json',
-          },
-          signal: AbortSignal.timeout(10000),
-        }
-      )
-
-      if (englishResponse.ok) {
-        const englishMovie = await englishResponse.json()
-        movie.overview = englishMovie.overview
-      }
+    if (!movie.overview && englishMovie?.overview) {
+      movie.overview = englishMovie.overview
     }
+
+    localizeMovieTitles([movie], englishMovie ? [englishMovie] : [])
+    localizePersonNames(
+      [...(movie.credits?.cast || []), ...(movie.credits?.crew || [])],
+      [...(englishMovie?.credits?.cast || []), ...(englishMovie?.credits?.crew || [])],
+    )
+    delete movie.translations
 
     res.json(movie)
   } catch (error) {

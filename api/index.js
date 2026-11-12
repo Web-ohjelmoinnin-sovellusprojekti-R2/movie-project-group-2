@@ -5,6 +5,7 @@ import errorHandler from './middleware/errorHandler.js'
 import testRouter from './routes/testRouter.js'
 import movieDetailsRouter from './routes/movieDetailsRouter.js'
 import personDetailsRouter from './routes/personDetailsRouter.js'
+import { fetchEnglishFallback, localizeMovieTitles } from './services/tmdbLocalization.js'
 
 const port = process.env.PORT || 3000
 
@@ -46,16 +47,17 @@ app.get('/api/movies/popular', async (req, res, next) => {
   }
 
   try {
-    const response = await fetch(
-      'https://api.themoviedb.org/3/movie/popular?language=fi-FI&page=1',
-      {
+    const url = 'https://api.themoviedb.org/3/movie/popular?language=fi-FI&page=1'
+    const [response, englishData] = await Promise.all([
+      fetch(url, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json'
         },
         signal: AbortSignal.timeout(10000)
-      }
-    )
+      }),
+      fetchEnglishFallback(url, token),
+    ])
 
     if (!response.ok) {
       const error = new Error(`Elokuvien hakeminen epäonnistui (TMDB ${response.status}).`)
@@ -64,6 +66,7 @@ app.get('/api/movies/popular', async (req, res, next) => {
     }
 
     const data = await response.json()
+    localizeMovieTitles(data.results, englishData?.results)
     res.json(data.results)
   } catch (error) {
     if (error.name === 'TimeoutError') {
@@ -90,16 +93,17 @@ app.get('/api/search', async (req, res, next) => {
   }
 
   try {
-    const response = await fetch(
-      `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(searchQuery)}&language=fi-FI`,
-      {
+    const url = `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(searchQuery)}&language=fi-FI`
+    const [response, englishData] = await Promise.all([
+      fetch(url, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json'
         },
         signal: AbortSignal.timeout(10000)
-      }
-    )
+      }),
+      fetchEnglishFallback(url, token),
+    ])
 
     if (!response.ok) {
       const error = new Error(`Elokuvien hakeminen epäonnistui (TMDB ${response.status}).`)
@@ -108,6 +112,7 @@ app.get('/api/search', async (req, res, next) => {
     }
 
     const data = await response.json()
+    localizeMovieTitles(data.results, englishData?.results)
     res.json(data.results)
   } catch (error) {
     if (error.name === 'TimeoutError') {
@@ -134,16 +139,17 @@ app.get('/api/discover/movie', async (req, res, next) => {
   }
 
   try {
-    const response = await fetch(
-      `https://api.themoviedb.org/3/discover/movie?with_genres=${encodeURIComponent(selectedGenre)}&primary_release_year=${encodeURIComponent(selectedYear)}&sort_by=${encodeURIComponent(selectedSort)}&page=${encodeURIComponent(selectedPage)}&language=fi-FI`,
-      {
+    const url = `https://api.themoviedb.org/3/discover/movie?with_genres=${encodeURIComponent(selectedGenre)}&primary_release_year=${encodeURIComponent(selectedYear)}&sort_by=${encodeURIComponent(selectedSort)}&page=${encodeURIComponent(selectedPage)}&language=fi-FI`
+    const [response, englishData] = await Promise.all([
+      fetch(url, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json'
         },
         signal: AbortSignal.timeout(10000)
-      }
-    )
+      }),
+      fetchEnglishFallback(url, token),
+    ])
 
     if (!response.ok) {
       const error = new Error(`Elokuvien hakeminen epäonnistui (TMDB ${response.status}).`)
@@ -152,6 +158,7 @@ app.get('/api/discover/movie', async (req, res, next) => {
     }
 
     const data = await response.json()
+    localizeMovieTitles(data.results, englishData?.results)
     res.json(data.results)
   } catch (error) {
     if (error.name === 'TimeoutError') {
