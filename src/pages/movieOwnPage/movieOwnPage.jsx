@@ -204,7 +204,7 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
   if (movie.overview) {
     overview = movie.overview
   } else {
-    overview = 'Yleiskatsausta ei saatavilla suomeksi.'
+    overview = 'Yleiskatsausta ei saatavilla'
   }
 
   let genres = []

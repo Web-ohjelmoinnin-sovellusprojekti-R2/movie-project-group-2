@@ -178,7 +178,7 @@ export default function PersonOwnPage({ showMovies = false }) {
   if (person.biography) {
     biography = person.biography
   } else {
-    biography = 'Elämäkertaa ei saatavilla suomeksi.'
+    biography = 'Elämäkertaa ei saatavilla'
   }
 
   const department = getFinnishDepartment(person.known_for_department)

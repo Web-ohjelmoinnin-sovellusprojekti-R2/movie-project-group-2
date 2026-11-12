@@ -38,7 +38,28 @@ router.get('/:id', async (req, res, next) => {
       throw error
     }
 
-    res.json(await response.json())
+    const person = await response.json()
+
+    if (!person.biography) {
+      const englishResponse = await fetch(
+        `https://api.themoviedb.org/3/person/${id}?language=en-US`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/json',
+          },
+          signal: AbortSignal.timeout(10000),
+        }
+      )
+
+      if (englishResponse.ok) {
+        const englishPerson = await englishResponse.json()
+        person.biography = englishPerson.biography
+      }
+    }
+
+    res.json(person)
+    
   } catch (error) {
     if (error.name === 'TimeoutError') {
       const timeoutError = new Error('Henkilön hakeminen kesti liian kauan. Yritä uudelleen.', { cause: error })
