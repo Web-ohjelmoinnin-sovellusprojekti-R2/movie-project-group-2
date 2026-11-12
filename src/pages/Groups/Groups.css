@@ -1,0 +1,93 @@
+.groups-page {
+  width: 100%;
+}
+
+.groups-topnav {
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
+  background-color: #e9e9e9;
+}
+
+.groups-topnav button {
+  padding: 14px 16px;
+  border: none;
+  background: none;
+  color: black;
+  text-align: center;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.groups-topnav button:hover {
+  background-color: #ddd;
+  color: black;
+}
+
+.groups-topnav button.active {
+  background-color: #2196F3;
+  color: white;
+}
+
+.groups-content {
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 17px;
+}
+
+.groups-content p {
+  margin: 0;
+}
+
+.groups-content input[type=text] {
+  padding: 6px;
+  border: 1px solid #ccc;
+  margin-right: 8px;
+  font-size: 17px;
+}
+
+.groups-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2196F3;
+  font: inherit;
+  cursor: pointer;
+}
+
+.groups-link:hover {
+  text-decoration: underline;
+}
+
+.groups-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.groups-list li {
+  padding: 12px 20px;
+  background-color: #e9e9e9;
+}
+
+@media screen and (max-width: 600px) {
+  .groups-topnav {
+    flex-direction: column;
+  }
+
+  .groups-topnav button {
+    width: 100%;
+    padding: 14px;
+    text-align: left;
+  }
+
+  .groups-content input[type=text] {
+    width: 100%;
+    margin: 0 0 8px;
+  }
+}
