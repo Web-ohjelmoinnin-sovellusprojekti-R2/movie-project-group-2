@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Routes, Route , BrowserRouter} from 'react-router'
+import { Routes, Route, Navigate } from 'react-router'
 import axios from 'axios'
 import './App.css'
 import Footer from "./components/Footer/Footer.jsx";
@@ -46,14 +46,15 @@ function App() {
             path="/"
             element={<Header data={data} loading={loading} error={error} />}
           />
-          <Route  path="/films" element={<Films />} />
+          <Route path="/films" element={<Films />} />
           <Route path="/login" element={<SignIn />} />
           <Route path="/register" element={<CrtAccount />} />
 
-          <Route element = {<ProtectedRoute />}>
+          <Route element={<ProtectedRoute />}>
             <Route path="/lists" element={<Lists />} />
-            <Route path="/group" element = {<Group />} />
+            <Route path="/groups" element={<Groups />} />
           </Route>
+          
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
