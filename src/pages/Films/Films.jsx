@@ -1,10 +1,10 @@
 import React from 'react'
 import axios from "axios";
+import { Routes, Route } from 'react-router'
 import { Link } from 'react-router'
 
 import "./Films.css"
 //import Header from "../../components/Header/Header.jsx";
-
 import { useEffect, useState } from "react";
 
 
@@ -32,7 +32,92 @@ export default function Films() {
     const [error, setError] = useState(null)
     const [filters, setFilters] = useState(0)
     const [query, setQuery] = useState('')
-
+    const [amount, setAmount] = useState(18) // tämä kertoo montako leffaa pitää ladata sivulle
+    const [genre, setGenre] = useState('')
+    const [year, setYear] = useState(0)
+    const[sort, setSort] = useState('') // millä sorttauksella järjestetään leffat
+    const[page, setPage] = useState(1)  // tämä vielä työnalla
+    const yearsArray = [2026,2025,2024,2023,2022,2021,2020,2019,2018,2017,2016,2015,2014,2013,2012];
+    const genresArray = {
+  "genres": [
+    {
+      "id": 28,
+      "name": "Toiminta"
+    },
+    {
+      "id": 12,
+      "name": "Seikkailu"
+    },
+    {
+      "id": 16,
+      "name": "Animaatio"
+    },
+    {
+      "id": 35,
+      "name": "Komedia"
+    },
+    {
+      "id": 80,
+      "name": "Rikos"
+    },
+    {
+      "id": 99,
+      "name": "Dokumentti"
+    },
+    {
+      "id": 18,
+      "name": "Draama"
+    },
+    {
+      "id": 10751,
+      "name": "Perhe"
+    },
+    {
+      "id": 14,
+      "name": "Fantasia"
+    },
+    {
+      "id": 36,
+      "name": "Historia"
+    },
+    {
+      "id": 27,
+      "name": "Kauhu"
+    },
+    {
+      "id": 10402,
+      "name": "Musiikki"
+    },
+    {
+      "id": 9648,
+      "name": "Mysteeri"
+    },
+    {
+      "id": 10749,
+      "name": "Romanssi"
+    },
+    {
+      "id": 878,
+      "name": "Science fiction"
+    },
+    {
+      "id": 10770,
+      "name": "TV Movie"
+    },
+    {
+      "id": 53,
+      "name": "Trilleri"
+    },
+    {
+      "id": 10752,
+      "name": "Sota"
+    },
+    {
+      "id": 37,
+      "name": "Lännenelokuva"
+    }
+  ]
+}
 
     const handleSearch = async (event) => {
         event.preventDefault();
@@ -60,6 +145,31 @@ export default function Films() {
 
          setFilters(1)
     }
+
+
+const handleFilters = async (selectedGenre, selectedYear) => {
+        // event.preventDefault()
+
+        setLoading(true)
+        setError(null)
+
+
+        try{
+            const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/discover/movie?with_genres=${encodeURIComponent(genre)}&primary_release_year=${encodeURIComponent(year)}&sort_by=${encodeURIComponent(sort)}&page=${encodeURIComponent(page)}`)
+            // setMovies(response.data)
+            setMovies(movies => [...movies, ...response.data])
+            console.log(response.data)
+            console.log(genre)
+
+    }   catch (err) {
+            setError(err.response?.data?.error?.message || err.message)
+        } finally {
+            setLoading(false)
+        }
+
+         setFilters(1)
+    }
+
 
     const fetchMovie = async () => {
         setLoading(true)
@@ -91,48 +201,79 @@ export default function Films() {
 
         <form onSubmit={handleSearch}>
             <input type="text" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Hae elokuvaa..."/>
-            <button type="submit">Suodata</button>
-            <button type="button" onClick = {() => {
+            <button type="submit">Hae</button>
+            {/* <button type="button" onClick = {() => {
                 setFilters(0);
-                setQuery('');}}>tyhjennä suodatukset</button>
+                setQuery('');
+                setAmount(18);
+                setYear(0);
+                setGenre('');
+                setSort('');
+                }}>tyhjennä suodatukset</button> */}
         </form>
 
-        <select name="popular" id="menu">
-            <option value="popular" disabled selected hidden>Suosittu</option>
-            <option value="thisWeek">Tällä viikolla</option>
-            <option value="thisMonth">Tässä kuussa</option>
-            <option value="thisYear">Tänä vuonna</option>
-            <option value="alltime">Kaikkien aikojen</option>
-        </select>
-        
-        <select name="genre" id="menu">
-            <option value="genre" disabled selected hidden>Genre</option>
-            <option value="action">Toiminta</option>
-            <option value="horror">Kauhu</option>
-            <option value="comedy">Komedia</option>
-            <option value="romance">Romanssi</option>
+
+        <select name="sortBy" id="menu" value = {sort} onChange={(e) => {
+              setSort(e.target.value);
+                }}>
+            <option value="popular" disabled selected hidden>järjestys</option>
+            <option value="popularity.desc">Suosituimmat</option>
+            <option value="revenue.desc">Tuottavimmat</option>
+            <option value="primary_release_date.desc">Uusimmasta vanhimpaan</option>
+            <option value="primary_release_date.asc">Vanhimmasta uusimpaan</option>
+            <option value="vote_average.desc">Arvostetuimmat</option>
         </select>
 
-        <select name="year" id="menu">
-            <option value="year" disabled selected hidden>Vuosi</option>
-            <option value="upComing">Tulossa</option>
-            <option value="all">Kaikki</option>
-            <option value="2000">2000s</option>
-            <option value="alltime">1900s</option>
+        
+        {/* <select name="genre" id="menu" value = {genre} onChange={(e) => {
+              setGenre(e.target.value);
+                }}>
+            <option value="" disabled selected hidden>Genre</option>
+            <option value="28">Toiminta</option>
+            <option value="27">Kauhu</option>
+            <option value="35">Komedia</option>
+            <option value="10749">Romanssi</option>
+        </select> */}
+
+        <select name="genre" id="menu" value = {genre} onChange={(e) => {
+              setGenre(e.target.value);
+                }}>
+            <option value="" disabled selected hidden>Genre</option>
+            <div>{genresArray.genres.map((genres) => (
+            <option value= {genres.id} >{genres.name}</option>
+           ))}</div>
+
         </select>
+
+
+
+        <select name="year" id="menu" value = {year} onChange={(e) => {
+              setYear(e.target.value);
+        }}>
+            <option value="" disabled selected hidden>Vuosi</option>
+           <div>{yearsArray.map((years) => (
+            <option value= {years} >{years}</option>
+           ))}</div>
+
+        </select>
+
+
+        {/* <button type = "button" onClick = {handleFilters}> suodatus2</button> */}
+        <button type = "button" onClick = {() => {
+                setMovies([]);
+                handleFilters();
+                }}> Suodata filttereillä</button>
+        <button type="button" onClick = {() => {
+                setFilters(0);
+                setQuery('');
+                setAmount(18);
+                setYear(0);
+                setGenre('');
+                setSort('');
+                }}>tyhjennä suodatukset</button>
+
 
     </div>
-        {/* <ul >
-            {movies.map(movie => (
-                <li key={movie.id}>{movie.title}</li>
-            ))}       
-        </ul> */}
-        {/* <Routes>
-        <Route
-            path="/"
-            element={<Header data={movies} loading={loading} error={error} />}
-          /> 
-          </Routes> */}
 
         <div className="card">
         {loading && <p role="status">Ladataan elokuvia...</p>}
@@ -145,7 +286,7 @@ export default function Films() {
 
         {!loading && !error && movies.length > 0 && (
           <ul className="movie-list">
-            {movies.map((movie) => (
+            {movies.slice(0,amount).map((movie) => (
               <li key={movie.id}>
 
                 <Link to={`/movieownpage/${movie.id}`}>
@@ -156,6 +297,12 @@ export default function Films() {
             ))}
           </ul>
         )}
+        <button type="button" onClick= {() => {
+            setAmount(amount+18);
+            setPage(page+1); // tämä vielä työnalla
+            handleFilters();
+
+        }} >Lisää</button>
       </div>
     </div>
   )
