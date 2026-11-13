@@ -37,6 +37,9 @@ export default function Navbar() {
                 <Link to="/lists" className="nav-link">Listat</Link>
               </li>
               <li className="nav-item">
+                <Link to="/reviews" className="nav-link">Arvostelut</Link>
+              </li>
+              <li className="nav-item">
                 <Link to="/login" className="nav-link">Kirjaudu sisään</Link>
               </li>
               <li className="nav-item">

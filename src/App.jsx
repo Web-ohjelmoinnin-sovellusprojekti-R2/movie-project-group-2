@@ -11,6 +11,8 @@ import Groups from "./pages/Groups/Groups";
 import MovieOwnPage from './pages/movieOwnPage/movieOwnPage.jsx';
 import CrtAccount from "./pages/CrtAccount/CrtAccount"
 import SignIn from './pages/SignIn/SignIn';
+import Reviews from './pages/Reviews/Reviews';
+
 
 function App() {
   const [data, setData] = useState([])
@@ -50,6 +52,7 @@ function App() {
           <Route path="/login" element={<SignIn />} />
           <Route path="/register" element={<CrtAccount />} />
           <Route path="/lists" element={<Lists />} />
+          <Route path="/reviews" element={<Reviews />} />
           <Route
             path="/movieownpage/:id"
             element={<MovieOwnPage />}
