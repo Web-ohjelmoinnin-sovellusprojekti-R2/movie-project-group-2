@@ -25,7 +25,7 @@ flowchart LR
 - **Julkiset reitit:**
   - `/` – Etusivu 
   - `/films` – Elokuvat
-  - `/login` – Kirjautumissivu (`SignIn`)
+  - `/login` – Kirjautumissivu
   - `/register` – Rekisteröitymissivu
 - **Suojatut reitit:**
   - `/lists` – Käyttäjän omat elokuvalistat
