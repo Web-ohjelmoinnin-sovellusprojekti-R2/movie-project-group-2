@@ -21,7 +21,11 @@ export default function Header({ data = [], loading, error }) {
     <header>
 
       <div className="card">
-        <p className="moreMoviesText"><Link to="/films">Lisää</Link></p>
+        <div className="movie-heading">
+          <p className="popularMoviesText">Suositut elokuvat</p>
+          <p className="moreMoviesText"><Link to="/films">Lisää</Link></p>
+        </div>
+
         {loading && <p role="status">Ladataan elokuvia...</p>}
 
         {error && <p role="alert">{error}</p>}
