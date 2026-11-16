@@ -1,18 +1,40 @@
 import React, { useState } from 'react'; 
-import { Link } from 'react-router';
+import { Link, useNavigate, useLocation } from 'react-router';
 import './SignIn.css';
+import { useAuth } from '../../AuthProvider';
 
 export default function SignIn() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  const handleSubmit = (e) => {
+  const authMessage = location.state?.message;
+  const from = location.state?.from?.pathname || location.state?.from || '/';
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    
+    try {
+      await login(email, password);
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   return (
     <div className="login-container">
       <h2 className="login-title">Kirjaudu sisään</h2>
+
+      {authMessage && (
+        <div className="auth-alert" role="status">
+          {authMessage}
+        </div>
+      )}
       
       <form onSubmit={handleSubmit} className="login-form"> 
         <div className="form-group">
@@ -38,6 +60,8 @@ export default function SignIn() {
             required
           />
         </div>
+
+        {error && <p role="alert" style={{ color: 'red' }}>{error}</p>}
 
         <button type="submit" className="btn-submit">
           Kirjaudu

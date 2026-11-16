@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { fetchEnglishFallback, localizeMovieTitles, localizePersonNames } from '../services/tmdbLocalization.js'
 
 const router = Router()
 
@@ -15,26 +16,44 @@ router.get('/:id', async (req, res, next) => {
   }
 
   try {
-    const response = await fetch(
-      `https://api.themoviedb.org/3/movie/${id}?language=fi-FI&append_to_response=credits`,
-      {
+    const url = `https://api.themoviedb.org/3/movie/${id}?language=fi-FI&append_to_response=credits,translations`
+    const [response, englishMovie] = await Promise.all([
+      fetch(url, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json',
         },
         signal: AbortSignal.timeout(10000),
-      }
-    )
+      }),
+      fetchEnglishFallback(url, token),
+    ])
 
     if (!response.ok) {
-      const error = new Error(response.status === 404
-        ? 'Elokuvaa ei löytynyt.'
-        : `Elokuvan hakeminen epäonnistui (TMDB ${response.status}).`)
-      error.status = response.status === 404 ? 404 : 502
+      let error
+      if (response.status === 404) {
+        error = new Error('Elokuvaa ei löytynyt.')
+        error.status = 404
+      } else {
+        error = new Error(`Elokuvan hakeminen epäonnistui (TMDB ${response.status}).`)
+        error.status = 502
+      }
       throw error
     }
 
-    res.json(await response.json())
+    const movie = await response.json()
+
+    if (!movie.overview && englishMovie?.overview) {
+      movie.overview = englishMovie.overview
+    }
+
+    localizeMovieTitles([movie], englishMovie ? [englishMovie] : [])
+    localizePersonNames(
+      [...(movie.credits?.cast || []), ...(movie.credits?.crew || [])],
+      [...(englishMovie?.credits?.cast || []), ...(englishMovie?.credits?.crew || [])],
+    )
+    delete movie.translations
+
+    res.json(movie)
   } catch (error) {
     if (error.name === 'TimeoutError') {
       const timeoutError = new Error('Elokuvan hakeminen kesti liian kauan. Yritä uudelleen.', { cause: error })

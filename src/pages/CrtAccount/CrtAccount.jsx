@@ -2,14 +2,32 @@ import "./CrtAccount.css"
 import React from 'react'
 import { useState } from 'react'; 
 import { Link } from 'react-router';
+import { api } from "../../api";
 
 export default function CrtAccount() {
   const [email, setEmail] = useState('');
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    setNotice('');
+    
+    try {
+      await api('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ email, nickname, password })
+      });
+      setNotice('Tili luotu. Siirry kirjautumaan.');
+      setEmail('');
+      setNickname('');
+      setPassword('');
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   return (
@@ -52,6 +70,9 @@ export default function CrtAccount() {
             required
           />
         </div>
+
+        {error && <p role="alert">{error}</p>}
+        {notice && <p>{notice} <Link to="/login">Kirjaudu</Link></p>}
 
         <button type="submit" className="btn-submit">
           Rekisteröidy

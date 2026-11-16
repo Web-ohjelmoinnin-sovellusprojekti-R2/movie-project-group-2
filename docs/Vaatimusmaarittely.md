@@ -92,19 +92,20 @@ Jokaisella vaatimuksella on yksilöllinen tunniste. **Must** = ensimmäisen julk
 |---|---|---| 
 | **FR-01** | Käyttäjä voi selailla ja hakea elokuvia etusivulla ilman kirjautumista. | **Must** | 
 | **FR-02** | Elokuvien tiedot (julisteet, perustiedot) haetaan ulkoisesta rajapinnasta (esim. TMDB). | **Must** | 
-| **FR-03** | Elokuvia voi suodattaa julkaisuvuoden, näyttelijän tai muiden kriteerien mukaan. | **Must** | 
-| **FR-04** | Käyttäjä voi rekisteröityä ja kirjautua palveluun. | **Must** | 
-| **FR-05** | Kirjautunut käyttäjä voi antaa elokuvalle tähtiarvion (1–5 tähteä, puolikkaat tähdet sallittu) ja kirjoittaa arvostelun aikaleimalla. | **Must** | 
-| **FR-06** | Käyttäjä voi valita, meneekö arvostelu julkiseksi vai pelkästään tiettyyn ryhmään. | **Must** | 
-| **FR-07** | Käyttäjä voi luoda ryhmän (julkinen tai yksityinen) ja poistua ryhmästä. | **Must** | 
-| **FR-08** | Ryhmän jäsenet voivat keskustella ryhmän sisäisessä chatissa (samaantapaan kuin Discord). | **Must** | 
-| **FR-09** | Ryhmän ylläpitäjä voi poistaa käyttäjiä ja viestejä ryhmästä. Ryhmässä voi olla useita ylläpitäjiä. | **Must** | 
-| **FR-10** | Käyttäjä voi luoda omia toivelistoja (watchlist) ja jakaa niitä muille. | **Must** | 
-| **FR-11** | Ryhmäsivulla voidaan pitää yhteistä ryhmän toivelistaa, jota ryhmän ylläpitäjä voi hallinnoida. | **Should** | 
-| **FR-12** | Palvelu näyttää elokuvien teatteriesitysajat (esim. Finnkino-integraatio). | **Should** | 
-| **FR-13** | Käyttäjä voi vaihtaa näkyvää nimimerkkiään arvosteluissa. | **Should** | 
-| **FR-14** | Elokuvasuositukset aiemman arvosteluhistorian ja toivelistojen perusteella. | **Could** | 
-| **FR-15** | Kaksivaiheinen tunnistautuminen (2FA) esimerkiksi sähköpostilla kirjautumisen yhteydessä. | **Could** | 
+| **FR-03** | Elokuvia voi suodattaa julkaisuvuoden, näyttelijän tai muiden kriteerien mukaan. | **Must** |
+| **FR-04** | Näyttelijän tiedot haetaan ulkoisesta rajapinnasta ja näytetään sivulla. | **Must** |
+| **FR-05** | Käyttäjä voi rekisteröityä ja kirjautua palveluun. | **Must** | 
+| **FR-06** | Kirjautunut käyttäjä voi antaa elokuvalle tähtiarvion (1–5 tähteä, puolikkaat tähdet sallittu) ja kirjoittaa arvostelun aikaleimalla. | **Must** | 
+| **FR-07** | Käyttäjä voi valita, meneekö arvostelu julkiseksi vai pelkästään tiettyyn ryhmään. | **Must** | 
+| **FR-08** | Käyttäjä voi luoda ryhmän (julkinen tai yksityinen) ja poistua ryhmästä. | **Must** | 
+| **FR-09** | Ryhmän jäsenet voivat keskustella ryhmän sisäisessä chatissa (samaantapaan kuin Discord). | **Must** | 
+| **FR-10** | Ryhmän ylläpitäjä voi poistaa käyttäjiä ja viestejä ryhmästä. Ryhmässä voi olla useita ylläpitäjiä. | **Must** | 
+| **FR-11** | Käyttäjä voi luoda omia toivelistoja (watchlist) ja jakaa niitä muille. | **Must** | 
+| **FR-12** | Ryhmäsivulla voidaan pitää yhteistä ryhmän toivelistaa, jota ryhmän ylläpitäjä voi hallinnoida. | **Should** | 
+| **FR-13** | Palvelu näyttää elokuvien teatteriesitysajat (esim. Finnkino-integraatio). | **Should** | 
+| **FR-14** | Käyttäjä voi vaihtaa näkyvää nimimerkkiään arvosteluissa. | **Should** | 
+| **FR-15** | Elokuvasuositukset aiemman arvosteluhistorian ja toivelistojen perusteella. | **Could** | 
+| **FR-16** | Kaksivaiheinen tunnistautuminen (2FA) esimerkiksi sähköpostilla kirjautumisen yhteydessä. | **Could** | 
 
  
 
@@ -244,6 +245,7 @@ Tämä vaatimusmäärittely katselmoidaan yhdessä asiakkaan kanssa ennen toteut
 | Versio | Päivämäärä | Muutos | 
 |---|---|---| 
 | **0.1** | 29.10.2026 | Ensimmäinen luonnos Word-muistiinpanojen pohjalta. | 
-| **1.0** | 29.10.2026 | Vaatimusmäärittely muotoiltu standardiformaatin mukaisesti. | 
+| **1.0** | 29.10.2026 | Vaatimusmäärittely muotoiltu standardiformaatin mukaisesti. |
+| **1.1** | 13.11.2026 | Lisätty uusi ominaisuus vaatimusmäärittelyyn
 
  
