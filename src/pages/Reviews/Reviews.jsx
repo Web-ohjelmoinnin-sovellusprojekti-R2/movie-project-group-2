@@ -6,9 +6,14 @@ import "./Reviews.css"
 import { useEffect, useState } from "react";
 
 export default function Reviews() {
+
+  const [rating, setRating] = useState(0);
+  const [review, setReview] = useState("");
+
+
   return (
-    <div>Reviews
-      <p>
+    <div className="testi">
+      {/* <p>
         Sinulla ei ole vielä arvosteluja.{' '}
         <button
           type="button"
@@ -17,14 +22,23 @@ export default function Reviews() {
         >
           Luo arvostelu
         </button>
-      </p>
-      <textarea id="review" name="w3review" rows="4" cols="50" placeholder="kirjoita arvostelu...">
+      </p> */}
+      <textarea type="text" id="review" name="w3review" rows="4" cols="50" placeholder="kirjoita arvostelu..." onChange={(e) => setReview(e.target.value)}>
       </textarea>
 
-      <div className="rating-preview">
-        <p> ☆☆☆☆☆</p>
+      <div className="star-rating">
+        <span className={rating >= 1 ? "fa fa-star checked" : "fa fa-star"} type="button" onClick={() => setRating(1)}></span>
+        <span className={rating >= 2 ? "fa fa-star checked" : "fa fa-star"} type="button" onClick={() => setRating(2)}></span>
+        <span className={rating >= 3 ? "fa fa-star checked" : "fa fa-star"} type="button" onClick={() => setRating(3)}></span>
+        <span className={rating >= 4 ? "fa fa-star checked" : "fa fa-star"} type="button" onClick={() => setRating(4)}></span>
+        <span className={rating >= 5 ? "fa fa-star checked" : "fa fa-star"} type="button" onClick={() => setRating(5)}></span>
       </div>
 
+      <div>rating: {rating} review: {review}
+
+      <button>lähetä</button>
+      </div>
+      
     </div>
   )
 }

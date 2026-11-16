@@ -1,0 +1,21 @@
+.checked{
+    color:orange
+}
+
+span{
+    margin-left: 2px;
+}
+button{
+
+    margin-left: 3px;
+}
+
+.testi{
+    display: flex;
+    flex-wrap: wrap;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+/* 
+ */
