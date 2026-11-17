@@ -220,8 +220,13 @@ app.post('/api/watchlist', requireAuth, async (req, res, next) => {
   }
 })
 
+function getTmdbLanguage(rawLang) {
+  return rawLang === 'en-US' ? 'en-US' : 'fi-FI'
+}
+
 app.get('/api/movies/popular', async (req, res, next) => {
   const token = process.env.TMDB_READ_TOKEN
+  const lang = getTmdbLanguage(req.query.language)
 
   if (!token) {
     return res.status(503).json({
@@ -231,7 +236,7 @@ app.get('/api/movies/popular', async (req, res, next) => {
 
   try {
     const response = await fetch(
-      'https://api.themoviedb.org/3/movie/popular?language=fi-FI&page=1',
+      `https://api.themoviedb.org/3/movie/popular?language=${lang}&page=1`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -264,6 +269,7 @@ app.use('/api/people', personDetailsRouter)
 app.get('/api/search', async (req, res, next) => {
   const token = process.env.TMDB_READ_TOKEN
   const searchQuery = req.query.query
+  const lang = getTmdbLanguage(req.query.language)
 
   console.log("backend", searchQuery)
 
@@ -275,7 +281,7 @@ app.get('/api/search', async (req, res, next) => {
 
   try {
     const response = await fetch(
-      `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(searchQuery)}&language=fi-FI`,
+      `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(searchQuery)}&language=${lang}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -308,6 +314,7 @@ app.get('/api/discover/movie', async (req, res, next) => {
   const selectedYear = req.query?.primary_release_year
   const selectedSort = req.query?.sort_by
   const selectedPage = req.query?.page
+  const lang = getTmdbLanguage(req.query?.language)
 
   console.log("backend", selectedGenre)
 
@@ -319,7 +326,7 @@ app.get('/api/discover/movie', async (req, res, next) => {
 
   try {
     const response = await fetch(
-      `https://api.themoviedb.org/3/discover/movie?with_genres=${encodeURIComponent(selectedGenre)}&primary_release_year=${encodeURIComponent(selectedYear)}&sort_by=${encodeURIComponent(selectedSort)}&page=${encodeURIComponent(selectedPage)}&language=fi-FI`,
+      `https://api.themoviedb.org/3/discover/movie?with_genres=${encodeURIComponent(selectedGenre)}&primary_release_year=${encodeURIComponent(selectedYear)}&sort_by=${encodeURIComponent(selectedSort)}&page=${encodeURIComponent(selectedPage)}&language=${lang}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
