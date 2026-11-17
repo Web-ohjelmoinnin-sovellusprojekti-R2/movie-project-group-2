@@ -170,6 +170,133 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ message: 'Kirjauduttu ulos' })
 })
 
+async function loadListMoviePreviews(movieIds) {
+  if (movieIds.length === 0) return new Map()
+
+  const cached = await pool.query(
+    `SELECT movie_id, title, poster_path FROM movie_cache
+     WHERE movie_id = ANY($1::integer[])
+       AND cached_at > CURRENT_TIMESTAMP - INTERVAL '7 days'`,
+    [movieIds]
+  )
+  const movies = new Map(cached.rows.map((movie) => [movie.movie_id, movie]))
+  const missingIds = movieIds.filter((id) => !movies.has(id))
+  const token = process.env.TMDB_READ_TOKEN
+  if (!token) return movies
+
+  // Limit concurrent TMDB requests when several lists need uncached covers.
+  for (let offset = 0; offset < missingIds.length; offset += 6) {
+    await Promise.all(missingIds.slice(offset, offset + 6).map(async (movieId) => {
+      try {
+        const response = await fetch(`https://api.themoviedb.org/3/movie/${movieId}?language=fi-FI`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+          signal: AbortSignal.timeout(5000),
+        })
+        if (!response.ok) return
+
+        const movie = await response.json()
+        const result = await pool.query(
+          `INSERT INTO movie_cache (movie_id, title, poster_path, release_year)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (movie_id) DO UPDATE
+           SET title = EXCLUDED.title, poster_path = EXCLUDED.poster_path,
+               release_year = EXCLUDED.release_year, cached_at = CURRENT_TIMESTAMP
+           RETURNING movie_id, title, poster_path`,
+          [movieId, movie.title, movie.poster_path, Number(movie.release_date?.slice(0, 4)) || null]
+        )
+        movies.set(movieId, result.rows[0])
+      } catch {
+        // Keep lists visible with a cover fallback if TMDB is unavailable.
+      }
+    }))
+  }
+
+  return movies
+}
+
+app.get('/api/lists', requireAuth, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT lists.list_id, lists.user_id, lists.group_id, lists.title,
+              lists.description, lists.is_private, users.nickname,
+              (SELECT COUNT(*)::integer FROM list_items WHERE list_id = lists.list_id) AS movie_count,
+              ARRAY(
+                SELECT movie_id FROM list_items WHERE list_id = lists.list_id
+                ORDER BY added_at, movie_id LIMIT 3
+              ) AS preview_movie_ids
+       FROM custom_lists AS lists
+       JOIN users ON users.user_id = lists.user_id
+       WHERE lists.group_id IS NULL
+         AND (lists.user_id = $1 OR lists.is_private = false)
+       ORDER BY lists.list_id DESC`,
+      [req.user.user_id]
+    )
+    const movieIds = [...new Set(result.rows.flatMap((list) => list.preview_movie_ids))]
+    const movies = await loadListMoviePreviews(movieIds)
+    const lists = result.rows.map(({ preview_movie_ids, ...list }) => ({
+      ...list,
+      preview_movies: preview_movie_ids.map((id) => movies.get(id) || {
+        movie_id: id, title: 'Elokuva', poster_path: null,
+      }),
+    }))
+
+    res.json({
+      ownLists: lists.filter((list) => list.user_id === req.user.user_id),
+      communityLists: lists.filter((list) => list.user_id !== req.user.user_id),
+    })
+  } catch (err) {
+    next(err)
+  }
+})
+
+app.post('/api/lists', requireAuth, async (req, res, next) => {
+  const { title, description = '', is_private = false, movieIds = [] } = req.body || {}
+  const trimmedTitle = typeof title === 'string' ? title.trim() : ''
+
+  if (!trimmedTitle || trimmedTitle.length > 150) {
+    return res.status(400).json({ error: 'Listan nimen on oltava 1–150 merkkiä' })
+  }
+  if (typeof description !== 'string' || typeof is_private !== 'boolean') {
+    return res.status(400).json({ error: 'Virheellinen kuvaus tai näkyvyys' })
+  }
+  if (!Array.isArray(movieIds) || movieIds.some((id) => !Number.isInteger(id) || id <= 0 || id > 2147483647)) {
+    return res.status(400).json({ error: 'Anna kelvolliset elokuvien ID:t' })
+  }
+
+  try {
+    const client = await pool.connect()
+    try {
+      await client.query('BEGIN')
+      const result = await client.query(
+        `INSERT INTO custom_lists (user_id, group_id, title, description, is_private)
+         VALUES ($1, NULL, $2, $3, $4)
+         RETURNING list_id, user_id, group_id, title, description, is_private`,
+        [req.user.user_id, trimmedTitle, description.trim(), is_private]
+      )
+      const list = result.rows[0]
+      const uniqueMovieIds = [...new Set(movieIds)]
+
+      if (uniqueMovieIds.length > 0) {
+        await client.query(
+          `INSERT INTO list_items (list_id, movie_id)
+           SELECT $1, movie_id FROM unnest($2::integer[]) AS movies(movie_id)`,
+          [list.list_id, uniqueMovieIds]
+        )
+      }
+
+      await client.query('COMMIT')
+      res.status(201).json({ list })
+    } catch (err) {
+      await client.query('ROLLBACK')
+      throw err
+    } finally {
+      client.release()
+    }
+  } catch (err) {
+    next(err)
+  }
+})
+
 app.get('/api/watchlist', requireAuth, async (req, res, next) => {
   try {
     const result = await pool.query(

@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS Users (
+CREATE TABLE IF NOT EXISTS users (
     user_id SERIAL PRIMARY KEY,
     nickname VARCHAR(50) NOT NULL,
     avatar_url VARCHAR(255),
@@ -7,36 +7,36 @@ CREATE TABLE IF NOT EXISTS Users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS Groups (
+CREATE TABLE IF NOT EXISTS groups (
     group_id SERIAL PRIMARY KEY,
     group_name VARCHAR(100) NOT NULL,
     is_private BOOLEAN DEFAULT FALSE,
     max_members INTEGER,
-    createdby INT REFERENCES Users(user_id) ON DELETE SET NULL,
+    createdby INT REFERENCES users(user_id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS Group_Members (
-    group_id INT REFERENCES Groups(group_id) ON DELETE CASCADE,
-    user_id INT REFERENCES Users(user_id) ON DELETE CASCADE,
+CREATE TABLE IF NOT EXISTS group_Members (
+    group_id INT REFERENCES groups(group_id) ON DELETE CASCADE,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
     role VARCHAR(20) CHECK (role IN ('admin', 'member')) DEFAULT 'member',
     joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (group_id, user_id)
 );
 
-CREATE TABLE IF NOT EXISTS Group_Messages (
+CREATE TABLE IF NOT EXISTS group_Messages (
     group_message_id SERIAL PRIMARY KEY,
-    group_id INT REFERENCES Groups(group_id) ON DELETE CASCADE,
-    user_id INT REFERENCES Users(user_id) ON DELETE CASCADE,
+    group_id INT REFERENCES groups(group_id) ON DELETE CASCADE,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
     message_text TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     is_deleted BOOLEAN DEFAULT FALSE,
-    reply_to_message_id INT REFERENCES Group_Messages(group_message_id) ON DELETE SET NULL
+    reply_to_message_id INT REFERENCES group_Messages(group_message_id) ON DELETE SET NULL
 );
 
-CREATE TABLE IF NOT EXISTS Movie_logs (
+CREATE TABLE IF NOT EXISTS movie_logs (
     log_id SERIAL PRIMARY KEY,
-    user_id INT REFERENCES Users(user_id) ON DELETE CASCADE,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
     movie_id INT NOT NULL,
     watch_date DATE,
     rating NUMERIC(2,1) CHECK (rating >= 0.5 AND rating <= 5),
@@ -46,10 +46,10 @@ CREATE TABLE IF NOT EXISTS Movie_logs (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS Custom_Lists (
+CREATE TABLE IF NOT EXISTS custom_Lists (
     list_id SERIAL PRIMARY KEY,
-    user_id INT REFERENCES Users(user_id) ON DELETE CASCADE,
-    group_id INT REFERENCES Groups(group_id) ON DELETE SET NULL,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    group_id INT REFERENCES groups(group_id) ON DELETE SET NULL,
     title VARCHAR(150) NOT NULL,
     description TEXT,
     is_private BOOLEAN DEFAULT FALSE,
@@ -57,14 +57,14 @@ CREATE TABLE IF NOT EXISTS Custom_Lists (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS List_Items (
-    list_id INT REFERENCES Custom_Lists(list_id) ON DELETE CASCADE,
+CREATE TABLE IF NOT EXISTS list_Items (
+    list_id INT REFERENCES custom_Lists(list_id) ON DELETE CASCADE,
     movie_id INT NOT NULL,
     added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (list_id, movie_id)
 );
 
-CREATE TABLE IF NOT EXISTS Movie_Cache (
+CREATE TABLE IF NOT EXISTS movie_Cache (
     movie_id INT PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
     poster_path VARCHAR(255),
