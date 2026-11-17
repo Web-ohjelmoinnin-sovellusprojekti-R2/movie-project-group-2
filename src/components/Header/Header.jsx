@@ -1,7 +1,10 @@
 import './Header.css'
 import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
+
 
 function MoviePoster({ movie }) {
+  const {t} = useTranslation()
   if (movie.poster_path) {
     return (
       <img
@@ -12,22 +15,24 @@ function MoviePoster({ movie }) {
       />
     )
   } else {
-    return <p>Julistetta ei saatavilla.</p>
+    return <p>{t('header.noPoster')}</p>
   }
 }
 
 export default function Header({ data = [], loading, error }) {
+  const {t} = useTranslation();
+
   return (
     <header>
 
       <div className="card">
-        <p className="moreMoviesText"><Link to="/films">Lisää</Link></p>
-        {loading && <p role="status">Ladataan elokuvia...</p>}
+        <p className="moreMoviesText"><Link to="/films">{t('header.more')}</Link></p>
+        {loading && <p role="status">{t('header.loading')}</p>}
 
         {error && <p role="alert">{error}</p>}
 
         {!loading && !error && data.length === 0 && (
-          <p>Elokuvia ei saatavilla.</p>
+          <p>{t('header.noMovies')}</p>
         )}
 
         {!loading && !error && data.length > 0 && (
