@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router';
 import './SignIn.css';
 import { useAuth } from '../../AuthProvider';
+import { useTranslation } from "react-i18next";
 
 export default function SignIn() {
   const [email, setEmail] = useState('');
@@ -10,6 +11,7 @@ export default function SignIn() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const {t} = useTranslation();
 
   const authMessage = location.state?.message;
   const from = location.state?.from?.pathname || location.state?.from || '/';
@@ -28,7 +30,7 @@ export default function SignIn() {
 
   return (
     <div className="login-container">
-      <h2 className="login-title">Kirjaudu sisään</h2>
+      <h2 className="login-title">{t('signin.signinto')}</h2>
 
       {authMessage && (
         <div className="auth-alert" role="status">
@@ -38,11 +40,11 @@ export default function SignIn() {
       
       <form onSubmit={handleSubmit} className="login-form"> 
         <div className="form-group">
-          <label>Sähköposti</label>
+          <label>{t('signin.epost')}</label>
           <input
             type="email"
             className="form-input"
-            placeholder="esimerkki@mail.com"
+            placeholder={t('signin.epost-example')}
             value={email} 
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -50,7 +52,7 @@ export default function SignIn() {
         </div>
 
         <div className="form-group">
-          <label>Salasana</label>
+          <label>{t('signin.password')}</label>
           <input 
             type="password"
             className="form-input"
@@ -64,12 +66,12 @@ export default function SignIn() {
         {error && <p role="alert" style={{ color: 'red' }}>{error}</p>}
 
         <button type="submit" className="btn-submit">
-          Kirjaudu
+          {t('signin.signin')}
         </button>
       </form>
 
       <p className="register-text">
-        Eikö sinulla ole tiliä? <Link to="/register">Rekisteröidy</Link>
+        {t('signin.doNotHaveAccount')} <Link to="/register">{t('signin.register')}</Link>
       </p>
     </div>
   );

@@ -13,20 +13,20 @@
     "more": "More",
     "loading": "Loading movies...",
     "noMovies": "No movies available.",
-    "noPoster": "Poster not available.",
+    "noPoster": "No poster available.",
     "posterAlt": "{{title}} - poster"
   },
   "filter_films": {
-    "noPoster": "Poster not available.",
+    "noPoster": "No poster available.",
     "posterAlt": "{{title}} - poster",
     "searchPlaceholder": "Search for a movie...",
     "search": "Search",
     "placeholder": "Sort by",
-    "popularityDesc": "Most Popular",
-    "revenueDesc": "Highest Grossing",
-    "releaseDateDesc": "Newest to Oldest",
-    "releaseDateAsc": "Oldest to Newest",
-    "voteAverageDesc": "Top Rated",
+    "popularityDesc": "Most popular",
+    "revenueDesc": "Highest grossing",
+    "releaseDateDesc": "Newest to oldest",
+    "releaseDateAsc": "Oldest to newest",
+    "voteAverageDesc": "Top rated",
     "genre": "Genre",
     "year": "Year",
     "filter": "Apply filters",
@@ -55,5 +55,25 @@
       "10752": "War",
       "37": "Western"
     }
+  },
+  "register": {
+    "registered": "Account created. Proceed to sign in.",
+    "epost": "Email",
+    "epost-example": "example@mail.com",
+    "nickname": "Nickname",
+    "password": "Password",
+    "signin": "Sign in",
+    "register": "Register",
+    "haveAccount": "Already have an account?",
+    "signinto": "Sign in"
+  },
+  "signin": {
+    "signinto": "Sign in",
+    "epost": "Email",
+    "epost-example": "example@mail.com",
+    "password": "Password",
+    "signin": "Sign in",
+    "doNotHaveAccount": "Don't have an account?",
+    "register": "Register"
   }
 }

@@ -55,5 +55,25 @@
       "10752": "Sota",
       "37": "Lännenelokuva"
     }
-}
+  },
+  "register": {
+    "registered": "Tili luotu. Siirry kirjautumaan.",
+    "epost": "Sähköposti",
+    "epost-example": "esimerkki@mail.com",
+    "nickname": "Nimimerkki",
+    "password": "Salasana",
+    "signin": "Kirjaudu",
+    "register": "Rekisteröidy",
+    "haveAccount": "Onko sinulla jo tili?",
+    "signinto": "Kirjaudu sisään"
+  },
+  "signin": {
+    "signinto": "Kirjaudu sisään",
+    "epost": "Sähköposti",
+    "epost-example": "esimerkki@mail.com",
+    "password": "Salasana",
+    "signin": "Kirjaudu",
+    "doNotHaveAccount": "Eikö sinulla ole tiliä?",
+    "register": "Rekisteröidy"
+  }
 }

@@ -3,6 +3,8 @@ import React from 'react'
 import { useState } from 'react'; 
 import { Link } from 'react-router';
 import { api } from "../../api";
+import { useTranslation } from "react-i18next";
+
 
 export default function CrtAccount() {
   const [email, setEmail] = useState('');
@@ -10,6 +12,8 @@ export default function CrtAccount() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const {t} = useTranslation();
+
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -21,7 +25,7 @@ export default function CrtAccount() {
         method: 'POST',
         body: JSON.stringify({ email, nickname, password })
       });
-      setNotice('Tili luotu. Siirry kirjautumaan.');
+      setNotice(t('register.registered'));
       setEmail('');
       setNickname('');
       setPassword('');
@@ -32,14 +36,14 @@ export default function CrtAccount() {
 
   return (
     <div className="register-container">
-      <h2 className="register-title">Rekisteröidy</h2>
+      <h2 className="register-title">{t('register.register')}</h2>
       <form onSubmit={handleSubmit} className="register-form"> 
         <div className="form-group">
-          <label>Sähköposti</label>
+          <label>{t('register.epost')}</label>
           <input
             type="email"
             className="form-input"
-            placeholder="esimerkki@mail.com"
+            placeholder={t('register.epost-example')}
             value={email} 
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -47,7 +51,7 @@ export default function CrtAccount() {
         </div>
 
         <div className="form-group">
-          <label>Nimimerkki</label>
+          <label>{t('register.nickname')}</label>
           <input 
             type="text"
             className="form-input"
@@ -60,7 +64,7 @@ export default function CrtAccount() {
         
 
         <div className="form-group">
-          <label>Salasana</label>
+          <label>{t('register.password')}</label>
           <input 
             type="password"
             className="form-input"
@@ -72,15 +76,15 @@ export default function CrtAccount() {
         </div>
 
         {error && <p role="alert">{error}</p>}
-        {notice && <p>{notice} <Link to="/login">Kirjaudu</Link></p>}
+        {notice && <p>{notice} <Link to="/login">{t('register.signin')}</Link></p>}
 
         <button type="submit" className="btn-submit">
-          Rekisteröidy
+          {t('register.register')}
         </button>
       </form>
 
       <p className="back-text">
-        Onko sinulla jo tili? <Link to="/login">Kirjaudu sisään</Link>
+        {t('register.haveAccount')} <Link to="/login">{t('register.signinto')}</Link>
       </p>
     </div>
   )
