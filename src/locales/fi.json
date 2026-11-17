@@ -15,5 +15,45 @@
     "noMovies": "Elokuvia ei saatavilla.",
     "noPoster": "Julistetta ei saatavilla.",
     "posterAlt": "{{title}} - juliste"
-  }
+  },
+  "filter_films": {
+    "noPoster": "Julistetta ei saatavilla.",
+    "posterAlt": "{{title}} - juliste",
+    "searchPlaceholder": "Hae elokuvaa...",
+    "search": "Hae",
+    "placeholder": "Järjestys",
+    "popularityDesc": "Suosituimmat",
+    "revenueDesc": "Tuottavimmat",
+    "releaseDateDesc": "Uusimmasta vanhimpaan",
+    "releaseDateAsc": "Vanhimmasta uusimpaan",
+    "voteAverageDesc": "Arvostetuimmat",
+    "genre": "Lajityyppi",
+    "year": "Vuosi",
+    "filter": "Suodata filttereillä",
+    "clearFilter": "Tyhjennä suodatukset",
+    "loading": "Ladataan elokuvia...",
+    "noMovies": "Elokuvia ei saatavilla.",
+    "loadMore": "Lisää",
+    "genres": {
+      "28": "Toiminta",
+      "12": "Seikkailu",
+      "16": "Animaatio",
+      "35": "Komedia",
+      "80": "Rikos",
+      "99": "Dokumentti",
+      "18": "Draama",
+      "10751": "Perhe",
+      "14": "Fantasia",
+      "36": "Historia",
+      "27": "Kauhu",
+      "10402": "Musiikki",
+      "9648": "Mysteeri",
+      "10749": "Romanssi",
+      "878": "Science fiction",
+      "10770": "TV-elokuva",
+      "53": "Trilleri",
+      "10752": "Sota",
+      "37": "Lännenelokuva"
+    }
+}
 }
