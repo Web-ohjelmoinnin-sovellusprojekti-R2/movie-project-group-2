@@ -170,23 +170,14 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ message: 'Kirjauduttu ulos' })
 })
 
-async function loadListMoviePreviews(movieIds) {
-  if (movieIds.length === 0) return new Map()
-
-  const cached = await pool.query(
-    `SELECT movie_id, title, poster_path FROM movie_cache
-     WHERE movie_id = ANY($1::integer[])
-       AND cached_at > CURRENT_TIMESTAMP - INTERVAL '7 days'`,
-    [movieIds]
-  )
-  const movies = new Map(cached.rows.map((movie) => [movie.movie_id, movie]))
-  const missingIds = movieIds.filter((id) => !movies.has(id))
+async function fetchListMoviePreviews(movieIds) {
+  const movies = new Map()
   const token = process.env.TMDB_READ_TOKEN
   if (!token) return movies
 
-  // Limit concurrent TMDB requests when several lists need uncached covers.
-  for (let offset = 0; offset < missingIds.length; offset += 6) {
-    await Promise.all(missingIds.slice(offset, offset + 6).map(async (movieId) => {
+  // Fetch covers directly from TMDB, with at most six requests at a time.
+  for (let offset = 0; offset < movieIds.length; offset += 6) {
+    await Promise.all(movieIds.slice(offset, offset + 6).map(async (movieId) => {
       try {
         const response = await fetch(`https://api.themoviedb.org/3/movie/${movieId}?language=fi-FI`, {
           headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
@@ -195,16 +186,11 @@ async function loadListMoviePreviews(movieIds) {
         if (!response.ok) return
 
         const movie = await response.json()
-        const result = await pool.query(
-          `INSERT INTO movie_cache (movie_id, title, poster_path, release_year)
-           VALUES ($1, $2, $3, $4)
-           ON CONFLICT (movie_id) DO UPDATE
-           SET title = EXCLUDED.title, poster_path = EXCLUDED.poster_path,
-               release_year = EXCLUDED.release_year, cached_at = CURRENT_TIMESTAMP
-           RETURNING movie_id, title, poster_path`,
-          [movieId, movie.title, movie.poster_path, Number(movie.release_date?.slice(0, 4)) || null]
-        )
-        movies.set(movieId, result.rows[0])
+        movies.set(movieId, {
+          movie_id: movieId,
+          title: movie.title,
+          poster_path: movie.poster_path,
+        })
       } catch {
         // Keep lists visible with a cover fallback if TMDB is unavailable.
       }
@@ -232,7 +218,7 @@ app.get('/api/lists', requireAuth, async (req, res, next) => {
       [req.user.user_id]
     )
     const movieIds = [...new Set(result.rows.flatMap((list) => list.preview_movie_ids))]
-    const movies = await loadListMoviePreviews(movieIds)
+    const movies = await fetchListMoviePreviews(movieIds)
     const lists = result.rows.map(({ preview_movie_ids, ...list }) => ({
       ...list,
       preview_movies: preview_movie_ids.map((id) => movies.get(id) || {
