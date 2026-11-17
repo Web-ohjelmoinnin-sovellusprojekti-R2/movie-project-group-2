@@ -1,0 +1,19 @@
+{
+  "nav": {
+    "menu": "Valikko",
+    "home": "Etusivu",
+    "films": "Elokuvat",
+    "groups": "Ryhmät",
+    "lists": "Listat",
+    "signIn": "Kirjaudu sisään",
+    "createAccount": "Luo tili",
+    "logout": "Kirjaudu ulos"
+  },
+  "header": {
+    "more": "Lisää",
+    "loading": "Ladataan elokuvia...",
+    "noMovies": "Elokuvia ei saatavilla.",
+    "noPoster": "Julistetta ei saatavilla.",
+    "posterAlt": "{{title}} - juliste"
+  }
+}
