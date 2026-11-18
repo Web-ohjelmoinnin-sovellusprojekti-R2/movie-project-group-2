@@ -28,10 +28,12 @@ app.use(express.urlencoded({ extended: false }))
 app.use(cookieParser())
 
 const cookieName = 'auth'
+const isProduction = process.env.NODE_ENV === 'production'
 const cookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
+  secure: isProduction,
+  // Azure hosts the frontend and API on different sites.
+  sameSite: isProduction ? 'none' : 'lax',
   path: '/',
 }
 

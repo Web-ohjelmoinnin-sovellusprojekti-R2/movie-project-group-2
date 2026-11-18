@@ -15,14 +15,21 @@ export function AuthProvider({ children }) {
   }, []);
 
   async function login(email, password) {
-    const data = await api('/auth/login',
+    await api('/auth/login',
        { 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }) 
     });
 
-    setUser(data.user);
+    // Confirm the browser sends the session cookie before showing a signed-in user.
+    setUser(null);
+    try {
+      const data = await api('/auth/me');
+      setUser(data.user);
+    } catch {
+      throw new Error('Istunnon vahvistaminen epäonnistui. Yritä kirjautua uudelleen. Tarkista tarvittaessa, ettei selain estä sivuston evästeitä.');
+    }
   }
 
   async function logout() {
