@@ -1,9 +1,11 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from './AuthProvider';
+import { useTranslation } from 'react-i18next';
 
 export default function ProtectedRoute() {
   const { user, loading } = useAuth();
-  const location = useLocation()
+  const location = useLocation();
+  const {t} = useTranslation();
 
   if (loading) return null
 
@@ -14,7 +16,7 @@ export default function ProtectedRoute() {
           replace
           state={{
             from: location,
-            message: 'Sinulla ei ole pääsyä tälle sivulle. Kirjaudu sisään jatkaaksesi.'
+            message: 'warningLogin.warning'
           }}
         />
       )

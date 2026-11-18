@@ -34,7 +34,7 @@ export default function SignIn() {
 
       {authMessage && (
         <div className="auth-alert" role="status">
-          {authMessage}
+          {t(authMessage)}
         </div>
       )}
       

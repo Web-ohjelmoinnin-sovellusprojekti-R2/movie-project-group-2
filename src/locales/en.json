@@ -75,5 +75,8 @@
     "signin": "Sign in",
     "doNotHaveAccount": "Don't have an account?",
     "register": "Register"
+  },
+  "warningLogin": {
+    "warning": "You do not have access to this page. Please log in to continue."
   }
 }

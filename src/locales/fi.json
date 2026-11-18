@@ -75,5 +75,8 @@
     "signin": "Kirjaudu",
     "doNotHaveAccount": "Eikö sinulla ole tiliä?",
     "register": "Rekisteröidy"
+  },
+  "warningLogin": {
+    "warning": "Sinulla ei ole pääsyä tälle sivulle. Kirjaudu sisään jatkaaksesi."
   }
 }
