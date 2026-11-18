@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS groups (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS group_Members (
+CREATE TABLE IF NOT EXISTS group_members (
     group_id INT REFERENCES groups(group_id) ON DELETE CASCADE,
     user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
     role VARCHAR(20) CHECK (role IN ('admin', 'member')) DEFAULT 'member',
@@ -24,14 +24,14 @@ CREATE TABLE IF NOT EXISTS group_Members (
     PRIMARY KEY (group_id, user_id)
 );
 
-CREATE TABLE IF NOT EXISTS group_Messages (
+CREATE TABLE IF NOT EXISTS group_messages (
     group_message_id SERIAL PRIMARY KEY,
     group_id INT REFERENCES groups(group_id) ON DELETE CASCADE,
     user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
     message_text TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     is_deleted BOOLEAN DEFAULT FALSE,
-    reply_to_message_id INT REFERENCES group_Messages(group_message_id) ON DELETE SET NULL
+    reply_to_message_id INT REFERENCES group_messages(group_message_id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS movie_logs (
@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS movie_logs (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS custom_Lists (
+CREATE TABLE IF NOT EXISTS custom_lists (
     list_id SERIAL PRIMARY KEY,
     user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
     group_id INT REFERENCES groups(group_id) ON DELETE SET NULL,
@@ -57,14 +57,14 @@ CREATE TABLE IF NOT EXISTS custom_Lists (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS list_Items (
-    list_id INT REFERENCES custom_Lists(list_id) ON DELETE CASCADE,
+CREATE TABLE IF NOT EXISTS list_items (
+    list_id INT REFERENCES custom_lists(list_id) ON DELETE CASCADE,
     movie_id INT NOT NULL,
     added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (list_id, movie_id)
 );
 
-CREATE TABLE IF NOT EXISTS movie_Cache (
+CREATE TABLE IF NOT EXISTS movie_cache (
     movie_id INT PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
     poster_path VARCHAR(255),
