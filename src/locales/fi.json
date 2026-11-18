@@ -100,5 +100,43 @@
     "mainCast": "Pääosanesittäjät",
     "reviews": "Arvostelut",
     "noReviews": "Ei arvosteluja vielä"
+  },
+  "personOwnPage": {
+    "posterAlt": "{{title}} - juliste",
+    "noPoster": "Julistetta ei saatavilla.",
+    "noRole": "Roolia ei saatavilla.",
+    "noMovies": "Elokuvatietoja ei saatavilla.",
+    "allMoviesTitle": "{{name}} – kaikki elokuvat ({{count}})",
+    "mostPopularFirst": "Suosituimmat ensin",
+    "fetchError": "Henkilön hakeminen epäonnistui. Yritä uudelleen.",
+    "loading": "Ladataan henkilöä...",
+    "allMoviesLink": "Kaikki elokuvat ({{count}})",
+    "noPhoto": "Kuvaa ei saatavilla.",
+    "noBiography": "Elämäkertaa ei saatavilla.",
+    "unknown": "Ei tiedossa.",
+    "ageAtDeath": "({{age}} vuotta kuollessaan)",
+    "ageOneYear": "(1 vuoden vanha)",
+    "ageYears": "({{age}} vuotta vanha)",
+    "deathday": "Kuolinpäivä",
+    "biography": "Elämäkerta",
+    "personalInfo": "Henkilötiedot",
+    "department": "Osasto",
+    "birthday": "Syntymäpäivä",
+    "placeOfBirth": "Syntymäpaikka",
+    "movies": "Elokuvat",
+    "departments": {
+      "Acting": "Näytteleminen",
+      "Art": "Lavastus",
+      "Camera": "Kuvaus",
+      "Costume & Make-Up": "Puvustus ja maskeeraus",
+      "Crew": "Työryhmä",
+      "Directing": "Ohjaus",
+      "Editing": "Leikkaus",
+      "Lighting": "Valaistus",
+      "Production": "Tuotanto",
+      "Sound": "Ääni",
+      "Visual Effects": "Visuaaliset tehosteet",
+      "Writing": "Käsikirjoitus"
+    }
   }
 }

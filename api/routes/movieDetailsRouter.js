@@ -2,8 +2,13 @@ import { Router } from 'express'
 
 const router = Router()
 
+function getTmdbLanguage(rawLang) {
+  return rawLang === 'en-US' ? 'en-US' : 'fi-FI'
+}
+
 router.get('/:id', async (req, res, next) => {
   const { id } = req.params
+  const lang = getTmdbLanguage(req.query.language)
 
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
     return res.status(400).json({ error: { message: 'Virheellinen elokuvan ID.' } })
@@ -16,7 +21,7 @@ router.get('/:id', async (req, res, next) => {
 
   try {
     const response = await fetch(
-      `https://api.themoviedb.org/3/movie/${id}?language=fi-FI&append_to_response=credits`,
+      `https://api.themoviedb.org/3/movie/${id}?language=${lang}&append_to_response=credits`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -40,7 +45,7 @@ router.get('/:id', async (req, res, next) => {
 
     const movie = await response.json()
 
-    if (!movie.overview) {
+    if (!movie.overview && lang !== 'en-US') {
       const englishResponse = await fetch(
         `https://api.themoviedb.org/3/movie/${id}?language=en-US`,
         {

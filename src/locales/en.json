@@ -100,5 +100,43 @@
     "mainCast": "Main cast",
     "reviews": "Reviews",
     "noReviews": "No reviews yet"
+  },
+  "personOwnPage": {
+    "posterAlt": "{{title}} - poster",
+    "noPoster": "No poster available.",
+    "noRole": "Role not available.",
+    "noMovies": "No movie information available.",
+    "allMoviesTitle": "{{name}} – all movies ({{count}})",
+    "mostPopularFirst": "Most popular first",
+    "fetchError": "Failed to fetch person. Please try again.",
+    "loading": "Loading person...",
+    "allMoviesLink": "All movies ({{count}})",
+    "noPhoto": "No photo available.",
+    "noBiography": "No biography available.",
+    "unknown": "Unknown",
+    "ageAtDeath": "({{age}} years old at death)",
+    "ageOneYear": "(1 year old)",
+    "ageYears": "({{age}} years old)",
+    "deathday": "Date of death",
+    "biography": "Biography",
+    "personalInfo": "Personal Info",
+    "department": "Department",
+    "birthday": "Birthday",
+    "placeOfBirth": "Place of birth",
+    "movies": "Movies",
+    "departments": {
+      "Acting": "Acting",
+      "Art": "Art",
+      "Camera": "Camera",
+      "Costume & Make-Up": "Costume & Make-Up",
+      "Crew": "Crew",
+      "Directing": "Directing",
+      "Editing": "Editing",
+      "Lighting": "Lighting",
+      "Production": "Production",
+      "Sound": "Sound",
+      "Visual Effects": "Visual Effects",
+      "Writing": "Writing"
+    }
   }
 }

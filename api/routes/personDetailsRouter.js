@@ -2,8 +2,13 @@ import { Router } from 'express'
 
 const router = Router()
 
+function getTmdbLanguage(rawLang) {
+  return rawLang === 'en-US' ? 'en-US' : 'fi-FI'
+}
+
 router.get('/:id', async (req, res, next) => {
   const { id } = req.params
+  const lang = getTmdbLanguage(req.query.language)
 
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
     return res.status(400).json({ error: { message: 'Virheellinen henkilön ID.' } })
@@ -16,7 +21,7 @@ router.get('/:id', async (req, res, next) => {
 
   try {
     const response = await fetch(
-      `https://api.themoviedb.org/3/person/${id}?language=fi-FI&append_to_response=movie_credits`,
+      `https://api.themoviedb.org/3/person/${id}?language=${lang}&append_to_response=movie_credits`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -40,7 +45,7 @@ router.get('/:id', async (req, res, next) => {
 
     const person = await response.json()
 
-    if (!person.biography) {
+    if (!person.biography && lang !== 'en-US') {
       const englishResponse = await fetch(
         `https://api.themoviedb.org/3/person/${id}?language=en-US`,
         {
@@ -59,7 +64,6 @@ router.get('/:id', async (req, res, next) => {
     }
 
     res.json(person)
-    
   } catch (error) {
     if (error.name === 'TimeoutError') {
       const timeoutError = new Error('Henkilön hakeminen kesti liian kauan. Yritä uudelleen.', { cause: error })
