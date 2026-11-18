@@ -104,7 +104,7 @@ function CastAndCrew({ movie, cast, crew }) {
   )
 }
 
-export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
+export default function MovieOwnPage({ showCredits = false }) {
   const { id } = useParams()
   const [result, setResult] = useState({ id: null, movie: null, loading: true, error: null })
 
@@ -237,8 +237,6 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
     mainCastContent = <p>Näyttelijätietoja ei saatavilla.</p>
   }
 
-  const listsQuery = new URLSearchParams({ movieId: String(movie.id), movieTitle: movie.title })
-
   return (
     <article className="movie-detail-page">
       <div className="movie-detail-layout">
@@ -247,14 +245,14 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
 
           <div className="movie-lists-control">
             <Link
-              to={`/lists?${listsQuery}`}
+              to={`/movieownpage/${movie.id}/lists`}
               className="movie-action movie-lists-button"
               aria-describedby="movie-lists-tooltip"
             >
-              lists
+              Listat
             </Link>
             <span id="movie-lists-tooltip" role="tooltip" className="movie-lists-tooltip">
-              appears in {listCount} lists
+              Näytä listat, joilla elokuva on
             </span>
           </div>
         </div>
@@ -274,7 +272,7 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
         </section>
 
         <aside className="movie-genres" aria-labelledby="movie-genres-title">
-          <h2 id="movie-genres-title">Genres</h2>
+          <h2 id="movie-genres-title">Genret</h2>
           {genreContent}
         </aside>
       </div>

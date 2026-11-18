@@ -1,23 +1,22 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { Link, useParams } from 'react-router';
 import { api } from '../../api';
 import "./Lists.css";
+import './ListDetails.css';
 
-function ListCard({ list, isOwn = false }) {
+function ListCard({ list, isOwn = false, heading = 'h2' }) {
+  const Heading = heading;
   const posters = list.preview_movies.slice(0, 3);
   const posterClasses = ['lists-poster-front', 'lists-poster-middle', 'lists-poster-back'];
 
-  let Heading;
   let listOwner;
   if (isOwn) {
-    Heading = 'h2';
     if (list.is_private) {
       listOwner = 'Yksityinen';
     } else {
       listOwner = 'Julkinen';
     }
   } else {
-    Heading = 'h3';
     listOwner = list.nickname;
   }
 
@@ -73,25 +72,32 @@ function ListCard({ list, isOwn = false }) {
   )
 }
 
-export default function Lists() {
-  const [ownLists, setOwnLists] = useState([]);
-  const [communityLists, setCommunityLists] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
+function useLists(path = '/lists') {
+  const [result, setResult] = useState(null);
   useEffect(() => {
-    let active = true;
-    api('/lists')
+    const controller = new AbortController();
+    api(path, { signal: controller.signal })
       .then((data) => {
-        if (active) {
-          setOwnLists(data.ownLists);
-          setCommunityLists(data.communityLists);
+        if (!controller.signal.aborted) {
+          setResult({ path, data });
         }
       })
-      .catch((err) => { if (active) setError(err.message); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setResult({ path, error: error.message });
+        }
+      });
+    return () => controller.abort();
+  }, [path]);
+
+  return result?.path === path ? result : null;
+}
+
+export default function Lists() {
+  const result = useLists();
+  const { ownLists = [], communityLists = [] } = result?.data ?? {};
+  const loading = result === null;
+  const error = result?.error;
 
   let ownListsTitle;
   if (!loading && !error && ownLists.length === 0) {
@@ -129,10 +135,49 @@ export default function Lists() {
         )}
         {communityLists.length > 0 && (
           <ul className="lists-grid">
-            {communityLists.map((list) => <ListCard key={list.list_id} list={list} />)}
+            {communityLists.map((list) => <ListCard key={list.list_id} list={list} heading="h3" />)}
           </ul>
         )}
       </section>
     </div>
   )
+}
+
+export function MovieLists() {
+  const { id } = useParams();
+  const result = useLists(`/lists?${new URLSearchParams({ movieId: id })}`);
+  const { movie, ownLists = [], communityLists = [] } = result?.data ?? {};
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  let content;
+  if (!result) {
+    content = <p role="status">Ladataan listoja...</p>;
+  } else if (result.error) {
+    content = <p role="alert">{result.error}</p>;
+  } else if (ownLists.length + communityLists.length === 0) {
+    content = <p>Elokuva ei ole yhdelläkään sinulle näkyvällä listalla.</p>;
+  } else {
+    content = (
+      <ul className="lists-grid">
+        {ownLists.map((list) => <ListCard key={list.list_id} list={list} isOwn />)}
+        {communityLists.map((list) => <ListCard key={list.list_id} list={list} />)}
+      </ul>
+    );
+  }
+
+  return (
+    <article className="lists-page" lang="fi">
+      <Link to={`/movieownpage/${encodeURIComponent(id)}`} className="list-detail-back-link">
+        ← Takaisin elokuvaan
+      </Link>
+      <header className="list-detail-header">
+        <h1>Listat, joilla elokuva on</h1>
+        {movie && <p className="list-detail-meta">{movie.title}</p>}
+      </header>
+      {content}
+    </article>
+  );
 }

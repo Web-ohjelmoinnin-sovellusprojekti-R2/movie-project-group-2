@@ -6,7 +6,7 @@ import Footer from "./components/Footer/Footer.jsx";
 import Header from "./components/Header/Header.jsx";
 import NavBar from "./components/NavBar/NavBar.jsx";
 import Films from "./pages/Films/Films";
-import Lists from "./pages/Lists/Lists";
+import Lists, { MovieLists } from "./pages/Lists/Lists";
 import ListDetails from "./pages/Lists/ListDetails";
 import EditList from "./pages/Lists/EditList";
 import NewList from "./pages/Lists/NewList";
@@ -64,6 +64,7 @@ function App() {
 
     
           <Route element = {<ProtectedRoute />}>
+            <Route path="/movieownpage/:id/lists" element={<MovieLists />} />
             <Route path="/lists" element={<Lists />} />
             <Route path="/lists/new" element={<NewList />} />
             <Route path="/lists/:id" element={<ListDetails />} />

@@ -173,7 +173,18 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ message: 'Kirjauduttu ulos' })
 })
 
+function parseId(value) {
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return null
+  const id = Number(value)
+  return id <= 2147483647 ? id : null
+}
+
 app.get('/api/lists', requireAuth, async (req, res, next) => {
+  const movieId = parseId(req.query.movieId)
+  if (req.query.movieId !== undefined && movieId === null) {
+    return res.status(400).json({ error: 'Virheellinen elokuvan ID' })
+  }
+
   try {
     const result = await pool.query(
       `SELECT lists.list_id, lists.user_id, lists.group_id, lists.title,
@@ -181,17 +192,21 @@ app.get('/api/lists', requireAuth, async (req, res, next) => {
               (SELECT COUNT(*)::integer FROM list_items WHERE list_id = lists.list_id) AS movie_count,
               ARRAY(
                 SELECT movie_id FROM list_items WHERE list_id = lists.list_id
-                ORDER BY added_at, movie_id LIMIT 3
+                ORDER BY (movie_id = $2::integer) DESC, added_at, movie_id LIMIT 3
               ) AS preview_movie_ids
        FROM custom_lists AS lists
        JOIN users ON users.user_id = lists.user_id
        WHERE lists.group_id IS NULL
          AND (lists.user_id = $1 OR lists.is_private = false)
+         AND ($2::integer IS NULL OR EXISTS (
+           SELECT 1 FROM list_items WHERE list_id = lists.list_id AND movie_id = $2
+         ))
        ORDER BY lists.list_id DESC`,
-      [req.user.user_id]
+      [req.user.user_id, movieId]
     )
-    const movieIds = [...new Set(result.rows.flatMap((list) => list.preview_movie_ids))]
-    const movies = await loadListMoviePreviews(movieIds)
+    const movieIds = new Set(result.rows.flatMap((list) => list.preview_movie_ids))
+    if (movieId !== null) movieIds.add(movieId)
+    const movies = await loadListMoviePreviews([...movieIds])
     const lists = result.rows.map(({ preview_movie_ids, ...list }) => ({
       ...list,
       preview_movies: preview_movie_ids.map((id) => movies.get(id)),
@@ -200,20 +215,15 @@ app.get('/api/lists', requireAuth, async (req, res, next) => {
     res.json({
       ownLists: lists.filter((list) => list.user_id === req.user.user_id),
       communityLists: lists.filter((list) => list.user_id !== req.user.user_id),
+      ...(movieId === null ? {} : { movie: movies.get(movieId) }),
     })
   } catch (err) {
     next(err)
   }
 })
 
-function parseListId(value) {
-  const id = Number(value)
-  if (!/^[1-9]\d*$/.test(value) || id > 2147483647) return null
-  return id
-}
-
 app.get('/api/lists/:id', requireAuth, async (req, res, next) => {
-  const listId = parseListId(req.params.id)
+  const listId = parseId(req.params.id)
   if (listId === null) {
     return res.status(400).json({ error: 'Virheellinen listan ID' })
   }
@@ -305,7 +315,7 @@ app.post('/api/lists', requireAuth, async (req, res, next) => {
 })
 
 app.put('/api/lists/:id', requireAuth, async (req, res, next) => {
-  const listId = parseListId(req.params.id)
+  const listId = parseId(req.params.id)
   if (listId === null) return res.status(400).json({ error: 'Virheellinen listan ID' })
 
   const input = validateListInput(req.body)
@@ -348,7 +358,7 @@ app.put('/api/lists/:id', requireAuth, async (req, res, next) => {
 })
 
 app.delete('/api/lists/:id', requireAuth, async (req, res, next) => {
-  const listId = parseListId(req.params.id)
+  const listId = parseId(req.params.id)
   if (listId === null) return res.status(400).json({ error: 'Virheellinen listan ID' })
 
   try {
