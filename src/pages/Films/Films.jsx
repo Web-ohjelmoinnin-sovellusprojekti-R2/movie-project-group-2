@@ -176,8 +176,8 @@ const handleFilters = async (selectedGenre, selectedYear) => {
         setError(null)
         
         try {
-        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular`)
-        setMovies(response.data)
+        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular?page=${encodeURIComponent(page)}`)
+        setMovies(movies => [...movies, ...response.data])
         console.log(response.data);
         
 

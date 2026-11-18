@@ -170,6 +170,48 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ message: 'Kirjauduttu ulos' })
 })
 
+//
+app.post('/api/review', async (req, res, next) => {
+  try {
+    if (!req.body)
+      return res.status(400).json({ error: 'Pyynnön sisältö puuttuu' })
+
+    const review = typeof req.body.review === 'string' ? req.body.review.trim() : ''
+    const rating = Number(req.body.rating)|| 0
+    const movieId = req.body.id;
+
+    if (review.length > 500) {
+      return res.status(400).json({ error: 'Liian pitkä arvostelu!' })
+    }
+
+    await pool.query(
+      'INSERT INTO movie_logs (review_text, rating, movie_id) VALUES ($1, $2, $3)',
+      [review, rating, movieId]
+    )
+
+    res.status(201).json({ message: 'Arvostelu luotu!' })
+  } catch (err) {
+    next(err)
+  }
+})
+
+
+app.get('/api/:id/reviews', async (req, res, next) => {
+
+  const movieId = req.params.id
+
+  try {
+    const result = await pool.query(
+      'SELECT * FROM movie_logs WHERE movie_id = $1',
+      [movieId]
+    )
+    res.json(result.rows)
+  } catch (err) {
+    next(err)
+  }
+})
+// kesken 
+
 app.get('/api/watchlist', requireAuth, async (req, res, next) => {
   try {
     const result = await pool.query(
@@ -223,6 +265,7 @@ app.post('/api/watchlist', requireAuth, async (req, res, next) => {
 
 app.get('/api/movies/popular', async (req, res, next) => {
   const token = process.env.TMDB_READ_TOKEN
+  const page = req.query.page;
 
   if (!token) {
     return res.status(503).json({
@@ -231,7 +274,7 @@ app.get('/api/movies/popular', async (req, res, next) => {
   }
 
   try {
-    const url = 'https://api.themoviedb.org/3/movie/popular?language=fi-FI&page=1'
+    const url = `https://api.themoviedb.org/3/movie/popular?page=${encodeURIComponent(page)}&language=fi-FI`
     const [response, englishData] = await Promise.all([
       fetch(url, {
         headers: {
@@ -352,6 +395,52 @@ app.get('/api/discover/movie', async (req, res, next) => {
     next(error)
   }
 })
+
+
+app.get('/api/movie/:id', async (req, res, next) => {
+  const token = process.env.TMDB_READ_TOKEN
+  const selectedId = req.params.id
+
+  console.log("backend", selectedId)
+
+  if (!token) {
+    return res.status(503).json({
+      error: { message: 'Elokuvapalvelun asetukset puuttuvat.' }
+    })
+  }
+
+  try {
+    const url = `https://api.themoviedb.org/3/movie/${encodeURIComponent(selectedId)}?language=fi`
+    
+    const response = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json'
+      },
+      signal: AbortSignal.timeout(10000)
+    })
+
+    if (!response.ok) {
+      const error = new Error(`Elokuvaa ei löytynyt (TMDB ${response.status}).`)
+      error.status = response.status === 404 ? 404 : 502
+      throw error
+    }
+
+    const data = await response.json()
+    
+    res.json(data)
+
+  } catch (error) {
+    if (error.name === 'TimeoutError') {
+      error.status = 504
+      error.message = 'Elokuvien hakeminen kesti liian kauan. Yritä uudelleen.'
+    }
+    next(error)
+  }
+})
+
+
+
 
 app.use((req, res, next) => {
   const error = new Error('Not found')

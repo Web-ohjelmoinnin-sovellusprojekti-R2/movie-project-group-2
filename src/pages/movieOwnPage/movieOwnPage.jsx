@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import axios from 'axios'
 import './movieOwnPage.css'
+import { fetchMovieReviews } from '../reviews/reviews.jsx'
 
 function getCreditKey(person) {
   if (person.credit_id) {
@@ -137,8 +138,8 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
         loading: false,
         error: errorMessage,
       })
-    })
-
+})
+      
     return () => controller.abort()
   }, [id])
 
@@ -288,7 +289,11 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
       </section>
 
       <section className="movie-reviews" aria-labelledby="movie-reviews-title">
-        <h2 id="movie-reviews-title">Arvostelut</h2>
+        <h2 id="movie-reviews-title">Arvostelut
+          <button type="button">
+              <Link to={`/Reviews/${movie.id}`} className="nav-link">Luo arvostelu</Link>
+          </button>
+        </h2>
         <p>Ei arvosteluja vielä</p>
       </section>
     </article>
