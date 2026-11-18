@@ -78,5 +78,27 @@
   },
   "warningLogin": {
     "warning": "Sinulla ei ole pääsyä tälle sivulle. Kirjaudu sisään jatkaaksesi."
+  },
+  "movieOwnPage": {
+    "noPhotoAria": "{{name}}: kuvaa ei saatavilla",
+    "noCast": "Näyttelijätietoja ei saatavilla.",
+    "noCrew": "Työryhmätietoja ei saatavilla.",
+    "allActorsAndCrew": "Kaikki näyttelijät ja tuotantoryhmä",
+    "castCount": "Näyttelijät ({{count}})",
+    "crewCount": "Tuotantoryhmä ({{count}})",
+    "fetchError": "Elokuvan hakeminen epäonnistui. Yritä uudelleen.",
+    "loading": "Ladataan elokuvaa...",
+    "posterAlt": "{{title}} - juliste",
+    "noPoster": "Julistetta ei saatavilla.",
+    "notRated": "Ei arvioitu",
+    "noOverview": "Yleiskatsausta ei saatavilla.",
+    "noGenres": "Genrejä ei saatavilla.",
+    "lists": "Listat",
+    "appearsInLists": "esiintyy {{count}} listalla",
+    "ratingAria": "TMDB-arvosana: {{rating}}",
+    "genres": "Genret",
+    "mainCast": "Pääosanesittäjät",
+    "reviews": "Arvostelut",
+    "noReviews": "Ei arvosteluja vielä"
   }
 }

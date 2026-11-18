@@ -78,5 +78,27 @@
   },
   "warningLogin": {
     "warning": "You do not have access to this page. Please log in to continue."
+  },
+  "movieOwnPage": {
+    "noPhotoAria": "{{name}}: photo not available",
+    "noCast": "No cast information available.",
+    "noCrew": "No crew information available.",
+    "allActorsAndCrew": "All actors and crew",
+    "castCount": "Cast ({{count}})",
+    "crewCount": "Crew ({{count}})",
+    "fetchError": "Failed to fetch movie. Please try again.",
+    "loading": "Loading movie...",
+    "posterAlt": "{{title}} - poster",
+    "noPoster": "No poster available.",
+    "notRated": "Not rated",
+    "noOverview": "No overview available.",
+    "noGenres": "No genres available.",
+    "lists": "Lists",
+    "appearsInLists": "appears in {{count}} lists",
+    "ratingAria": "TMDB rating: {{rating}}",
+    "genres": "Genres",
+    "mainCast": "Main cast",
+    "reviews": "Reviews",
+    "noReviews": "No reviews yet"
   }
 }
