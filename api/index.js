@@ -206,15 +206,22 @@ app.get('/api/lists', requireAuth, async (req, res, next) => {
   }
 })
 
+function parseListId(value) {
+  const id = Number(value)
+  if (!/^[1-9]\d*$/.test(value) || id > 2147483647) return null
+  return id
+}
+
 app.get('/api/lists/:id', requireAuth, async (req, res, next) => {
-  const listId = Number(req.params.id)
-  if (!/^[1-9]\d*$/.test(req.params.id) || listId > 2147483647) {
+  const listId = parseListId(req.params.id)
+  if (listId === null) {
     return res.status(400).json({ error: 'Virheellinen listan ID' })
   }
 
   try {
     const result = await pool.query(
       `SELECT lists.list_id, lists.title, lists.description, lists.is_private, users.nickname,
+              lists.user_id = $2 AS is_owner,
               ARRAY(
                 SELECT movie_id FROM list_items WHERE list_id = lists.list_id
                 ORDER BY added_at, movie_id
@@ -239,19 +246,37 @@ app.get('/api/lists/:id', requireAuth, async (req, res, next) => {
   }
 })
 
-app.post('/api/lists', requireAuth, async (req, res, next) => {
-  const { title, description = '', is_private = false, movieIds = [] } = req.body || {}
+function validateListInput(body) {
+  const { title, description = '', is_private = false, movieIds = [] } = body || {}
   const trimmedTitle = typeof title === 'string' ? title.trim() : ''
 
   if (!trimmedTitle || trimmedTitle.length > 150) {
-    return res.status(400).json({ error: 'Listan nimen on oltava 1–150 merkkiä' })
+    return { error: 'Listan nimen on oltava 1–150 merkkiä' }
   }
   if (typeof description !== 'string' || typeof is_private !== 'boolean') {
-    return res.status(400).json({ error: 'Virheellinen kuvaus tai näkyvyys' })
+    return { error: 'Virheellinen kuvaus tai näkyvyys' }
   }
   if (!Array.isArray(movieIds) || movieIds.some((id) => !Number.isInteger(id) || id <= 0 || id > 2147483647)) {
-    return res.status(400).json({ error: 'Anna kelvolliset elokuvien ID:t' })
+    return { error: 'Anna kelvolliset elokuvien ID:t' }
   }
+
+  return { title: trimmedTitle, description: description.trim(), is_private, movieIds: [...new Set(movieIds)] }
+}
+
+async function insertListItems(client, listId, movieIds) {
+  if (movieIds.length === 0) return
+
+  await client.query(
+    `INSERT INTO list_items (list_id, movie_id)
+     SELECT $1, movie_id FROM unnest($2::integer[]) AS movies(movie_id)
+     ON CONFLICT (list_id, movie_id) DO NOTHING`,
+    [listId, movieIds]
+  )
+}
+
+app.post('/api/lists', requireAuth, async (req, res, next) => {
+  const input = validateListInput(req.body)
+  if (input.error) return res.status(400).json({ error: input.error })
 
   try {
     const client = await pool.connect()
@@ -261,18 +286,10 @@ app.post('/api/lists', requireAuth, async (req, res, next) => {
         `INSERT INTO custom_lists (user_id, group_id, title, description, is_private)
          VALUES ($1, NULL, $2, $3, $4)
          RETURNING list_id, user_id, group_id, title, description, is_private`,
-        [req.user.user_id, trimmedTitle, description.trim(), is_private]
+        [req.user.user_id, input.title, input.description, input.is_private]
       )
       const list = result.rows[0]
-      const uniqueMovieIds = [...new Set(movieIds)]
-
-      if (uniqueMovieIds.length > 0) {
-        await client.query(
-          `INSERT INTO list_items (list_id, movie_id)
-           SELECT $1, movie_id FROM unnest($2::integer[]) AS movies(movie_id)`,
-          [list.list_id, uniqueMovieIds]
-        )
-      }
+      await insertListItems(client, list.list_id, input.movieIds)
 
       await client.query('COMMIT')
       res.status(201).json({ list })
@@ -282,6 +299,66 @@ app.post('/api/lists', requireAuth, async (req, res, next) => {
     } finally {
       client.release()
     }
+  } catch (err) {
+    next(err)
+  }
+})
+
+app.put('/api/lists/:id', requireAuth, async (req, res, next) => {
+  const listId = parseListId(req.params.id)
+  if (listId === null) return res.status(400).json({ error: 'Virheellinen listan ID' })
+
+  const input = validateListInput(req.body)
+  if (input.error) return res.status(400).json({ error: input.error })
+
+  try {
+    const client = await pool.connect()
+    try {
+      await client.query('BEGIN')
+      const result = await client.query(
+        `UPDATE custom_lists
+         SET title = $3, description = $4, is_private = $5
+         WHERE list_id = $1 AND user_id = $2 AND group_id IS NULL
+         RETURNING list_id, user_id, group_id, title, description, is_private`,
+        [listId, req.user.user_id, input.title, input.description, input.is_private]
+      )
+      const list = result.rows[0]
+      if (!list) {
+        await client.query('ROLLBACK')
+        return res.status(404).json({ error: 'Listaa ei löytynyt.' })
+      }
+
+      await client.query(
+        `DELETE FROM list_items WHERE list_id = $1 AND NOT (movie_id = ANY($2::integer[]))`,
+        [listId, input.movieIds]
+      )
+      await insertListItems(client, listId, input.movieIds)
+
+      await client.query('COMMIT')
+      res.json({ list })
+    } catch (err) {
+      await client.query('ROLLBACK')
+      throw err
+    } finally {
+      client.release()
+    }
+  } catch (err) {
+    next(err)
+  }
+})
+
+app.delete('/api/lists/:id', requireAuth, async (req, res, next) => {
+  const listId = parseListId(req.params.id)
+  if (listId === null) return res.status(400).json({ error: 'Virheellinen listan ID' })
+
+  try {
+    const result = await pool.query(
+      `DELETE FROM custom_lists WHERE list_id = $1 AND user_id = $2 AND group_id IS NULL`,
+      [listId, req.user.user_id]
+    )
+    if (!result.rowCount) return res.status(404).json({ error: 'Listaa ei löytynyt.' })
+
+    res.json({ message: 'Lista poistettu.' })
   } catch (err) {
     next(err)
   }

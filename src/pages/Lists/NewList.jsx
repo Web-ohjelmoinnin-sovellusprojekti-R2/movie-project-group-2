@@ -35,32 +35,47 @@ function MovieDetails({ movie }) {
   )
 }
 
-export default function NewList() {
+export default function NewList({ list }) {
   const navigate = useNavigate();
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [visibility, setVisibility] = useState('public');
-  const [saving, setSaving] = useState(false);
+  let pageTitle = 'Uusi Lista';
+  let listPath = '/lists';
+  let saveMethod = 'POST';
+  if (list) {
+    pageTitle = 'Muokkaa lista';
+    listPath = `/lists/${list.list_id}`;
+    saveMethod = 'PUT';
+  }
+
+  let initialVisibility = 'public';
+  if (list?.is_private) initialVisibility = 'private';
+
+  const [title, setTitle] = useState(list?.title ?? '');
+  const [description, setDescription] = useState(list?.description ?? '');
+  const [visibility, setVisibility] = useState(initialVisibility);
+  const [pendingAction, setPendingAction] = useState(null);
   const [saveError, setSaveError] = useState(null);
   const [query, setQuery] = useState('');
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [hasSearched, setHasSearched] = useState(false);
-  const [selectedMovies, setSelectedMovies] = useState([]);
+  const [selectedMovies, setSelectedMovies] = useState(() => (
+    (list?.movies ?? []).map(({ movie_id, ...movie }) => ({ ...movie, id: movie_id }))
+  ));
+  const busy = pendingAction !== null;
 
   const handleSave = async () => {
-    if (saving) return;
+    if (busy) return;
     if (!title.trim() || title.trim().length > 150) {
       setSaveError('Listan nimen on oltava 1–150 merkkiä.');
       return;
     }
 
-    setSaving(true);
+    setPendingAction('save');
     setSaveError(null);
     try {
-      await api('/lists', {
-        method: 'POST',
+      await api(listPath, {
+        method: saveMethod,
         body: JSON.stringify({
           title: title.trim(),
           description,
@@ -68,11 +83,26 @@ export default function NewList() {
           movieIds: selectedMovies.map((movie) => movie.id),
         }),
       });
-      navigate('/lists');
+      navigate(listPath, { replace: Boolean(list) });
     } catch (err) {
       setSaveError(err.message);
     } finally {
-      setSaving(false);
+      setPendingAction(null);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!list || busy) return;
+
+    setPendingAction('delete');
+    setSaveError(null);
+    try {
+      await api(listPath, { method: 'DELETE' });
+      navigate('/lists', { replace: true });
+    } catch (err) {
+      setSaveError(err.message);
+    } finally {
+      setPendingAction(null);
     }
   };
 
@@ -94,7 +124,7 @@ export default function NewList() {
     event.preventDefault();
     const searchQuery = query.trim();
 
-    if (!searchQuery || loading) {
+    if (!searchQuery || loading || busy) {
       return;
     }
 
@@ -121,11 +151,14 @@ export default function NewList() {
   }
 
   let saveButtonLabel;
-  if (saving) {
-    saveButtonLabel = 'Saving...';
+  if (pendingAction === 'save') {
+    saveButtonLabel = 'Tallentaa...';
   } else {
-    saveButtonLabel = 'Save';
+    saveButtonLabel = 'Tallenna';
   }
+
+  let deleteButtonLabel = 'Poista';
+  if (pendingAction === 'delete') deleteButtonLabel = 'Poistetaan...';
 
   let movieCountLabel;
   if (selectedMovies.length === 1) {
@@ -152,7 +185,7 @@ export default function NewList() {
               className="new-list-button new-list-button-secondary"
               aria-label={`Poista ${movie.title} listalta`}
               onClick={() => handleRemoveMovie(movie.id)}
-              disabled={saving}
+              disabled={busy}
             >
               Poista
             </button>
@@ -164,7 +197,7 @@ export default function NewList() {
 
   return (
     <div className="lists-page new-list-page" lang="fi">
-      <h1>Uusi Lista</h1>
+      <h1>{pageTitle}</h1>
 
       <div className="new-list-details">
         <div className="new-list-settings">
@@ -178,7 +211,7 @@ export default function NewList() {
               maxLength={150}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              disabled={saving}
+              disabled={busy}
               required
             />
           </div>
@@ -190,7 +223,7 @@ export default function NewList() {
               name="visibility"
               value={visibility}
               onChange={(event) => setVisibility(event.target.value)}
-              disabled={saving}
+              disabled={busy}
             >
               <option value="public">Julkinen</option>
               <option value="private">Yksityinen</option>
@@ -207,7 +240,7 @@ export default function NewList() {
             rows={5}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            disabled={saving}
+            disabled={busy}
           />
         </div>
       </div>
@@ -223,9 +256,9 @@ export default function NewList() {
               placeholder="Hae elokuvan nimellä..."
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              disabled={saving}
+              disabled={busy}
             />
-            <button type="submit" className="new-list-button new-list-button-primary" disabled={loading || saving}>
+            <button type="submit" className="new-list-button new-list-button-primary" disabled={loading || busy}>
               {searchButtonLabel}
             </button>
           </form>
@@ -255,7 +288,7 @@ export default function NewList() {
                         type="button"
                         className="new-list-button new-list-button-secondary"
                         onClick={() => handleAddMovie(movie)}
-                        disabled={isAdded || saving}
+                        disabled={isAdded || busy}
                       >
                         {addButtonLabel}
                       </button>
@@ -268,19 +301,30 @@ export default function NewList() {
         </section>
 
         <div className="new-list-actions" lang="en">
+          {list && (
+            <button
+              type="button"
+              className="new-list-button new-list-button-danger"
+              lang="fi"
+              onClick={handleDelete}
+              disabled={busy}
+            >
+              {deleteButtonLabel}
+            </button>
+          )}
           <button
             type="button"
             className="new-list-button new-list-button-secondary"
-            onClick={() => navigate('/lists')}
-            disabled={saving}
+            onClick={() => navigate(listPath, { replace: Boolean(list) })}
+            disabled={busy}
           >
-            Cancel
+            Peruuta
           </button>
           <button
             type="button"
             className="new-list-button new-list-button-primary"
             onClick={handleSave}
-            disabled={saving}
+            disabled={busy}
           >
             {saveButtonLabel}
           </button>

@@ -1,6 +1,5 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { api } from '../../api';
+import { useListDetails } from './useListDetails';
 import './Lists.css';
 import './ListDetails.css';
 
@@ -41,30 +40,10 @@ function ListMovies({ movies }) {
 
 export default function ListDetails() {
   const { id } = useParams();
-  const [result, setResult] = useState(null);
-
-  useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-  }, [id]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    api(`/lists/${encodeURIComponent(id)}`, { signal: controller.signal })
-      .then(({ list }) => {
-        if (!controller.signal.aborted) {
-          setResult({ id, list });
-        }
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) {
-          setResult({ id, error: error.message });
-        }
-      });
-    return () => controller.abort();
-  }, [id]);
+  const result = useListDetails(id);
 
   let content;
-  if (!result || result.id !== id) {
+  if (!result) {
     content = <p role="status">Ladataan listaa...</p>;
   } else if (result.error) {
     content = <p role="alert">{result.error}</p>;
@@ -80,8 +59,17 @@ export default function ListDetails() {
     content = (
       <>
         <header className="list-detail-header">
-          <h1>{list.title}</h1>
-          <p className="list-detail-meta">{list.nickname} · {visibility}</p>
+          <div className="list-detail-heading">
+            <div>
+              <h1>{list.title}</h1>
+              <p className="list-detail-meta">{list.nickname} · {visibility}</p>
+            </div>
+            {list.is_owner && (
+              <Link to={`/lists/${list.list_id}/edit`} className="lists-create-button list-detail-edit-link">
+                Muokkaa tai poista tätä listaa
+              </Link>
+            )}
+          </div>
           {list.description && <p className="list-detail-description">{list.description}</p>}
         </header>
         <section aria-labelledby="list-detail-movies-title">
