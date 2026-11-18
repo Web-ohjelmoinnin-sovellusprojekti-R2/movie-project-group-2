@@ -1,7 +1,7 @@
 .lists-page {
   max-width: 1160px;
   margin: 2rem auto 0;
-  padding: 0 16px 100px;
+  padding-inline: 16px;
   color: inherit;
   text-align: left;
 }

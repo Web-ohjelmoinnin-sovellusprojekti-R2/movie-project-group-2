@@ -1,8 +1,19 @@
 #root {
   max-width: 100%;  
   margin: 0 auto;
-  padding: 2rem;
+  padding-top: 2rem;
+  display: flex;
+  flex-direction: column;
   text-align: center;
+}
+
+#root > nav {
+  margin-inline: 2rem;
+}
+
+#root > main {
+  flex: 1 0 auto;
+  padding: 0 2rem 2rem;
 }
 
 .logo {
@@ -41,18 +52,4 @@ header .card {
 
 .read-the-docs {
   color: #888;
-}
-
-
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html, body, #root {
-  width: 100%;
-  min-height: 100vh;
-  overflow-x: hidden; 
 }
