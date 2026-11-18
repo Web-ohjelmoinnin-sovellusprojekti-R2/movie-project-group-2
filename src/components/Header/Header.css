@@ -10,6 +10,11 @@ header {
   height: auto;
 }
 
+.movie-poster:hover {
+  filter: drop-shadow(0 0 1em #646cffaa);
+  transform: scale(1.05);
+}
+
 .movie-list {
   display: flex;
   flex-wrap: wrap;
@@ -17,4 +22,17 @@ header {
   align-items: flex-start;
   gap: 20px;
   list-style: none;
+  /*padding-top: 50px;*/
+}
+
+.movie-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 12px;
+}
+
+header .card .movie-heading > p {
+  margin: 0;
 }

@@ -1,8 +1,16 @@
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import testi from '../../assets/testi.png'
+import {useAuth} from '../../AuthProvider'
 import './NavBar.css'
 
 export default function Navbar() {
+  const { user, logout} = useAuth();
+  const navigate = useNavigate();
+
+  async function signOut() {
+    await logout();
+    navigate('/', { replace: true});
+  }
   return (
 
     <nav className="navbar navbar-expand-lg bg-light">
@@ -36,12 +44,31 @@ export default function Navbar() {
               <li className="nav-item">
                 <Link to="/lists" className="nav-link">Lists</Link>
               </li>
+
+              {user ? (
+                <> 
+                <li className="nav-item">
+                  <span className="nav-link text-primary fw-bold">
+                    {user.email || user.nickname}
+                    </span>
+                    </li>
               <li className="nav-item">
+                <button onClick={signOut}
+                className = "btn btn-outline-danger btn-sm ms-2">
+                  Kirjaudu ulos
+                </button>
+                </li>
+                </>
+              ) : (
+                <>
+                <li className="nav-item">
                 <Link to="/login" className="nav-link">Sign In</Link>
               </li>
               <li className="nav-item">
                 <Link to="/register" className="nav-link">Create account</Link>
               </li>
+              </>
+              )}
             </ul>
           </div>
         </div>

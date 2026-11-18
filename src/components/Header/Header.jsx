@@ -1,4 +1,5 @@
 import './Header.css'
+import { Link } from 'react-router'
 
 function MoviePoster({ movie }) {
   if (movie.poster_path) {
@@ -20,6 +21,11 @@ export default function Header({ data = [], loading, error }) {
     <header>
 
       <div className="card">
+        <div className="movie-heading">
+          <p className="popularMoviesText">Suositut elokuvat</p>
+          <p className="moreMoviesText"><Link to="/films">Lisää</Link></p>
+        </div>
+
         {loading && <p role="status">Ladataan elokuvia...</p>}
 
         {error && <p role="alert">{error}</p>}
@@ -33,14 +39,15 @@ export default function Header({ data = [], loading, error }) {
             {data.slice(0,6).map((movie) => (
               <li key={movie.id}>
 
-                <MoviePoster movie={movie} />
+                <Link to={`/movieownpage/${movie.id}`}> <MoviePoster movie={movie} /> </Link>
 
               </li>
             ))}
           </ul>
         )}
-      </div>
 
+        
+      </div>
     </header>
   )
 }
