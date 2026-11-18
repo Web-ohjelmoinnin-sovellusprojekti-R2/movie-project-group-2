@@ -15,6 +15,7 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 }
 import personDetailsRouter from './routes/personDetailsRouter.js'
 import { fetchEnglishFallback, localizeMovieTitles } from './services/tmdbLocalization.js'
+import { fetchListMovies, loadListMoviePreviews } from './services/tmdbListMovies.js'
 
 const port = process.env.PORT || 3000
 const app = express()
@@ -172,36 +173,6 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ message: 'Kirjauduttu ulos' })
 })
 
-async function fetchListMoviePreviews(movieIds) {
-  const movies = new Map()
-  const token = process.env.TMDB_READ_TOKEN
-  if (!token) return movies
-
-  // Fetch covers directly from TMDB, with at most six requests at a time.
-  for (let offset = 0; offset < movieIds.length; offset += 6) {
-    await Promise.all(movieIds.slice(offset, offset + 6).map(async (movieId) => {
-      try {
-        const response = await fetch(`https://api.themoviedb.org/3/movie/${movieId}?language=fi-FI`, {
-          headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-          signal: AbortSignal.timeout(5000),
-        })
-        if (!response.ok) return
-
-        const movie = await response.json()
-        movies.set(movieId, {
-          movie_id: movieId,
-          title: movie.title,
-          poster_path: movie.poster_path,
-        })
-      } catch {
-        // Keep lists visible with a cover fallback if TMDB is unavailable.
-      }
-    }))
-  }
-
-  return movies
-}
-
 app.get('/api/lists', requireAuth, async (req, res, next) => {
   try {
     const result = await pool.query(
@@ -220,18 +191,49 @@ app.get('/api/lists', requireAuth, async (req, res, next) => {
       [req.user.user_id]
     )
     const movieIds = [...new Set(result.rows.flatMap((list) => list.preview_movie_ids))]
-    const movies = await fetchListMoviePreviews(movieIds)
+    const movies = await loadListMoviePreviews(movieIds)
     const lists = result.rows.map(({ preview_movie_ids, ...list }) => ({
       ...list,
-      preview_movies: preview_movie_ids.map((id) => movies.get(id) || {
-        movie_id: id, title: 'Elokuva', poster_path: null,
-      }),
+      preview_movies: preview_movie_ids.map((id) => movies.get(id)),
     }))
 
     res.json({
       ownLists: lists.filter((list) => list.user_id === req.user.user_id),
       communityLists: lists.filter((list) => list.user_id !== req.user.user_id),
     })
+  } catch (err) {
+    next(err)
+  }
+})
+
+app.get('/api/lists/:id', requireAuth, async (req, res, next) => {
+  const listId = Number(req.params.id)
+  if (!/^[1-9]\d*$/.test(req.params.id) || listId > 2147483647) {
+    return res.status(400).json({ error: 'Virheellinen listan ID' })
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT lists.list_id, lists.title, lists.description, lists.is_private, users.nickname,
+              ARRAY(
+                SELECT movie_id FROM list_items WHERE list_id = lists.list_id
+                ORDER BY added_at, movie_id
+              ) AS movie_ids
+       FROM custom_lists AS lists
+       JOIN users ON users.user_id = lists.user_id
+       WHERE lists.list_id = $1
+         AND lists.group_id IS NULL
+         AND (lists.user_id = $2 OR lists.is_private = false)`,
+      [listId, req.user.user_id]
+    )
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Listaa ei löytynyt.' })
+    }
+
+    const { movie_ids, ...list } = result.rows[0]
+    const movies = await fetchListMovies(movie_ids)
+    res.json({ list: { ...list, movies: movie_ids.map((id) => movies.get(id)) } })
   } catch (err) {
     next(err)
   }

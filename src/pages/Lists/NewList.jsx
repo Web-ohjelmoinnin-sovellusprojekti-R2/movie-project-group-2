@@ -6,20 +6,27 @@ import './Lists.css';
 import './NewList.css';
 
 function MovieDetails({ movie }) {
+  let poster;
+  if (movie.poster_path) {
+    poster = (
+      <img
+        className="new-list-result-poster"
+        src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
+        alt={`${movie.title} - juliste`}
+        loading="lazy"
+      />
+    );
+  } else {
+    poster = (
+      <div className="new-list-result-poster new-list-result-no-poster" aria-hidden="true">
+        Ei julistetta
+      </div>
+    );
+  }
+
   return (
     <>
-      {movie.poster_path ? (
-        <img
-          className="new-list-result-poster"
-          src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
-          alt={`${movie.title} - juliste`}
-          loading="lazy"
-        />
-      ) : (
-        <div className="new-list-result-poster new-list-result-no-poster" aria-hidden="true">
-          Ei julistetta
-        </div>
-      )}
+      {poster}
       <div className="new-list-result-details">
         <span className="new-list-result-title">{movie.title}</span>
         {movie.release_date && <span>{movie.release_date.slice(0, 4)}</span>}
@@ -70,11 +77,13 @@ export default function NewList() {
   };
 
   const handleAddMovie = (movie) => {
-    setSelectedMovies((currentMovies) => (
-      currentMovies.some((selectedMovie) => selectedMovie.id === movie.id)
-        ? currentMovies
-        : [...currentMovies, movie]
-    ));
+    setSelectedMovies((currentMovies) => {
+      if (currentMovies.some((selectedMovie) => selectedMovie.id === movie.id)) {
+        return currentMovies;
+      }
+
+      return [...currentMovies, movie];
+    });
   };
 
   const handleRemoveMovie = (movieId) => {
@@ -103,6 +112,55 @@ export default function NewList() {
       setLoading(false);
     }
   };
+
+  let searchButtonLabel;
+  if (loading) {
+    searchButtonLabel = 'Haetaan...';
+  } else {
+    searchButtonLabel = 'Hae';
+  }
+
+  let saveButtonLabel;
+  if (saving) {
+    saveButtonLabel = 'Saving...';
+  } else {
+    saveButtonLabel = 'Save';
+  }
+
+  let movieCountLabel;
+  if (selectedMovies.length === 1) {
+    movieCountLabel = 'elokuva';
+  } else {
+    movieCountLabel = 'elokuvaa';
+  }
+
+  let selectedMoviesContent;
+  if (selectedMovies.length === 0) {
+    selectedMoviesContent = (
+      <div className="new-list-movies-empty">
+        <p>Ei lisättyjä elokuvia</p>
+      </div>
+    );
+  } else {
+    selectedMoviesContent = (
+      <ul className="new-list-selected-list">
+        {selectedMovies.map((movie) => (
+          <li key={movie.id} className="new-list-result">
+            <MovieDetails movie={movie} />
+            <button
+              type="button"
+              className="new-list-button new-list-button-secondary"
+              aria-label={`Poista ${movie.title} listalta`}
+              onClick={() => handleRemoveMovie(movie.id)}
+              disabled={saving}
+            >
+              Poista
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
+  }
 
   return (
     <div className="lists-page new-list-page" lang="fi">
@@ -168,7 +226,7 @@ export default function NewList() {
               disabled={saving}
             />
             <button type="submit" className="new-list-button new-list-button-primary" disabled={loading || saving}>
-              {loading ? 'Haetaan...' : 'Hae'}
+              {searchButtonLabel}
             </button>
           </form>
 
@@ -183,6 +241,12 @@ export default function NewList() {
               <ul className="new-list-result-list">
                 {movies.map((movie) => {
                   const isAdded = selectedMovies.some((selectedMovie) => selectedMovie.id === movie.id);
+                  let addButtonLabel;
+                  if (isAdded) {
+                    addButtonLabel = 'Lisätty';
+                  } else {
+                    addButtonLabel = 'Lisää';
+                  }
 
                   return (
                     <li key={movie.id} className="new-list-result">
@@ -193,7 +257,7 @@ export default function NewList() {
                         onClick={() => handleAddMovie(movie)}
                         disabled={isAdded || saving}
                       >
-                        {isAdded ? 'Lisätty' : 'Lisää'}
+                        {addButtonLabel}
                       </button>
                     </li>
                   )
@@ -218,7 +282,7 @@ export default function NewList() {
             onClick={handleSave}
             disabled={saving}
           >
-            {saving ? 'Saving...' : 'Save'}
+            {saveButtonLabel}
           </button>
         </div>
       </div>
@@ -229,31 +293,10 @@ export default function NewList() {
         <div className="new-list-added-heading">
           <h2 id="new-list-added-title">Lisätyt elokuvat</h2>
           <span aria-live="polite">
-            {selectedMovies.length} {selectedMovies.length === 1 ? 'elokuva' : 'elokuvaa'}
+            {selectedMovies.length} {movieCountLabel}
           </span>
         </div>
-        {selectedMovies.length === 0 ? (
-          <div className="new-list-movies-empty">
-            <p>Ei lisättyjä elokuvia</p>
-          </div>
-        ) : (
-          <ul className="new-list-selected-list">
-            {selectedMovies.map((movie) => (
-              <li key={movie.id} className="new-list-result">
-                <MovieDetails movie={movie} />
-                <button
-                  type="button"
-                  className="new-list-button new-list-button-secondary"
-                  aria-label={`Poista ${movie.title} listalta`}
-                  onClick={() => handleRemoveMovie(movie.id)}
-                  disabled={saving}
-                >
-                  Poista
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        {selectedMoviesContent}
       </section>
     </div>
   )

@@ -73,6 +73,27 @@
   justify-self: center;
 }
 
+.lists-card-link {
+  display: block;
+  border-radius: 8px;
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+}
+
+.lists-card-link:hover {
+  color: inherit;
+}
+
+.lists-card-link:hover .lists-card-title {
+  text-decoration: underline;
+}
+
+.lists-card-link:focus-visible {
+  outline: 2px solid #2196f3;
+  outline-offset: 4px;
+}
+
 .lists-poster-stack {
   position: relative;
   width: 100%;

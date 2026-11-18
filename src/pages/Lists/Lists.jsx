@@ -6,38 +6,69 @@ import "./Lists.css";
 function ListCard({ list, isOwn = false }) {
   const posters = list.preview_movies.slice(0, 3);
   const posterClasses = ['lists-poster-front', 'lists-poster-middle', 'lists-poster-back'];
-  const Heading = isOwn ? 'h2' : 'h3';
+
+  let Heading;
+  let listOwner;
+  if (isOwn) {
+    Heading = 'h2';
+    if (list.is_private) {
+      listOwner = 'Yksityinen';
+    } else {
+      listOwner = 'Julkinen';
+    }
+  } else {
+    Heading = 'h3';
+    listOwner = list.nickname;
+  }
+
+  let movieCountLabel;
+  if (list.movie_count === 1) {
+    movieCountLabel = 'elokuva';
+  } else {
+    movieCountLabel = 'elokuvaa';
+  }
+
+  let posterContent;
+  if (posters.length === 0) {
+    posterContent = <span className="lists-no-movies">Ei elokuvia</span>;
+  } else {
+    posterContent = posters.map((movie, index) => {
+      if (movie.poster_path) {
+        return (
+          <img
+            key={movie.movie_id}
+            className={`lists-poster ${posterClasses[index]}`}
+            src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
+            alt={`${movie.title} - juliste`}
+            loading="lazy"
+          />
+        );
+      }
+
+      return (
+        <span key={movie.movie_id} className={`lists-poster lists-poster-fallback ${posterClasses[index]}`}>
+          {movie.title}
+        </span>
+      );
+    });
+  }
 
   return (
     <li className="lists-card">
-      <div className="lists-poster-stack" data-count={posters.length}>
-        {posters.length === 0 ? (
-          <span className="lists-no-movies">Ei elokuvia</span>
-        ) : posters.map((movie, index) => (
-          movie.poster_path ? (
-            <img
-              key={movie.movie_id}
-              className={`lists-poster ${posterClasses[index]}`}
-              src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
-              alt={`${movie.title} - juliste`}
-              loading="lazy"
-            />
-          ) : (
-            <span key={movie.movie_id} className={`lists-poster lists-poster-fallback ${posterClasses[index]}`}>
-              {movie.title}
-            </span>
-          )
-        ))}
-      </div>
-      <Heading className="lists-card-title">{list.title}</Heading>
-      <div className="lists-card-details">
-        <span className="lists-card-user">
-          {isOwn ? (list.is_private ? 'Yksityinen' : 'Julkinen') : list.nickname}
-        </span>
-        <span className="lists-card-count">
-          {list.movie_count} {list.movie_count === 1 ? 'elokuva' : 'elokuvaa'}
-        </span>
-      </div>
+      <Link to={`/lists/${list.list_id}`} className="lists-card-link" aria-label={list.title}>
+        <div className="lists-poster-stack" data-count={posters.length}>
+          {posterContent}
+        </div>
+        <Heading className="lists-card-title">{list.title}</Heading>
+        <div className="lists-card-details">
+          <span className="lists-card-user">
+            {listOwner}
+          </span>
+          <span className="lists-card-count">
+            {list.movie_count} {movieCountLabel}
+          </span>
+        </div>
+      </Link>
     </li>
   )
 }
@@ -62,13 +93,18 @@ export default function Lists() {
     return () => { active = false; };
   }, []);
 
+  let ownListsTitle;
+  if (!loading && !error && ownLists.length === 0) {
+    ownListsTitle = 'Sinulla ei ole omia listoja';
+  } else {
+    ownListsTitle = 'Omat listat';
+  }
+
   return (
     <div className="lists-page" lang="fi">
       <section className="lists-own" aria-labelledby="lists-own-title">
         <div className="lists-empty-state">
-          <h1 id="lists-own-title">
-            {!loading && !error && ownLists.length === 0 ? 'Sinulla ei ole omia listoja' : 'Omat listat'}
-          </h1>
+          <h1 id="lists-own-title">{ownListsTitle}</h1>
           <Link to="/lists/new" className="lists-create-button">
             Luo oma lista
           </Link>
