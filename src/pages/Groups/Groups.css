@@ -1,56 +1,70 @@
 .groups-page {
   width: 100%;
+
+  --card-bg: #e9e9e9;
+  --card-description-bg: #d1d1d1;
+  --button-blue: #2196F3;
+  --button-blue-hover: #0b7dda;
+  --button-red: #d32f2f;
+  --button-red-hover: #b71c1c;
 }
 
 .groups-topnav {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
-  overflow: hidden;
+  gap: 12px;
+  padding: 15px 20px;
   background-color: #e9e9e9;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
 }
 
 .groups-topnav button {
-  padding: 14px 16px;
+  padding: 8px 16px;
+  font-size: 15px;
+  font-weight: 500;
   border: none;
-  background: none;
-  color: black;
-  text-align: center;
-  font-size: 17px;
+  border-radius: 4px;
+  background-color: transparent;
+  color: #333;
   cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
 .groups-topnav button:hover {
-  background-color: #ddd;
-  color: black;
+  background-color: #d9d9d9;
 }
 
 .groups-topnav button.active {
-  background-color: #2196F3;
+  background-color: var(--button-blue);
   color: white;
 }
 
+.groups-topnav button.active:hover {
+  background-color: var(--button-blue-hover);
+}
+
+/*sisältö*/
+
 .groups-content {
-  padding: 32px 16px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 30px 3.5%;
+}
+
+.groups-empty {
+  margin: 40px 0;
   text-align: center;
-  font-size: 17px;
-}
-
-.groups-content p {
-  margin: 0;
-}
-
-.groups-content input[type=text] {
-  padding: 6px;
-  border: 1px solid #ccc;
-  margin-right: 8px;
-  font-size: 17px;
+  font-size: 18px;
+  color: #666;
 }
 
 .groups-link {
   padding: 0;
   border: 0;
   background: none;
-  color: #2196F3;
+  color: var(--button-blue);
   font: inherit;
   cursor: pointer;
 }
@@ -59,35 +73,299 @@
   text-decoration: underline;
 }
 
-.groups-list {
+/*napit*/
+
+.groups-primary,
+.groups-danger {
+  padding: 8px 16px;
+  font-size: 15px;
+  font-weight: 500;
+  border: none;
+  border-radius: 4px;
+  color: white;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.groups-primary {
+  background-color: var(--button-blue);
+}
+
+.groups-primary:hover {
+  background-color: var(--button-blue-hover);
+}
+
+.groups-danger {
+  background-color: var(--button-red);
+}
+
+.groups-danger:hover {
+  background-color: var(--button-red-hover);
+}
+
+/*kirjoitus kentät*/
+
+.groups-field {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 15px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background-color: white;
+  color: #333;
+}
+
+.groups-field:focus {
+  border-color: var(--button-blue);
+  outline: 2px solid var(--button-blue);
+  outline-offset: 0;
+}
+
+.groups-textarea {
+  height: 130px;
+  resize: none;
+}
+
+/*ryhmän luonti/muokkaus*/
+
+.groups-form {
+  text-align: left;
+}
+
+.groups-form h2 {
+  margin: 0 0 20px;
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.groups-form label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+
+.groups-form-top {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.groups-form-name {
+  flex: 1 1 260px;
+  max-width: 440px;
+}
+
+.groups-form-actions {
+  display: flex;
+  flex: none;
+  gap: 12px;
+}
+
+.groups-form-actions button {
+  width: 160px;
+  height: 46px;
+}
+
+.groups-form-bottom {
+  display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 20px;
+  gap: 16px 48px;
+  margin-top: 20px;
+  font-size: 15px;
+}
+
+.groups-form .groups-setting {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 260px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.groups-setting input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--button-blue);
+}
+
+/*haku*/
+
+.groups-search {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 30px;
+}
+
+.groups-search .groups-field {
+  width: 300px;
+  max-width: 100%;
+}
+
+/*ryhmät sivu*/
+
+.groups-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 6%;
+  row-gap: 16px;
+  justify-content: normal;
+  align-items: stretch;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.groups-list li {
-  padding: 12px 20px;
-  background-color: #e9e9e9;
+.group-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  height: 110px;
+  padding: 0 16px;
+  border-radius: 6px;
+  background-color: var(--card-bg);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  text-align: left;
+}
+
+.group-card-info {
+  flex: 0 0 140px;
+  min-width: 0;
+  align-self: flex-start;
+  padding-top: 18px;
+}
+
+.group-card-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #333;
+}
+
+.group-card-members {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #555;
+}
+
+.group-card-description {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 72px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background-color: var(--card-description-bg);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 14px;
+  color: #333;
+}
+
+.group-card-button {
+  flex: 0 0 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 72px;
+  height: 72px;
+  padding: 4px;
+  border: none;
+  border-radius: 4px;
+  background-color: var(--button-blue);
+  color: white;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.group-card-button:hover {
+  background-color: var(--button-blue-hover);
+}
+
+.group-card-static {
+  background-color: #9b9b9b;
+  color: #222;
+  cursor: default;
+}
+
+.group-card-static:hover {
+  background-color: #9b9b9b;
+}
+
+/* ---------- Kapeat näytöt ---------- */
+
+@media screen and (max-width: 1000px) {
+  .groups-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media screen and (max-width: 600px) {
   .groups-topnav {
+    justify-content: center;
+  }
+
+  .groups-form-top {
     flex-direction: column;
+    align-items: stretch;
   }
 
-  .groups-topnav button {
-    width: 100%;
-    padding: 14px;
-    text-align: left;
+  .groups-form-name {
+    flex-basis: auto;
+    max-width: none;
   }
 
-  .groups-content input[type=text] {
-    width: 100%;
-    margin: 0 0 8px;
+  .groups-form-actions {
+    justify-content: flex-end;
+  }
+
+  .groups-search {
+    flex-wrap: wrap;
+  }
+  
+  .group-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px;
+    grid-template-areas:
+      "info button"
+      "description description";
+    height: auto;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .group-card-info {
+    grid-area: info;
+    padding-top: 0;
+  }
+
+  .group-card-description {
+    grid-area: description;
+  }
+
+  .group-card-button {
+    grid-area: button;
   }
 }
