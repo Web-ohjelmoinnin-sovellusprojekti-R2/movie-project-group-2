@@ -14,7 +14,8 @@
     "loading": "Ladataan elokuvia...",
     "noMovies": "Elokuvia ei saatavilla.",
     "noPoster": "Julistetta ei saatavilla.",
-    "posterAlt": "{{title}} - juliste"
+    "posterAlt": "{{title}} - juliste",
+    "popularMovies": "Suositut elokuvat"
   },
   "filter_films": {
     "noPoster": "Julistetta ei saatavilla.",
@@ -138,5 +139,12 @@
       "Visual Effects": "Visuaaliset tehosteet",
       "Writing": "Käsikirjoitus"
     }
+  },
+  "authErrors": {
+    "Virheellinen sähköposti tai salasana": "Virheellinen sähköposti tai salasana",
+    "Sähköposti on pakollinen": "Sähköposti on pakollinen",
+    "Pyynnön sisältö puuttuu": "Pyynnön sisältö puuttuu",
+    "Anna kelvollinen sähköposti ja 8–128 merkin salasana": "Anna kelvollinen sähköposti ja 8–128 merkin salasana",
+    "Sähköposti on jo käytössä": "Sähköposti on jo käytössä"
   }
 }

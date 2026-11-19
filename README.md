@@ -2,8 +2,8 @@
 Rate and talk about movies website
 
 # frameworks
-CSS: Bootstrap <br>
-React-Router <br>
+CSS: Bootstrap
+React-Router
 Axios
 
 # API

@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { fetchEnglishFallback, localizeMovieTitles, localizePersonNames } from '../services/tmdbLocalization.js'
 
 const router = Router()
 
@@ -20,16 +21,17 @@ router.get('/:id', async (req, res, next) => {
   }
 
   try {
-    const response = await fetch(
-      `https://api.themoviedb.org/3/person/${id}?language=${lang}&append_to_response=movie_credits`,
-      {
+    const url = `https://api.themoviedb.org/3/person/${id}?language=${lang}&append_to_response=movie_credits,translations`
+    const [response, englishPerson] = await Promise.all([
+      fetch(url, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json',
         },
         signal: AbortSignal.timeout(10000),
-      }
-    )
+      }),
+      lang !== 'en-US' ? fetchEnglishFallback(url, token) : Promise.resolve(null),
+    ])
 
     if (!response.ok) {
       let error
@@ -45,23 +47,16 @@ router.get('/:id', async (req, res, next) => {
 
     const person = await response.json()
 
-    if (!person.biography && lang !== 'en-US') {
-      const englishResponse = await fetch(
-        `https://api.themoviedb.org/3/person/${id}?language=en-US`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: 'application/json',
-          },
-          signal: AbortSignal.timeout(10000),
-        }
-      )
-
-      if (englishResponse.ok) {
-        const englishPerson = await englishResponse.json()
-        person.biography = englishPerson.biography
-      }
+    if (!person.biography && englishPerson?.biography) {
+      person.biography = englishPerson.biography
     }
+
+    localizePersonNames([person], englishPerson ? [englishPerson] : [])
+    localizeMovieTitles(
+      [...(person.movie_credits?.cast || []), ...(person.movie_credits?.crew || [])],
+      [...(englishPerson?.movie_credits?.cast || []), ...(englishPerson?.movie_credits?.crew || [])],
+    )
+    delete person.translations
 
     res.json(person)
   } catch (error) {

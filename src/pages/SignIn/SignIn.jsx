@@ -63,7 +63,7 @@ export default function SignIn() {
           />
         </div>
 
-        {error && <p role="alert" style={{ color: 'red' }}>{error}</p>}
+        {error && (<p role="alert" style={{ color: 'red' }}>{t(`authErrors.${error}`, { defaultValue: error })}</p>)}
 
         <button type="submit" className="btn-submit">
           {t('signin.signin')}

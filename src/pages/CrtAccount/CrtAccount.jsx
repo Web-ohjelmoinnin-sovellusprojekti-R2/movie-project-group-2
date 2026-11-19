@@ -75,7 +75,7 @@ export default function CrtAccount() {
           />
         </div>
 
-        {error && <p role="alert">{error}</p>}
+        {error && (<p role="alert">{t(`authErrors.${error}`, { defaultValue: error })}</p>)}
         {notice && <p>{notice} <Link to="/login">{t('register.signin')}</Link></p>}
 
         <button type="submit" className="btn-submit">

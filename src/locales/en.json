@@ -14,7 +14,8 @@
     "loading": "Loading movies...",
     "noMovies": "No movies available.",
     "noPoster": "No poster available.",
-    "posterAlt": "{{title}} - poster"
+    "posterAlt": "{{title}} - poster",
+    "popularMovies": "Popular movies"
   },
   "filter_films": {
     "noPoster": "No poster available.",
@@ -138,5 +139,12 @@
       "Visual Effects": "Visual Effects",
       "Writing": "Writing"
     }
+  },
+  "authErrors": {
+    "Virheellinen sähköposti tai salasana": "Invalid email or password",
+    "Sähköposti on pakollinen": "Email is required",
+    "Pyynnön sisältö puuttuu": "Request body is missing",
+    "Anna kelvollinen sähköposti ja 8–128 merkin salasana": "Please enter a valid email and an 8–128 character password",
+    "Sähköposti on jo käytössä": "Email is already in use"
   }
 }
