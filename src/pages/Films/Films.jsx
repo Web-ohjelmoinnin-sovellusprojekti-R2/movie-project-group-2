@@ -2,31 +2,31 @@ import React from 'react'
 import axios from "axios";
 import { Routes, Route } from 'react-router'
 import { Link } from 'react-router'
-
+import { useTranslation } from 'react-i18next';
 import "./Films.css"
 //import Header from "../../components/Header/Header.jsx";
 import { useEffect, useState } from "react";
 
 
 function MoviePoster({ movie }) {
+  const {t} = useTranslation();
   if (movie.poster_path) {
     return (
       <img
         src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`}
-        alt={`${movie.title} - juliste`}
+        alt={t('filter_films.posterAlt', { title: movie.title })}
         className="movie-poster"
         loading="lazy"
       />
     )
   } else {
-    return <p>Julistetta ei saatavilla.</p>
+    return <p>{t('filter_films.noPoster')}</p>
   }
 }
 
-
-
 export default function Films() {
-
+    const {t, i18n} = useTranslation();
+    const tmdbLang = i18n.resolvedLanguage === 'en' ? 'en-US' : 'fi-FI';
     const [movies, setMovies] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
@@ -34,90 +34,11 @@ export default function Films() {
     const [query, setQuery] = useState('')
     const [amount, setAmount] = useState(18) // tämä kertoo montako leffaa pitää ladata sivulle
     const [genre, setGenre] = useState('')
-    const [year, setYear] = useState(0)
+    const [year, setYear] = useState('')
     const[sort, setSort] = useState('') // millä sorttauksella järjestetään leffat
     const[page, setPage] = useState(1)  // tämä vielä työnalla
     const yearsArray = [2026,2025,2024,2023,2022,2021,2020,2019,2018,2017,2016,2015,2014,2013,2012];
-    const genresArray = {
-  "genres": [
-    {
-      "id": 28,
-      "name": "Toiminta"
-    },
-    {
-      "id": 12,
-      "name": "Seikkailu"
-    },
-    {
-      "id": 16,
-      "name": "Animaatio"
-    },
-    {
-      "id": 35,
-      "name": "Komedia"
-    },
-    {
-      "id": 80,
-      "name": "Rikos"
-    },
-    {
-      "id": 99,
-      "name": "Dokumentti"
-    },
-    {
-      "id": 18,
-      "name": "Draama"
-    },
-    {
-      "id": 10751,
-      "name": "Perhe"
-    },
-    {
-      "id": 14,
-      "name": "Fantasia"
-    },
-    {
-      "id": 36,
-      "name": "Historia"
-    },
-    {
-      "id": 27,
-      "name": "Kauhu"
-    },
-    {
-      "id": 10402,
-      "name": "Musiikki"
-    },
-    {
-      "id": 9648,
-      "name": "Mysteeri"
-    },
-    {
-      "id": 10749,
-      "name": "Romanssi"
-    },
-    {
-      "id": 878,
-      "name": "Science fiction"
-    },
-    {
-      "id": 10770,
-      "name": "TV Movie"
-    },
-    {
-      "id": 53,
-      "name": "Trilleri"
-    },
-    {
-      "id": 10752,
-      "name": "Sota"
-    },
-    {
-      "id": 37,
-      "name": "Lännenelokuva"
-    }
-  ]
-}
+    const genresArray = [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 10770, 53, 10752, 37];
 
     const handleSearch = async (event) => {
         event.preventDefault();
@@ -132,7 +53,7 @@ export default function Films() {
 
 
         try{
-            const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/search?query=${encodeURIComponent(query)}`)
+            const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/search?query=${encodeURIComponent(query)}&language=${tmdbLang}`)
             setMovies(response.data)
             console.log(response.data)
             console.log(query)
@@ -155,7 +76,7 @@ const handleFilters = async (selectedGenre, selectedYear) => {
 
 
         try{
-            const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/discover/movie?with_genres=${encodeURIComponent(genre)}&primary_release_year=${encodeURIComponent(year)}&sort_by=${encodeURIComponent(sort)}&page=${encodeURIComponent(page)}`)
+            const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/discover/movie?with_genres=${encodeURIComponent(genre)}&primary_release_year=${encodeURIComponent(year)}&sort_by=${encodeURIComponent(sort)}&page=${encodeURIComponent(page)}&language=${tmdbLang}`)
             // setMovies(response.data)
             setMovies(movies => [...movies, ...response.data])
             console.log(response.data)
@@ -176,7 +97,7 @@ const handleFilters = async (selectedGenre, selectedYear) => {
         setError(null)
         
         try {
-        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular`)
+        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular?language=${tmdbLang}`)
         setMovies(response.data)
         console.log(response.data);
         
@@ -192,16 +113,15 @@ const handleFilters = async (selectedGenre, selectedYear) => {
         if(filters === 0){
             fetchMovie()
         }
-    }, [filters])
+    }, [filters, tmdbLang])
 
 
   return (
     <div>
     <div className="topnav">
-
         <form onSubmit={handleSearch}>
-            <input type="text" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Hae elokuvaa..."/>
-            <button type="submit">Hae</button>
+            <input type="text" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('filter_films.searchPlaceholder')}/>
+            <button type="submit">{t('filter_films.search')}</button>
             {/* <button type="button" onClick = {() => {
                 setFilters(0);
                 setQuery('');
@@ -216,12 +136,12 @@ const handleFilters = async (selectedGenre, selectedYear) => {
         <select name="sortBy" id="menu" value = {sort} onChange={(e) => {
               setSort(e.target.value);
                 }}>
-            <option value="popular" disabled selected hidden>järjestys</option>
-            <option value="popularity.desc">Suosituimmat</option>
-            <option value="revenue.desc">Tuottavimmat</option>
-            <option value="primary_release_date.desc">Uusimmasta vanhimpaan</option>
-            <option value="primary_release_date.asc">Vanhimmasta uusimpaan</option>
-            <option value="vote_average.desc">Arvostetuimmat</option>
+            <option value="" disabled selected hidden>{t('filter_films.placeholder')}</option>
+            <option value="popularity.desc">{t('filter_films.popularityDesc')}</option>
+            <option value="revenue.desc">{t('filter_films.revenueDesc')}</option>
+            <option value="primary_release_date.desc">{t('filter_films.releaseDateDesc')}</option>
+            <option value="primary_release_date.asc">{t('filter_films.releaseDateAsc')}</option>
+            <option value="vote_average.desc">{t('filter_films.voteAverageDesc')}</option>
         </select>
 
         
@@ -238,10 +158,10 @@ const handleFilters = async (selectedGenre, selectedYear) => {
         <select name="genre" id="menu" value = {genre} onChange={(e) => {
               setGenre(e.target.value);
                 }}>
-            <option value="" disabled selected hidden>Genre</option>
-            <div>{genresArray.genres.map((genres) => (
-            <option value= {genres.id} >{genres.name}</option>
-           ))}</div>
+            <option value="" disabled selected hidden>{t('filter_films.genre')}</option>
+            {genresArray.map((id) => (
+            <option key= {id} value={id}>{t(`filter_films.genres.${id}`)}</option>
+           ))}
 
         </select>
 
@@ -250,10 +170,10 @@ const handleFilters = async (selectedGenre, selectedYear) => {
         <select name="year" id="menu" value = {year} onChange={(e) => {
               setYear(e.target.value);
         }}>
-            <option value="" disabled selected hidden>Vuosi</option>
-           <div>{yearsArray.map((years) => (
-            <option value= {years} >{years}</option>
-           ))}</div>
+            <option value="" disabled selected hidden>{t('filter_films.year')}</option>
+           {yearsArray.map((years) => (
+            <option key={years} value= {years} >{years}</option>
+           ))}
 
         </select>
 
@@ -262,26 +182,26 @@ const handleFilters = async (selectedGenre, selectedYear) => {
         <button type = "button" onClick = {() => {
                 setMovies([]);
                 handleFilters();
-                }}> Suodata filttereillä</button>
+                }}>{t('filter_films.filter')}</button>
         <button type="button" onClick = {() => {
                 setFilters(0);
                 setQuery('');
                 setAmount(18);
-                setYear(0);
+                setYear('');
                 setGenre('');
                 setSort('');
-                }}>tyhjennä suodatukset</button>
+                }}>{t('filter_films.clearFilter')}</button>
 
 
     </div>
 
         <div className="card">
-        {loading && <p role="status">Ladataan elokuvia...</p>}
+        {loading && <p role="status">{t('filter_films.loading')}</p>}
 
         {error && <p role="alert">{error}</p>}
 
         {!loading && !error && movies.length === 0 && (
-          <p>Elokuvia ei saatavilla.</p>
+          <p>{t('filter_films.noMovies')}</p>
         )}
 
         {!loading && !error && movies.length > 0 && (
@@ -302,7 +222,7 @@ const handleFilters = async (selectedGenre, selectedYear) => {
             setPage(page+1); // tämä vielä työnalla
             handleFilters();
 
-        }} >Lisää</button>
+        }} >{t('filter_films.loadMore')}</button>
       </div>
     </div>
   )

@@ -3,8 +3,13 @@ import { fetchEnglishFallback, localizeMovieTitles, localizePersonNames } from '
 
 const router = Router()
 
+function getTmdbLanguage(rawLang) {
+  return rawLang === 'en-US' ? 'en-US' : 'fi-FI'
+}
+
 router.get('/:id', async (req, res, next) => {
   const { id } = req.params
+  const lang = getTmdbLanguage(req.query.language)
 
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
     return res.status(400).json({ error: { message: 'Virheellinen elokuvan ID.' } })
@@ -16,7 +21,7 @@ router.get('/:id', async (req, res, next) => {
   }
 
   try {
-    const url = `https://api.themoviedb.org/3/movie/${id}?language=fi-FI&append_to_response=credits,translations`
+    const url = `https://api.themoviedb.org/3/movie/${id}?language=${lang}&append_to_response=credits,translations`
     const [response, englishMovie] = await Promise.all([
       fetch(url, {
         headers: {
@@ -25,7 +30,7 @@ router.get('/:id', async (req, res, next) => {
         },
         signal: AbortSignal.timeout(10000),
       }),
-      fetchEnglishFallback(url, token),
+      lang !== 'en-US' ? fetchEnglishFallback(url, token) : Promise.resolve(null),
     ])
 
     if (!response.ok) {

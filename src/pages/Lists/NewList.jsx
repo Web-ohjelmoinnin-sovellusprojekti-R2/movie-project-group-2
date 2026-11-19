@@ -1,23 +1,26 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
 import './Lists.css';
 import './NewList.css';
 
 function MovieDetails({ movie }) {
+  const { t } = useTranslation();
+
   return (
     <>
       {movie.poster_path ? (
         <img
           className="new-list-result-poster"
           src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
-          alt={`${movie.title} - juliste`}
+          alt={t('newList.posterAlt', { title: movie.title })}
           loading="lazy"
         />
       ) : (
         <div className="new-list-result-poster new-list-result-no-poster" aria-hidden="true">
-          Ei julistetta
+          {t('newList.noPoster')}
         </div>
       )}
       <div className="new-list-result-details">
@@ -25,11 +28,14 @@ function MovieDetails({ movie }) {
         {movie.release_date && <span>{movie.release_date.slice(0, 4)}</span>}
       </div>
     </>
-  )
+  );
 }
 
 export default function NewList() {
+  const { t, i18n } = useTranslation();
+  const tmdbLang = i18n.resolvedLanguage === 'en' ? 'en-US' : 'fi-FI';
   const navigate = useNavigate();
+
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [visibility, setVisibility] = useState('public');
@@ -45,7 +51,7 @@ export default function NewList() {
   const handleSave = async () => {
     if (saving) return;
     if (!title.trim() || title.trim().length > 150) {
-      setSaveError('Listan nimen on oltava 1–150 merkkiä.');
+      setSaveError('titleLength');
       return;
     }
 
@@ -95,7 +101,12 @@ export default function NewList() {
     setHasSearched(true);
 
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/search?query=${encodeURIComponent(searchQuery)}`);
+      const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/search`, {
+        params: {
+          query: searchQuery,
+          language: tmdbLang,
+        },
+      });
       setMovies(response.data);
     } catch (err) {
       setError(err.response?.data?.error?.message || err.message);
@@ -105,18 +116,18 @@ export default function NewList() {
   };
 
   return (
-    <div className="lists-page new-list-page" lang="fi">
-      <h1>Uusi Lista</h1>
+    <div className="lists-page new-list-page" lang={i18n.resolvedLanguage || 'fi'}>
+      <h1>{t('newList.title')}</h1>
 
       <div className="new-list-details">
         <div className="new-list-settings">
           <div className="new-list-field">
-            <label htmlFor="new-list-name">Listan nimi</label>
+            <label htmlFor="new-list-name">{t('newList.listName')}</label>
             <input
               id="new-list-name"
               name="listName"
               type="text"
-              placeholder="Anna listalle nimi"
+              placeholder={t('newList.listNamePlaceholder')}
               maxLength={150}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
@@ -126,7 +137,7 @@ export default function NewList() {
           </div>
 
           <div className="new-list-field">
-            <label htmlFor="new-list-visibility">Kuka voi nähdä</label>
+            <label htmlFor="new-list-visibility">{t('newList.visibility')}</label>
             <select
               id="new-list-visibility"
               name="visibility"
@@ -134,18 +145,18 @@ export default function NewList() {
               onChange={(event) => setVisibility(event.target.value)}
               disabled={saving}
             >
-              <option value="public">Julkinen</option>
-              <option value="private">Yksityinen</option>
+              <option value="public">{t('newList.public')}</option>
+              <option value="private">{t('newList.private')}</option>
             </select>
           </div>
         </div>
 
         <div className="new-list-field new-list-description">
-          <label htmlFor="new-list-description">Kuvaus</label>
+          <label htmlFor="new-list-description">{t('newList.description')}</label>
           <textarea
             id="new-list-description"
             name="description"
-            placeholder="Kirjoita listan kuvaus..."
+            placeholder={t('newList.descriptionPlaceholder')}
             rows={5}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
@@ -156,28 +167,28 @@ export default function NewList() {
 
       <div className="new-list-movies-layout">
         <section className="new-list-movie-search" aria-labelledby="new-list-search-title">
-          <h2 id="new-list-search-title">Hae elokuvia</h2>
+          <h2 id="new-list-search-title">{t('newList.searchMovies')}</h2>
           <form className="new-list-search-row" onSubmit={handleSearch}>
             <input
               type="search"
               name="movieSearch"
-              aria-label="Hae elokuvaa nimellä"
-              placeholder="Hae elokuvan nimellä..."
+              aria-label={t('newList.searchAriaLabel')}
+              placeholder={t('newList.searchPlaceholder')}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               disabled={saving}
             />
             <button type="submit" className="new-list-button new-list-button-primary" disabled={loading || saving}>
-              {loading ? 'Haetaan...' : 'Hae'}
+              {loading ? t('newList.searching') : t('newList.search')}
             </button>
           </form>
 
           <div className="new-list-search-results">
-            {!hasSearched && <p>Hakutulokset näkyvät tässä.</p>}
-            {loading && <p role="status">Ladataan elokuvia...</p>}
+            {!hasSearched && <p>{t('newList.searchHint')}</p>}
+            {loading && <p role="status">{t('newList.loadingMovies')}</p>}
             {error && <p role="alert">{error}</p>}
             {!loading && !error && hasSearched && movies.length === 0 && (
-              <p role="status">Elokuvia ei löytynyt.</p>
+              <p role="status">{t('newList.noMoviesFound')}</p>
             )}
             {!loading && !error && movies.length > 0 && (
               <ul className="new-list-result-list">
@@ -193,24 +204,24 @@ export default function NewList() {
                         onClick={() => handleAddMovie(movie)}
                         disabled={isAdded || saving}
                       >
-                        {isAdded ? 'Lisätty' : 'Lisää'}
+                        {isAdded ? t('newList.added') : t('newList.add')}
                       </button>
                     </li>
-                  )
+                  );
                 })}
               </ul>
             )}
           </div>
         </section>
 
-        <div className="new-list-actions" lang="en">
+        <div className="new-list-actions">
           <button
             type="button"
             className="new-list-button new-list-button-secondary"
             onClick={() => navigate('/lists')}
             disabled={saving}
           >
-            Cancel
+            {t('newList.cancel')}
           </button>
           <button
             type="button"
@@ -218,23 +229,27 @@ export default function NewList() {
             onClick={handleSave}
             disabled={saving}
           >
-            {saving ? 'Saving...' : 'Save'}
+            {saving ? t('newList.saving') : t('newList.save')}
           </button>
         </div>
       </div>
 
-      {saveError && <p className="new-list-save-error" role="alert">{saveError}</p>}
+      {saveError && (
+        <p className="new-list-save-error" role="alert">
+          {t(`newList.errors.${saveError}`, { defaultValue: saveError })}
+        </p>
+      )}
 
       <section className="new-list-added-movies" aria-labelledby="new-list-added-title">
         <div className="new-list-added-heading">
-          <h2 id="new-list-added-title">Lisätyt elokuvat</h2>
+          <h2 id="new-list-added-title">{t('newList.addedMovies')}</h2>
           <span aria-live="polite">
-            {selectedMovies.length} {selectedMovies.length === 1 ? 'elokuva' : 'elokuvaa'}
+            {selectedMovies.length} {selectedMovies.length === 1 ? t('newList.movieOne') : t('newList.movieOther')}
           </span>
         </div>
         {selectedMovies.length === 0 ? (
           <div className="new-list-movies-empty">
-            <p>Ei lisättyjä elokuvia</p>
+            <p>{t('newList.noAddedMovies')}</p>
           </div>
         ) : (
           <ul className="new-list-selected-list">
@@ -244,11 +259,11 @@ export default function NewList() {
                 <button
                   type="button"
                   className="new-list-button new-list-button-secondary"
-                  aria-label={`Poista ${movie.title} listalta`}
+                  aria-label={t('newList.removeAriaLabel', { title: movie.title })}
                   onClick={() => handleRemoveMovie(movie.id)}
                   disabled={saving}
                 >
-                  Poista
+                  {t('newList.remove')}
                 </button>
               </li>
             ))}
@@ -256,5 +271,5 @@ export default function NewList() {
         )}
       </section>
     </div>
-  )
+  );
 }
