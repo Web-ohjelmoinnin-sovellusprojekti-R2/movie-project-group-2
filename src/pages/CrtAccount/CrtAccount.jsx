@@ -1,24 +1,22 @@
 import "./CrtAccount.css"
-import React from 'react'
-import { useState } from 'react'; 
-import { Link } from 'react-router';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { api } from "../../api";
 import { useTranslation } from "react-i18next";
-
 
 export default function CrtAccount() {
   const [email, setEmail] = useState('');
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-  const {t} = useTranslation();
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+
   const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setNotice('');
 
     if (!email.trim() || !nickname.trim() || !password) {
       setError('emptyFields');
@@ -35,10 +33,12 @@ export default function CrtAccount() {
         method: 'POST',
         body: JSON.stringify({ email, nickname, password })
       });
-      setNotice(t('register.registered'));
-      setEmail('');
-      setNickname('');
-      setPassword('');
+
+      navigate('/login', {
+        state: {
+          message: 'register.registered'
+        }
+      });
     } catch (err) {
       setError(err.message);
     }
@@ -54,7 +54,7 @@ export default function CrtAccount() {
             type="email"
             className="form-input"
             placeholder={t('register.epost-example')}
-            value={email} 
+            value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
           />
@@ -62,7 +62,7 @@ export default function CrtAccount() {
 
         <div className="form-group">
           <label>{t('register.nickname')}</label>
-          <input 
+          <input
             type="text"
             className="form-input"
             placeholder=""
@@ -71,11 +71,10 @@ export default function CrtAccount() {
             required
           />
         </div>
-        
 
         <div className="form-group">
           <label>{t('register.password')}</label>
-          <input 
+          <input
             type="password"
             className="form-input"
             placeholder="*********"
@@ -85,8 +84,11 @@ export default function CrtAccount() {
           />
         </div>
 
-        {error && (<p role="alert">{t(`authErrors.${error}`, { defaultValue: error })}</p>)}
-        {notice && <p>{notice} <Link to="/login">{t('register.signin')}</Link></p>}
+        {error && (
+          <p role="alert">
+            {t(`authErrors.${error}`, { defaultValue: error })}
+          </p>
+        )}
 
         <button type="submit" className="btn-submit">
           {t('register.register')}
@@ -97,5 +99,5 @@ export default function CrtAccount() {
         {t('register.haveAccount')} <Link to="/login">{t('register.signinto')}</Link>
       </p>
     </div>
-  )
+  );
 }
