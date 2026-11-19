@@ -12,6 +12,7 @@ export default function SignIn() {
   const navigate = useNavigate();
   const location = useLocation();
   const {t} = useTranslation();
+  const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
   const authMessage = location.state?.message;
   const from = location.state?.from?.pathname || location.state?.from || '/';
@@ -19,7 +20,17 @@ export default function SignIn() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    
+
+    if (!email.trim() || !password) {
+      setError('emptyFields');
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      setError('invalidEmail');
+      return;
+    }
+
     try {
       await login(email, password);
       navigate(from, { replace: true });
@@ -38,7 +49,7 @@ export default function SignIn() {
         </div>
       )}
       
-      <form onSubmit={handleSubmit} className="login-form"> 
+      <form onSubmit={handleSubmit} className="login-form" noValidate>
         <div className="form-group">
           <label>{t('signin.epost')}</label>
           <input

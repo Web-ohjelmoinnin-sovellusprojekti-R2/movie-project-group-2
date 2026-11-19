@@ -141,6 +141,8 @@
     }
   },
   "authErrors": {
+    "invalidEmail": "Anna kelvollinen sähköpostiosoite (esim. esimerkki@mail.com)",
+    "emptyFields": "Täytä kaikki kentät",
     "Virheellinen sähköposti tai salasana": "Virheellinen sähköposti tai salasana",
     "Sähköposti on pakollinen": "Sähköposti on pakollinen",
     "Pyynnön sisältö puuttuu": "Pyynnön sisältö puuttuu",

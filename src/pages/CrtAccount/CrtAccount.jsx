@@ -13,13 +13,23 @@ export default function CrtAccount() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const {t} = useTranslation();
-
+  const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setNotice('');
-    
+
+    if (!email.trim() || !nickname.trim() || !password) {
+      setError('emptyFields');
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      setError('invalidEmail');
+      return;
+    }
+
     try {
       await api('/auth/register', {
         method: 'POST',
@@ -32,12 +42,12 @@ export default function CrtAccount() {
     } catch (err) {
       setError(err.message);
     }
-  }
+  };
 
   return (
     <div className="register-container">
       <h2 className="register-title">{t('register.register')}</h2>
-      <form onSubmit={handleSubmit} className="register-form"> 
+      <form onSubmit={handleSubmit} className="register-form" noValidate>
         <div className="form-group">
           <label>{t('register.epost')}</label>
           <input
