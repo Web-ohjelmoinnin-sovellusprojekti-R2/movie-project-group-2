@@ -107,6 +107,7 @@ const handleFilters = async (selectedGenre, selectedYear) => {
         } finally {
         setLoading(false)
         }
+
 }
     
     useEffect(() => {
@@ -221,6 +222,8 @@ const handleFilters = async (selectedGenre, selectedYear) => {
             setAmount(amount+18);
             setPage(page+1); // tämä vielä työnalla
             handleFilters();
+            console.log(movies);
+
 
         }} >{t('filter_films.loadMore')}</button>
       </div>

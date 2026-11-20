@@ -5,6 +5,8 @@ import { Link } from 'react-router'
 import "./Reviews.css"
 import { useEffect, useState } from "react";
 import { useParams } from 'react-router';
+import { useNavigate } from "react-router";
+
 
 
 
@@ -31,6 +33,8 @@ export default function Reviews() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null)
   const [getReviews,setGetReviews] = useState([])
+  const[reviewCreated, setReviewCreated] = useState("")
+  const[reviewSucces, setReviewSuccess] = useState(false);  // onnistuiko lähettää se arvostelu
 
 
   const handleId = async (movies) => {
@@ -43,7 +47,6 @@ export default function Reviews() {
 
         try{
             const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movie/${encodeURIComponent(id)}`)
-            // setMovies(response.data)
             setMovies(response.data)
             console.log(response.data)
 
@@ -86,23 +89,27 @@ useEffect(() => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    
-    console.log("testi")
 
     try {
-      await axios.post(`${import.meta.env.VITE_API_URL}/api/review`, {
+      const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/review`, {
         review, rating, id 
       });
+
+      console.log(response.status)
+      if(response.status === 201 || response.status === 200){
+          setReviewSuccess(true);
+          setTimeout(() => {navigate(-1);}, 1000); 
+
+      }
       console.log('Arvostelu luotu!.');
+      setReviewCreated("Arvostelu luotu!.")
 
     } catch (err) {
       setError(err.message);
     }
   }
 
-
-
+  let navigate = useNavigate();
 
   return (
     <div className="testi">
@@ -126,7 +133,10 @@ useEffect(() => {
       <div>
         {/* rating: {rating} review: {review} id:{id} */}
 
-      <button type="submit">lähetä</button>
+      <button type="submit">lähetä
+
+      </button>
+      <p>{reviewCreated}</p>
       </div>
       </form>
       

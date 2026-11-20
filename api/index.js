@@ -208,6 +208,11 @@ app.get('/api/:id/reviews', async (req, res, next) => {
       [movieId]
     )
     res.json(result.rows)
+    } catch (err) {
+    next(err)
+  }
+})
+
 async function fetchListMoviePreviews(movieIds) {
   const movies = new Map()
   const token = process.env.TMDB_READ_TOKEN
@@ -320,10 +325,7 @@ app.post('/api/lists', requireAuth, async (req, res, next) => {
     next(err)
   }
 })
-<<<<<<< HEAD
 // kesken 
-=======
->>>>>>> 51d4cfe0ac604c9f315e97c398475b1ed57d13a5
 
 app.get('/api/watchlist', requireAuth, async (req, res, next) => {
   try {
@@ -382,11 +384,8 @@ function getTmdbLanguage(rawLang) {
 
 app.get('/api/movies/popular', async (req, res, next) => {
   const token = process.env.TMDB_READ_TOKEN
-<<<<<<< HEAD
   const page = req.query.page;
-=======
   const lang = getTmdbLanguage(req.query.language)
->>>>>>> 51d4cfe0ac604c9f315e97c398475b1ed57d13a5
 
   if (!token) {
     return res.status(503).json({
@@ -395,11 +394,7 @@ app.get('/api/movies/popular', async (req, res, next) => {
   }
 
   try {
-<<<<<<< HEAD
-    const url = `https://api.themoviedb.org/3/movie/popular?page=${encodeURIComponent(page)}&language=fi-FI`
-=======
-    const url = `https://api.themoviedb.org/3/movie/popular?language=${lang}&page=1`
->>>>>>> 51d4cfe0ac604c9f315e97c398475b1ed57d13a5
+    const url = `https://api.themoviedb.org/3/movie/popular?page=${encodeURIComponent(page)}&language=${lang}`
     const [response, englishData] = await Promise.all([
       fetch(url, {
         headers: {

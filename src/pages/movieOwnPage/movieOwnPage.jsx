@@ -2,11 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import axios from 'axios'
 import './movieOwnPage.css'
-<<<<<<< HEAD
 import { fetchMovieReviews } from '../reviews/reviews.jsx'
-=======
 import { useTranslation } from 'react-i18next'
->>>>>>> 51d4cfe0ac604c9f315e97c398475b1ed57d13a5
 
 function getCreditKey(person) {
   if (person.credit_id) {
@@ -113,7 +110,6 @@ function CastAndCrew({ movie, cast, crew }) {
 
 export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
   const { id } = useParams()
-  const [result, setResult] = useState({ id: null, movie: null, loading: true, error: null })
   const [reviews, setReviews] = useState([]);
   const { t, i18n } = useTranslation()
   const tmdbLang = i18n.resolvedLanguage === 'en' ? 'en-US' : 'fi-FI'
@@ -333,7 +329,6 @@ if(reviews.length===0){
       </section>
 
       <section className="movie-reviews" aria-labelledby="movie-reviews-title">
-<<<<<<< HEAD
         <h2 id="movie-reviews-title">Arvostelut
           <button type="button">
               <Link to={`/Reviews/${movie.id}`} className="nav-link">Luo arvostelu</Link>
@@ -355,10 +350,8 @@ if(reviews.length===0){
 
         </div>
         <p>{reviewState}</p>
-=======
-        <h2 id="movie-reviews-title">{t('movieOwnPage.reviews')}</h2>
-        <p>{t('movieOwnPage.noReviews')}</p>
->>>>>>> 51d4cfe0ac604c9f315e97c398475b1ed57d13a5
+        {/* <h2 id="movie-reviews-title">{t('movieOwnPage.reviews')}</h2>
+        <p>{t('movieOwnPage.noReviews')}</p> */}
       </section>
     </article>
   )
