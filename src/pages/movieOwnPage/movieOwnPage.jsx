@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import axios from 'axios'
 import './movieOwnPage.css'
+<<<<<<< HEAD
 import { fetchMovieReviews } from '../reviews/reviews.jsx'
+=======
+import { useTranslation } from 'react-i18next'
+>>>>>>> 51d4cfe0ac604c9f315e97c398475b1ed57d13a5
 
 function getCreditKey(person) {
   if (person.credit_id) {
@@ -15,6 +19,7 @@ function getCreditKey(person) {
 }
 
 function PersonCard({ person, role }) {
+  const { t } = useTranslation()
   const [imageFailed, setImageFailed] = useState(false)
 
   let showImage = false
@@ -38,7 +43,7 @@ function PersonCard({ person, role }) {
       initials = person.name.split(' ').map(part => part[0]).slice(0, 2).join('')
     }
     portrait = (
-      <div className="movie-person-placeholder" role="img" aria-label={`${person.name}: kuvaa ei saatavilla`}>
+      <div className="movie-person-placeholder" role="img" aria-label={t('movieOwnPage.noPhotoAria', { name: person.name })}>
         <span aria-hidden="true">{initials}</span>
       </div>
     )
@@ -63,6 +68,7 @@ function PersonCard({ person, role }) {
 }
 
 function CastAndCrew({ movie, cast, crew }) {
+  const { t } = useTranslation()
   let castContent
   if (cast.length > 0) {
     castContent = (
@@ -73,7 +79,7 @@ function CastAndCrew({ movie, cast, crew }) {
       </ul>
     )
   } else {
-    castContent = <p>Näyttelijätietoja ei saatavilla.</p>
+    castContent = <p>{t('movieOwnPage.noCast')}</p>
   }
 
   let crewContent
@@ -86,19 +92,19 @@ function CastAndCrew({ movie, cast, crew }) {
       </ul>
     )
   } else {
-    crewContent = <p>Työryhmätietoja ei saatavilla.</p>
+    crewContent = <p>{t('movieOwnPage.noCrew')}</p>
   }
 
   return (
     <article className="movie-detail-page movie-credits-page">
       <Link className="movie-back-link" to={`/movieownpage/${movie.id}`}>← {movie.title}</Link>
-      <h1>All actors and crew</h1>
+      <h1>{t('movieOwnPage.allActorsAndCrew')}</h1>
       <section aria-labelledby="full-cast-title">
-        <h2 id="full-cast-title">Cast ({cast.length})</h2>
+        <h2 id="full-cast-title">{t('movieOwnPage.castCount', { count: cast.length })}</h2>
         {castContent}
       </section>
       <section aria-labelledby="full-crew-title">
-        <h2 id="full-crew-title">Crew ({crew.length})</h2>
+        <h2 id="full-crew-title">{t('movieOwnPage.crewCount', { count: crew.length })}</h2>
         {crewContent}
       </section>
     </article>
@@ -109,20 +115,25 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
   const { id } = useParams()
   const [result, setResult] = useState({ id: null, movie: null, loading: true, error: null })
   const [reviews, setReviews] = useState([]);
+  const { t, i18n } = useTranslation()
+  const tmdbLang = i18n.resolvedLanguage === 'en' ? 'en-US' : 'fi-FI'
+
+  const [result, setResult] = useState({ id: null, lang: null, movie: null, loading: true, error: null })
 
   useEffect(() => {
     const controller = new AbortController()
 
     axios.get(`${import.meta.env.VITE_API_URL}/api/movies/${encodeURIComponent(id)}`, {
+      params: { language: tmdbLang },
       signal: controller.signal,
     }).then(({ data }) => {
-      setResult({ id, movie: data, loading: false, error: null })
+      setResult({ id, lang: tmdbLang, movie: data, loading: false, error: null })
     }).catch(error => {
       if (controller.signal.aborted) {
         return
       }
 
-      let errorMessage = 'Elokuvan hakeminen epäonnistui. Yritä uudelleen.'
+      let errorMessage = t('movieOwnPage.fetchError')
       if (error.response) {
         if (error.response.data) {
           if (error.response.data.error) {
@@ -136,6 +147,7 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
 
       setResult({
         id,
+        lang: tmdbLang,
         movie: null,
         loading: false,
         error: errorMessage,
@@ -143,7 +155,7 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
 })
       
     return () => controller.abort()
-  }, [id])
+  }, [id, tmdbLang, t])
 
   // reviews
 useEffect(() => {
@@ -176,7 +188,7 @@ if(reviews.length===0){
 //reviews
 
   let currentResult
-  if (result.id === id) {
+  if (result.id === id && result.lang === tmdbLang) {
     currentResult = result
   } else {
     currentResult = { movie: null, loading: true, error: null }
@@ -184,7 +196,7 @@ if(reviews.length===0){
   const { movie, loading, error } = currentResult
 
   if (loading) {
-    return <p className="movie-page-status" role="status">Ladataan elokuvaa...</p>
+    return <p className="movie-page-status" role="status">{t('movieOwnPage.loading')}</p>
   } else if (error) {
     return <p className="movie-page-status" role="alert">{error}</p>
   } else if (!movie) {
@@ -211,12 +223,12 @@ if(reviews.length===0){
     poster = (
       <img
         src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`}
-        alt={`${movie.title} - juliste`}
+        alt={t('movieOwnPage.posterAlt', { title: movie.title })}
         className="movie-detail-poster"
       />
     )
   } else {
-    poster = <div className="movie-poster-placeholder">Julistetta ei saatavilla.</div>
+    poster = <div className="movie-poster-placeholder">{t('movieOwnPage.noPoster')}</div>
   }
 
   let releaseYearText
@@ -226,7 +238,7 @@ if(reviews.length===0){
     releaseYearText = null
   }
 
-  let ratingText = 'Not rated'
+  let ratingText = t('movieOwnPage.notRated')
   if (movie.vote_count > 0) {
     if (Number.isFinite(movie.vote_average)) {
       ratingText = `${movie.vote_average.toFixed(1)}/10`
@@ -237,7 +249,7 @@ if(reviews.length===0){
   if (movie.overview) {
     overview = movie.overview
   } else {
-    overview = 'Yleiskatsausta ei saatavilla'
+    overview = t('movieOwnPage.noOverview')
   }
 
   let genres = []
@@ -253,7 +265,7 @@ if(reviews.length===0){
       </ul>
     )
   } else {
-    genreContent = <p>Genrejä ei saatavilla.</p>
+    genreContent = <p>{t('movieOwnPage.noGenres')}</p>
   }
 
   const mainCast = cast.slice(0, 6)
@@ -267,7 +279,7 @@ if(reviews.length===0){
       </ul>
     )
   } else {
-    mainCastContent = <p>Näyttelijätietoja ei saatavilla.</p>
+    mainCastContent = <p>{t('movieOwnPage.noCast')}</p>
   }
 
   const listsQuery = new URLSearchParams({ movieId: String(movie.id), movieTitle: movie.title })
@@ -284,10 +296,10 @@ if(reviews.length===0){
               className="movie-action movie-lists-button"
               aria-describedby="movie-lists-tooltip"
             >
-              lists
+              {t('movieOwnPage.lists')}
             </Link>
             <span id="movie-lists-tooltip" role="tooltip" className="movie-lists-tooltip">
-              appears in {listCount} lists
+              {t('movieOwnPage.appearsInLists', { count: listCount })}
             </span>
           </div>
         </div>
@@ -298,7 +310,7 @@ if(reviews.length===0){
               {movie.title}{' '}
               {releaseYearText}
             </h1>
-            <div className="movie-rating" aria-label={`TMDB rating: ${ratingText}`}>
+            <div className="movie-rating" aria-label={t('movieOwnPage.ratingAria', { rating: ratingText })}>
               <span className="movie-rating-label">TMDB</span>
               <strong>{ratingText}</strong>
             </div>
@@ -307,20 +319,21 @@ if(reviews.length===0){
         </section>
 
         <aside className="movie-genres" aria-labelledby="movie-genres-title">
-          <h2 id="movie-genres-title">Genres</h2>
+          <h2 id="movie-genres-title">{t('movieOwnPage.genres')}</h2>
           {genreContent}
         </aside>
       </div>
 
       <section className="movie-main-cast" aria-labelledby="movie-cast-title">
-        <h2 id="movie-cast-title">Pääosanesittäjät</h2>
+        <h2 id="movie-cast-title">{t('movieOwnPage.mainCast')}</h2>
         {mainCastContent}
         <Link className="movie-action movie-credits-button" to={`/movieownpage/${movie.id}/cast`}>
-          Kaikki näyttelijät ja tuotantoryhmä
+          {t('movieOwnPage.allActorsAndCrew')}
         </Link>
       </section>
 
       <section className="movie-reviews" aria-labelledby="movie-reviews-title">
+<<<<<<< HEAD
         <h2 id="movie-reviews-title">Arvostelut
           <button type="button">
               <Link to={`/Reviews/${movie.id}`} className="nav-link">Luo arvostelu</Link>
@@ -342,6 +355,10 @@ if(reviews.length===0){
 
         </div>
         <p>{reviewState}</p>
+=======
+        <h2 id="movie-reviews-title">{t('movieOwnPage.reviews')}</h2>
+        <p>{t('movieOwnPage.noReviews')}</p>
+>>>>>>> 51d4cfe0ac604c9f315e97c398475b1ed57d13a5
       </section>
     </article>
   )

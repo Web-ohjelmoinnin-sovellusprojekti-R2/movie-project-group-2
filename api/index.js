@@ -28,10 +28,12 @@ app.use(express.urlencoded({ extended: false }))
 app.use(cookieParser())
 
 const cookieName = 'auth'
+const isProduction = process.env.NODE_ENV === 'production'
 const cookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
+  secure: isProduction,
+  // Azure hosts the frontend and API on different sites.
+  sameSite: isProduction ? 'none' : 'lax',
   path: '/',
 }
 
@@ -206,11 +208,122 @@ app.get('/api/:id/reviews', async (req, res, next) => {
       [movieId]
     )
     res.json(result.rows)
+async function fetchListMoviePreviews(movieIds) {
+  const movies = new Map()
+  const token = process.env.TMDB_READ_TOKEN
+  if (!token) return movies
+
+  // Fetch covers directly from TMDB, with at most six requests at a time.
+  for (let offset = 0; offset < movieIds.length; offset += 6) {
+    await Promise.all(movieIds.slice(offset, offset + 6).map(async (movieId) => {
+      try {
+        const response = await fetch(`https://api.themoviedb.org/3/movie/${movieId}?language=fi-FI`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+          signal: AbortSignal.timeout(5000),
+        })
+        if (!response.ok) return
+
+        const movie = await response.json()
+        movies.set(movieId, {
+          movie_id: movieId,
+          title: movie.title,
+          poster_path: movie.poster_path,
+        })
+      } catch {
+        // Keep lists visible with a cover fallback if TMDB is unavailable.
+      }
+    }))
+  }
+
+  return movies
+}
+
+app.get('/api/lists', requireAuth, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT lists.list_id, lists.user_id, lists.group_id, lists.title,
+              lists.description, lists.is_private, users.nickname,
+              (SELECT COUNT(*)::integer FROM list_items WHERE list_id = lists.list_id) AS movie_count,
+              ARRAY(
+                SELECT movie_id FROM list_items WHERE list_id = lists.list_id
+                ORDER BY added_at, movie_id LIMIT 3
+              ) AS preview_movie_ids
+       FROM custom_lists AS lists
+       JOIN users ON users.user_id = lists.user_id
+       WHERE lists.group_id IS NULL
+         AND (lists.user_id = $1 OR lists.is_private = false)
+       ORDER BY lists.list_id DESC`,
+      [req.user.user_id]
+    )
+    const movieIds = [...new Set(result.rows.flatMap((list) => list.preview_movie_ids))]
+    const movies = await fetchListMoviePreviews(movieIds)
+    const lists = result.rows.map(({ preview_movie_ids, ...list }) => ({
+      ...list,
+      preview_movies: preview_movie_ids.map((id) => movies.get(id) || {
+        movie_id: id, title: 'Elokuva', poster_path: null,
+      }),
+    }))
+
+    res.json({
+      ownLists: lists.filter((list) => list.user_id === req.user.user_id),
+      communityLists: lists.filter((list) => list.user_id !== req.user.user_id),
+    })
   } catch (err) {
     next(err)
   }
 })
+
+app.post('/api/lists', requireAuth, async (req, res, next) => {
+  const { title, description = '', is_private = false, movieIds = [] } = req.body || {}
+  const trimmedTitle = typeof title === 'string' ? title.trim() : ''
+
+  if (!trimmedTitle || trimmedTitle.length > 150) {
+    return res.status(400).json({ error: 'Listan nimen on oltava 1–150 merkkiä' })
+  }
+  if (typeof description !== 'string' || typeof is_private !== 'boolean') {
+    return res.status(400).json({ error: 'Virheellinen kuvaus tai näkyvyys' })
+  }
+  if (!Array.isArray(movieIds) || movieIds.some((id) => !Number.isInteger(id) || id <= 0 || id > 2147483647)) {
+    return res.status(400).json({ error: 'Anna kelvolliset elokuvien ID:t' })
+  }
+
+  try {
+    const client = await pool.connect()
+    try {
+      await client.query('BEGIN')
+      const result = await client.query(
+        `INSERT INTO custom_lists (user_id, group_id, title, description, is_private)
+         VALUES ($1, NULL, $2, $3, $4)
+         RETURNING list_id, user_id, group_id, title, description, is_private`,
+        [req.user.user_id, trimmedTitle, description.trim(), is_private]
+      )
+      const list = result.rows[0]
+      const uniqueMovieIds = [...new Set(movieIds)]
+
+      if (uniqueMovieIds.length > 0) {
+        await client.query(
+          `INSERT INTO list_items (list_id, movie_id)
+           SELECT $1, movie_id FROM unnest($2::integer[]) AS movies(movie_id)`,
+          [list.list_id, uniqueMovieIds]
+        )
+      }
+
+      await client.query('COMMIT')
+      res.status(201).json({ list })
+    } catch (err) {
+      await client.query('ROLLBACK')
+      throw err
+    } finally {
+      client.release()
+    }
+  } catch (err) {
+    next(err)
+  }
+})
+<<<<<<< HEAD
 // kesken 
+=======
+>>>>>>> 51d4cfe0ac604c9f315e97c398475b1ed57d13a5
 
 app.get('/api/watchlist', requireAuth, async (req, res, next) => {
   try {
@@ -263,9 +376,17 @@ app.post('/api/watchlist', requireAuth, async (req, res, next) => {
   }
 })
 
+function getTmdbLanguage(rawLang) {
+  return rawLang === 'en-US' ? 'en-US' : 'fi-FI'
+}
+
 app.get('/api/movies/popular', async (req, res, next) => {
   const token = process.env.TMDB_READ_TOKEN
+<<<<<<< HEAD
   const page = req.query.page;
+=======
+  const lang = getTmdbLanguage(req.query.language)
+>>>>>>> 51d4cfe0ac604c9f315e97c398475b1ed57d13a5
 
   if (!token) {
     return res.status(503).json({
@@ -274,7 +395,11 @@ app.get('/api/movies/popular', async (req, res, next) => {
   }
 
   try {
+<<<<<<< HEAD
     const url = `https://api.themoviedb.org/3/movie/popular?page=${encodeURIComponent(page)}&language=fi-FI`
+=======
+    const url = `https://api.themoviedb.org/3/movie/popular?language=${lang}&page=1`
+>>>>>>> 51d4cfe0ac604c9f315e97c398475b1ed57d13a5
     const [response, englishData] = await Promise.all([
       fetch(url, {
         headers: {
@@ -283,7 +408,7 @@ app.get('/api/movies/popular', async (req, res, next) => {
         },
         signal: AbortSignal.timeout(10000)
       }),
-      fetchEnglishFallback(url, token),
+      lang !== 'en-US' ? fetchEnglishFallback(url, token) : Promise.resolve(null),
     ])
 
     if (!response.ok) {
@@ -310,6 +435,7 @@ app.use('/api/people', personDetailsRouter)
 app.get('/api/search', async (req, res, next) => {
   const token = process.env.TMDB_READ_TOKEN
   const searchQuery = req.query.query
+  const lang = getTmdbLanguage(req.query.language)
 
   console.log("backend", searchQuery)
 
@@ -320,7 +446,7 @@ app.get('/api/search', async (req, res, next) => {
   }
 
   try {
-    const url = `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(searchQuery)}&language=fi-FI`
+    const url = `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(searchQuery)}&language=${lang}`
     const [response, englishData] = await Promise.all([
       fetch(url, {
         headers: {
@@ -329,7 +455,7 @@ app.get('/api/search', async (req, res, next) => {
         },
         signal: AbortSignal.timeout(10000)
       }),
-      fetchEnglishFallback(url, token),
+      lang !== 'en-US' ? fetchEnglishFallback(url, token) : Promise.resolve(null),
     ])
 
     if (!response.ok) {
@@ -356,6 +482,7 @@ app.get('/api/discover/movie', async (req, res, next) => {
   const selectedYear = req.query?.primary_release_year
   const selectedSort = req.query?.sort_by
   const selectedPage = req.query?.page
+  const lang = getTmdbLanguage(req.query?.language)
 
   console.log("backend", selectedGenre)
 
@@ -366,7 +493,7 @@ app.get('/api/discover/movie', async (req, res, next) => {
   }
 
   try {
-    const url = `https://api.themoviedb.org/3/discover/movie?with_genres=${encodeURIComponent(selectedGenre)}&primary_release_year=${encodeURIComponent(selectedYear)}&sort_by=${encodeURIComponent(selectedSort)}&page=${encodeURIComponent(selectedPage)}&language=fi-FI`
+    const url = `https://api.themoviedb.org/3/discover/movie?with_genres=${encodeURIComponent(selectedGenre)}&primary_release_year=${encodeURIComponent(selectedYear)}&sort_by=${encodeURIComponent(selectedSort)}&page=${encodeURIComponent(selectedPage)}&language=${lang}`
     const [response, englishData] = await Promise.all([
       fetch(url, {
         headers: {
@@ -375,7 +502,7 @@ app.get('/api/discover/movie', async (req, res, next) => {
         },
         signal: AbortSignal.timeout(10000)
       }),
-      fetchEnglishFallback(url, token),
+      lang !== 'en-US' ? fetchEnglishFallback(url, token) : Promise.resolve(null),
     ])
 
     if (!response.ok) {
