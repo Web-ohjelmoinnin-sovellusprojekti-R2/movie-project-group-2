@@ -47,6 +47,14 @@ export default function Navbar() {
 
               {user ? (
                 <> 
+
+                <li className="nav-item">
+                  <button 
+                  className = "btn btn-outline-danger btn-sm ms-2">
+                    Arvostele
+                  </button>
+                </li>
+                
                 <li className="nav-item">
                   <span className="nav-link text-primary fw-bold">
                     {user.email || user.nickname}
