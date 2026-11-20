@@ -10,13 +10,13 @@ button{
     margin-left: 3px;
 } */
 
-.testi{
+/* .testi{
     display: flex;
     flex-wrap: wrap;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-}
+} */
 /* 
  */
 
@@ -33,6 +33,7 @@ button{
   display: flex;
   flex-direction: column;
   gap: 20px;
+  align-items: center;
 }
 
 .testi h2 {
@@ -45,9 +46,11 @@ button{
   padding: 12px;
   border: 1px solid #ccc;
   border-radius: 6px;
-  resize: vertical;
+  /* resize: vertical; */
   font-size: 14px;
   box-sizing: border-box;
+  word-wrap: break-word;
+
 }
 
 .testi textarea:focus {
@@ -61,6 +64,8 @@ button{
   gap: 8px;
   font-size: 28px;
   cursor: pointer;
+  justify-content: center; 
+  width: 100%;             
 }
 
 .fa-star {
@@ -77,6 +82,8 @@ button{
   height: auto;
   border-radius: 8px;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .movie-poster-placeholder {
@@ -100,6 +107,7 @@ button{
   color: white;
   border: none;
   border-radius: 6px;
+  margin-top: 2px;
   cursor: pointer;
   font-size: 16px;
   font-weight: bold;
@@ -109,3 +117,4 @@ button{
 .testi button:hover {
   background-color: #0056b3;
 }
+

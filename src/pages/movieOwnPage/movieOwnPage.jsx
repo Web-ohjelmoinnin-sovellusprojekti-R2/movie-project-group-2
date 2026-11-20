@@ -108,6 +108,7 @@ function CastAndCrew({ movie, cast, crew }) {
 export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
   const { id } = useParams()
   const [result, setResult] = useState({ id: null, movie: null, loading: true, error: null })
+  const [reviews, setReviews] = useState([]);
 
   useEffect(() => {
     const controller = new AbortController()
@@ -132,6 +133,7 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
         }
       }
 
+
       setResult({
         id,
         movie: null,
@@ -142,6 +144,36 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
       
     return () => controller.abort()
   }, [id])
+
+  // reviews
+useEffect(() => {
+  if (!id) return
+
+  let cancelled = false
+
+  fetchMovieReviews(id)
+    .then(data => {
+      if (!cancelled) {
+        setReviews(Array.isArray(data) ? data : [])
+      }
+    })
+    .catch(() => {
+      if (!cancelled) {
+        setReviews([])
+      }
+    })
+
+  return () => {
+    cancelled = true
+  }
+}, [id])
+
+let reviewState = "";
+if(reviews.length===0){
+  reviewState = "Ei arvosteluja vielä";
+}
+
+//reviews
 
   let currentResult
   if (result.id === id) {
@@ -294,7 +326,22 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
               <Link to={`/Reviews/${movie.id}`} className="nav-link">Luo arvostelu</Link>
           </button>
         </h2>
-        <p>Ei arvosteluja vielä</p>
+        <div>
+          <ul >
+            {reviews.map((review) => (
+            <li className="movie-reviews-box" key={review.id}>
+
+              <p value= {review.id} >{review.review_text}</p>
+              <div>{[1,2,3,4,5].map((star) => 
+              <span key={star} className={review.rating >= star ? "fa fa-star checked" : "fa fa-star"}></span>
+              )}
+              </div>
+
+            </li>
+           ))}</ul>
+
+        </div>
+        <p>{reviewState}</p>
       </section>
     </article>
   )

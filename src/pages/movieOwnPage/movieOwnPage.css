@@ -226,6 +226,16 @@
   padding-top: 2rem;
   border-top: 1px solid #ced4da;
 }
+.movie-reviews-box {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  /* border-top: 1px solid #ced4da; */
+  border: 1px solid #ced4da;
+  border-color: #212529;
+  border-radius: 10px;
+  align-content: center;
+  width: 500px;
+}
 
 .movie-credits-page section {
   margin-top: 2.5rem;
@@ -281,4 +291,23 @@
   .movie-people-grid .movie-person-card {
     min-width: 0;
   }
+}
+
+
+.star-rating {
+  display: flex;
+  gap: 8px;
+  font-size: 28px;
+  cursor: pointer;
+  justify-content: center; 
+  width: 100%;             
+}
+
+.fa-star {
+  color: #dcdcdc; 
+  transition: color 0.2s ease;
+}
+
+.fa-star.checked {
+  color: #ffc107; 
 }

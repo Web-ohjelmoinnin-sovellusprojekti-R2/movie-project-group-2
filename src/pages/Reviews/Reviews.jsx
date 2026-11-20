@@ -77,7 +77,7 @@ useEffect(() => {
 useEffect(() => {
     if (id) {
       fetchMovieReviews(id).then(data => {
-        setReviewsList(data);
+        setGetReviews(data);
       });
     }
   }, [id]);
@@ -123,7 +123,8 @@ useEffect(() => {
       </div>
       {poster}
 
-      <div>rating: {rating} review: {review} id:{id}
+      <div>
+        {/* rating: {rating} review: {review} id:{id} */}
 
       <button type="submit">lähetä</button>
       </div>
