@@ -425,8 +425,13 @@ app.post('/api/watchlist', requireAuth, async (req, res, next) => {
   }
 })
 
+function getTmdbLanguage(rawLang) {
+  return rawLang === 'en-US' ? 'en-US' : 'fi-FI'
+}
+
 app.get('/api/movies/popular', async (req, res, next) => {
   const token = process.env.TMDB_READ_TOKEN
+  const lang = getTmdbLanguage(req.query.language)
 
   if (!token) {
     return res.status(503).json({
@@ -435,7 +440,7 @@ app.get('/api/movies/popular', async (req, res, next) => {
   }
 
   try {
-    const url = 'https://api.themoviedb.org/3/movie/popular?language=fi-FI&page=1'
+    const url = `https://api.themoviedb.org/3/movie/popular?language=${lang}&page=1`
     const [response, englishData] = await Promise.all([
       fetch(url, {
         headers: {
@@ -444,7 +449,7 @@ app.get('/api/movies/popular', async (req, res, next) => {
         },
         signal: AbortSignal.timeout(10000)
       }),
-      fetchEnglishFallback(url, token),
+      lang !== 'en-US' ? fetchEnglishFallback(url, token) : Promise.resolve(null),
     ])
 
     if (!response.ok) {
@@ -471,6 +476,7 @@ app.use('/api/people', personDetailsRouter)
 app.get('/api/search', async (req, res, next) => {
   const token = process.env.TMDB_READ_TOKEN
   const searchQuery = req.query.query
+  const lang = getTmdbLanguage(req.query.language)
 
   console.log("backend", searchQuery)
 
@@ -481,7 +487,7 @@ app.get('/api/search', async (req, res, next) => {
   }
 
   try {
-    const url = `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(searchQuery)}&language=fi-FI`
+    const url = `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(searchQuery)}&language=${lang}`
     const [response, englishData] = await Promise.all([
       fetch(url, {
         headers: {
@@ -490,7 +496,7 @@ app.get('/api/search', async (req, res, next) => {
         },
         signal: AbortSignal.timeout(10000)
       }),
-      fetchEnglishFallback(url, token),
+      lang !== 'en-US' ? fetchEnglishFallback(url, token) : Promise.resolve(null),
     ])
 
     if (!response.ok) {
@@ -517,6 +523,7 @@ app.get('/api/discover/movie', async (req, res, next) => {
   const selectedYear = req.query?.primary_release_year
   const selectedSort = req.query?.sort_by
   const selectedPage = req.query?.page
+  const lang = getTmdbLanguage(req.query?.language)
 
   console.log("backend", selectedGenre)
 
@@ -527,7 +534,7 @@ app.get('/api/discover/movie', async (req, res, next) => {
   }
 
   try {
-    const url = `https://api.themoviedb.org/3/discover/movie?with_genres=${encodeURIComponent(selectedGenre)}&primary_release_year=${encodeURIComponent(selectedYear)}&sort_by=${encodeURIComponent(selectedSort)}&page=${encodeURIComponent(selectedPage)}&language=fi-FI`
+    const url = `https://api.themoviedb.org/3/discover/movie?with_genres=${encodeURIComponent(selectedGenre)}&primary_release_year=${encodeURIComponent(selectedYear)}&sort_by=${encodeURIComponent(selectedSort)}&page=${encodeURIComponent(selectedPage)}&language=${lang}`
     const [response, englishData] = await Promise.all([
       fetch(url, {
         headers: {
@@ -536,7 +543,7 @@ app.get('/api/discover/movie', async (req, res, next) => {
         },
         signal: AbortSignal.timeout(10000)
       }),
-      fetchEnglishFallback(url, token),
+      lang !== 'en-US' ? fetchEnglishFallback(url, token) : Promise.resolve(null),
     ])
 
     if (!response.ok) {

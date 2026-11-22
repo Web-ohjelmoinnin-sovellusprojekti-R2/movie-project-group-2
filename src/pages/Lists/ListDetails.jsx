@@ -1,11 +1,14 @@
 import { Link, useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { useListDetails } from './useListDetails';
 import './Lists.css';
 import './ListDetails.css';
 
 function ListMovies({ movies }) {
+  const { t } = useTranslation();
+
   if (movies.length === 0) {
-    return <p>Listalla ei ole elokuvia.</p>;
+    return <p>{t('lists.detailNoMovies')}</p>;
   }
 
   return (
@@ -22,7 +25,7 @@ function ListMovies({ movies }) {
             />
           );
         } else {
-          poster = <div className="list-detail-poster list-detail-poster-fallback">Ei julistetta</div>;
+          poster = <div className="list-detail-poster list-detail-poster-fallback">{t('newList.noPoster')}</div>;
         }
 
         return (
@@ -40,21 +43,17 @@ function ListMovies({ movies }) {
 
 export default function ListDetails() {
   const { id } = useParams();
+  const { t, i18n } = useTranslation();
   const result = useListDetails(id);
 
   let content;
   if (!result) {
-    content = <p role="status">Ladataan listaa...</p>;
+    content = <p role="status">{t('lists.detailLoading')}</p>;
   } else if (result.error) {
     content = <p role="alert">{result.error}</p>;
   } else {
     const { list } = result;
-    let visibility;
-    if (list.is_private) {
-      visibility = 'Yksityinen';
-    } else {
-      visibility = 'Julkinen';
-    }
+    const visibility = t(list.is_private ? 'lists.private' : 'lists.public');
 
     content = (
       <>
@@ -66,14 +65,14 @@ export default function ListDetails() {
             </div>
             {list.is_owner && (
               <Link to={`/lists/${list.list_id}/edit`} className="lists-create-button list-detail-edit-link">
-                Muokkaa tai poista tätä listaa
+                {t('lists.editOrDelete')}
               </Link>
             )}
           </div>
           {list.description && <p className="list-detail-description">{list.description}</p>}
         </header>
         <section aria-labelledby="list-detail-movies-title">
-          <h2 id="list-detail-movies-title">Elokuvat ({list.movies.length})</h2>
+          <h2 id="list-detail-movies-title">{t('lists.detailMovies', { count: list.movies.length })}</h2>
           <ListMovies movies={list.movies} />
         </section>
       </>
@@ -81,8 +80,8 @@ export default function ListDetails() {
   }
 
   return (
-    <article className="lists-page list-detail-page" lang="fi">
-      <Link to="/lists" className="list-detail-back-link">← Takaisin listoihin</Link>
+    <article className="lists-page list-detail-page" lang={i18n.resolvedLanguage || 'fi'}>
+      <Link to="/lists" className="list-detail-back-link">← {t('lists.backToLists')}</Link>
       {content}
     </article>
   );
