@@ -15,6 +15,9 @@ import MovieOwnPage from './pages/movieOwnPage/movieOwnPage.jsx';
 import PersonOwnPage from './pages/personOwnPage/personOwnPage.jsx';
 import CrtAccount from "./pages/CrtAccount/CrtAccount"
 import SignIn from './pages/SignIn/SignIn';
+import Reviews from './pages/Reviews/Reviews';
+import ReviewsButton from './pages/Reviews/ReviewsButton';
+
 import ProtectedRoute from './ProtectedRoute.jsx';
 import { AuthProvider } from './AuthProvider.jsx';
 
@@ -22,13 +25,14 @@ function App() {
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const page = 1;
 
   const fetchData = async () => {
     setLoading(true)
     setError(null)
     
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular`)
+      const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular?page=${encodeURIComponent(page)}`)
       setData(response.data)
     } catch (err) {
       setError(err.response?.data?.error?.message || err.message)
@@ -54,6 +58,7 @@ function App() {
           <Route path="/films" element={<Films />} />
           <Route path="/login" element={<SignIn />} />
           <Route path="/register" element={<CrtAccount />} />
+          <Route path="/lists" element={<Lists />} />
           <Route
             path="/movieownpage/:id"
             element={<MovieOwnPage />}
@@ -70,6 +75,10 @@ function App() {
             <Route path="/lists/:id" element={<ListDetails />} />
             <Route path="/lists/:id/edit" element={<EditList />} />
             <Route path="/groups" element = {<Groups />} />
+            <Route path="/reviews" element={<Reviews />} />
+            <Route path="/Reviews/:id" element={<Reviews />} />
+            <Route path="/ReviewsButton" element={<ReviewsButton />} />
+
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
