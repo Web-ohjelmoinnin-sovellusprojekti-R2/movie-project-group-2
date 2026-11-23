@@ -174,7 +174,6 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ message: 'Kirjauduttu ulos' })
 })
 
-<<<<<<< HEAD
 //
 app.post('/api/review', async (req, res, next) => {
   try {
@@ -247,14 +246,13 @@ async function fetchListMoviePreviews(movieIds) {
       }
     }))
   }
-
   return movies
-=======
+}
+
 function parseId(value) {
   if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return null
   const id = Number(value)
   return id <= 2147483647 ? id : null
->>>>>>> c14a4fb328c6d5eab85713d74fa05beb464d615e
 }
 
 app.get('/api/lists', requireAuth, async (req, res, next) => {
