@@ -1,69 +1,92 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
-import "./Lists.css";
+import './Lists.css';
+import './ListDetails.css';
 
-function ListCard({ list, isOwn = false }) {
+function ListCard({ list, isOwn = false, heading = 'h2' }) {
+  const Heading = heading;
   const { t } = useTranslation();
   const posters = list.preview_movies.slice(0, 3);
   const posterClasses = ['lists-poster-front', 'lists-poster-middle', 'lists-poster-back'];
-  const Heading = isOwn ? 'h2' : 'h3';
+
+  const listOwner = isOwn ? t(list.is_private ? 'lists.private' : 'lists.public') : list.nickname;
+  const movieCountLabel = t(list.movie_count === 1 ? 'lists.movieOne' : 'lists.movieOther');
+
+  let posterContent;
+  if (posters.length === 0) {
+    posterContent = <span className="lists-no-movies">{t('lists.noMovies')}</span>;
+  } else {
+    posterContent = posters.map((movie, index) => {
+      if (movie.poster_path) {
+        return (
+          <img
+            key={movie.movie_id}
+            className={`lists-poster ${posterClasses[index]}`}
+            src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
+            alt={t('lists.posterAlt', { title: movie.title })}
+            loading="lazy"
+          />
+        );
+      }
+
+      return (
+        <span key={movie.movie_id} className={`lists-poster lists-poster-fallback ${posterClasses[index]}`}>
+          {movie.title}
+        </span>
+      );
+    });
+  }
 
   return (
     <li className="lists-card">
-      <div className="lists-poster-stack" data-count={posters.length}>
-        {posters.length === 0 ? (
-          <span className="lists-no-movies">{t('lists.noMovies')}</span>
-        ) : posters.map((movie, index) => (
-          movie.poster_path ? (
-            <img
-              key={movie.movie_id}
-              className={`lists-poster ${posterClasses[index]}`}
-              src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
-              alt={t('lists.posterAlt', { title: movie.title })}
-              loading="lazy"
-            />
-          ) : (
-            <span key={movie.movie_id} className={`lists-poster lists-poster-fallback ${posterClasses[index]}`}>
-              {movie.title}
-            </span>
-          )
-        ))}
-      </div>
-      <Heading className="lists-card-title">{list.title}</Heading>
-      <div className="lists-card-details">
-        <span className="lists-card-user">
-          {isOwn ? (list.is_private ? t('lists.private') : t('lists.public')) : list.nickname}
-        </span>
-        <span className="lists-card-count">
-          {list.movie_count} {list.movie_count === 1 ? t('lists.movieOne') : t('lists.movieOther')}
-        </span>
-      </div>
+      <Link to={`/lists/${list.list_id}`} className="lists-card-link" aria-label={list.title}>
+        <div className="lists-poster-stack" data-count={posters.length}>
+          {posterContent}
+        </div>
+        <Heading className="lists-card-title">{list.title}</Heading>
+        <div className="lists-card-details">
+          <span className="lists-card-user">
+            {listOwner}
+          </span>
+          <span className="lists-card-count">
+            {list.movie_count} {movieCountLabel}
+          </span>
+        </div>
+      </Link>
     </li>
   );
 }
 
-export default function Lists() {
-  const { t, i18n } = useTranslation();
-  const [ownLists, setOwnLists] = useState([]);
-  const [communityLists, setCommunityLists] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+function useLists(path = '/lists') {
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    let active = true;
-    api('/lists')
+    const controller = new AbortController();
+    api(path, { signal: controller.signal })
       .then((data) => {
-        if (active) {
-          setOwnLists(data.ownLists);
-          setCommunityLists(data.communityLists);
+        if (!controller.signal.aborted) {
+          setResult({ path, data });
         }
       })
-      .catch((err) => { if (active) setError(err.message); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setResult({ path, error: error.message });
+        }
+      });
+    return () => controller.abort();
+  }, [path]);
+
+  return result?.path === path ? result : null;
+}
+
+export default function Lists() {
+  const { t, i18n } = useTranslation();
+  const result = useLists();
+  const { ownLists = [], communityLists = [] } = result?.data ?? {};
+  const loading = result === null;
+  const error = result?.error;
 
   return (
     <div className="lists-page" lang={i18n.resolvedLanguage || 'fi'}>
@@ -96,10 +119,50 @@ export default function Lists() {
         )}
         {communityLists.length > 0 && (
           <ul className="lists-grid">
-            {communityLists.map((list) => <ListCard key={list.list_id} list={list} />)}
+            {communityLists.map((list) => <ListCard key={list.list_id} list={list} heading="h3" />)}
           </ul>
         )}
       </section>
     </div>
+  );
+}
+
+export function MovieLists() {
+  const { id } = useParams();
+  const { t, i18n } = useTranslation();
+  const result = useLists(`/lists?${new URLSearchParams({ movieId: id })}`);
+  const { movie, ownLists = [], communityLists = [] } = result?.data ?? {};
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  let content;
+  if (!result) {
+    content = <p role="status">{t('lists.loading')}</p>;
+  } else if (result.error) {
+    content = <p role="alert">{result.error}</p>;
+  } else if (ownLists.length + communityLists.length === 0) {
+    content = <p>{t('lists.noListsForMovie')}</p>;
+  } else {
+    content = (
+      <ul className="lists-grid">
+        {ownLists.map((list) => <ListCard key={list.list_id} list={list} isOwn />)}
+        {communityLists.map((list) => <ListCard key={list.list_id} list={list} />)}
+      </ul>
+    );
+  }
+
+  return (
+    <article className="lists-page" lang={i18n.resolvedLanguage || 'fi'}>
+      <Link to={`/movieownpage/${encodeURIComponent(id)}`} className="list-detail-back-link">
+        ← {t('lists.backToMovie')}
+      </Link>
+      <header className="list-detail-header">
+        <h1>{t('lists.listsForMovie')}</h1>
+        {movie && <p className="list-detail-meta">{movie.title}</p>}
+      </header>
+      {content}
+    </article>
   );
 }

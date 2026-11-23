@@ -108,7 +108,7 @@ function CastAndCrew({ movie, cast, crew }) {
   )
 }
 
-export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
+export default function MovieOwnPage({ showCredits = false }) {
   const { id } = useParams()
   const [reviews, setReviews] = useState([]);
   const { t, i18n } = useTranslation()
@@ -278,8 +278,6 @@ if(reviews.length===0){
     mainCastContent = <p>{t('movieOwnPage.noCast')}</p>
   }
 
-  const listsQuery = new URLSearchParams({ movieId: String(movie.id), movieTitle: movie.title })
-
   return (
     <article className="movie-detail-page">
       <div className="movie-detail-layout">
@@ -288,14 +286,14 @@ if(reviews.length===0){
 
           <div className="movie-lists-control">
             <Link
-              to={`/lists?${listsQuery}`}
+              to={`/movieownpage/${movie.id}/lists`}
               className="movie-action movie-lists-button"
               aria-describedby="movie-lists-tooltip"
             >
               {t('movieOwnPage.lists')}
             </Link>
             <span id="movie-lists-tooltip" role="tooltip" className="movie-lists-tooltip">
-              {t('movieOwnPage.appearsInLists', { count: listCount })}
+              {t('movieOwnPage.viewMovieLists')}
             </span>
           </div>
         </div>
