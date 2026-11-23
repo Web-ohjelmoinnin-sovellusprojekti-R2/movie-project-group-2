@@ -329,18 +329,18 @@ if(reviews.length===0){
       </section>
 
       <section className="movie-reviews" aria-labelledby="movie-reviews-title">
-        <h2 id="movie-reviews-title">Arvostelut
+        <h2 className="movie-reviews-header">Arvostelut
           <button type="button">
               <Link to={`/Reviews/${movie.id}`} className="nav-link">Luo arvostelu</Link>
           </button>
         </h2>
         <div>
-          <ul >
+          <ul className="movie-reviews-list">
             {reviews.map((review) => (
             <li className="movie-reviews-box" key={review.id}>
 
-              <p value= {review.id} >{review.review_text}</p>
-              <div>{[1,2,3,4,5].map((star) => 
+              <p className="movie-review-text" value= {review.id} >{review.review_text}</p>
+              <div >{[1,2,3,4,5].map((star) => 
               <span key={star} className={review.rating >= star ? "fa fa-star checked" : "fa fa-star"}></span>
               )}
               </div>

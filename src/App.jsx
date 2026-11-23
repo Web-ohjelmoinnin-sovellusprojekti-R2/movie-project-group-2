@@ -14,6 +14,7 @@ import PersonOwnPage from './pages/personOwnPage/personOwnPage.jsx';
 import CrtAccount from "./pages/CrtAccount/CrtAccount"
 import SignIn from './pages/SignIn/SignIn';
 import Reviews from './pages/Reviews/Reviews';
+import ReviewsButton from './pages/Reviews/ReviewsButton';
 
 import ProtectedRoute from './ProtectedRoute.jsx';
 import { AuthProvider } from './AuthProvider.jsx';
@@ -71,6 +72,7 @@ function App() {
             <Route path="/groups" element = {<Groups />} />
             <Route path="/reviews" element={<Reviews />} />
             <Route path="/Reviews/:id" element={<Reviews />} />
+            <Route path="/ReviewsButton" element={<ReviewsButton />} />
 
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

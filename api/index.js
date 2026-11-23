@@ -201,12 +201,17 @@ app.post('/api/review', async (req, res, next) => {
 app.get('/api/:id/reviews', async (req, res, next) => {
 
   const movieId = req.params.id
+  // let userID = 0;
 
   try {
     const result = await pool.query(
       'SELECT * FROM movie_logs WHERE movie_id = $1',
-      [movieId]
+      [movieId] 
     )
+    // const resultNickname = await pool.query(
+    //    'SELECT Users.nickname FROM Movie_logs JOIN Users ON Movie_logs.user_id = Users.user_id WHERE Movie_logs.log_id = 123',
+    //   [nickname]
+    // )
     res.json(result.rows)
     } catch (err) {
     next(err)
