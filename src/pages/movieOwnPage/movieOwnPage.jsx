@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import axios from 'axios'
 import './movieOwnPage.css'
-import { fetchMovieReviews } from '../reviews/reviews.jsx'
+import { fetchMovieReviews } from '../Reviews/Reviews.jsx'
 import { useTranslation } from 'react-i18next'
 
 function getCreditKey(person) {
