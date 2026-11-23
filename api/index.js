@@ -119,8 +119,9 @@ app.post('/api/auth/register', async (req, res, next) => {
     const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : ''
     const nickname = typeof req.body.nickname === 'string' ? req.body.nickname.trim() : 'User'
     const password = req.body.password
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-    if (email.length > 254 || typeof password !== 'string' || password.length < 8 || password.length > 128) {
+    if ( !email || email.length > 100 || !emailRegex.test(email) || typeof password !== 'string' || password.length < 8 || password.length > 128) {
       return res.status(400).json({ error: 'Anna kelvollinen sähköposti ja 8–128 merkin salasana' })
     }
 
