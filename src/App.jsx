@@ -15,6 +15,7 @@ import CrtAccount from "./pages/CrtAccount/CrtAccount"
 import SignIn from './pages/SignIn/SignIn';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import { AuthProvider } from './AuthProvider.jsx';
+import UserPage from './pages/UserPage/UserPage';
 
 function App() {
   const [data, setData] = useState([])
@@ -65,6 +66,7 @@ function App() {
             <Route path="/lists" element={<Lists />} />
             <Route path="/lists/new" element={<NewList />} />
             <Route path="/groups" element = {<Groups />} />
+            <Route path="/profile" element = {<Profile />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

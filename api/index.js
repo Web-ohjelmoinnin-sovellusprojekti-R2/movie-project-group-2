@@ -60,7 +60,7 @@ async function requireAuth(req, res, next) {
     })
 
     const userResult = await pool.query(
-      'SELECT user_id, nickname, email FROM users WHERE user_id = $1',
+      'SELECT user_id, nickname, email, avatar_id FROM users WHERE user_id = $1',
       [payload.sub]
     )
     const user = userResult.rows[0]
@@ -165,7 +165,8 @@ app.post('/api/auth/login', async (req, res, next) => {
   }
 })
 
-app.get('/api/auth/me', requireAuth, (req, res) => res.json({ user: req.user }))
+app.get('/api/auth/me', requireAuth, (req, res) => 
+  res.json({ user: req.user }))
 
 app.post('/api/auth/logout', (req, res) => {
   res.clearCookie(cookieName, cookieOptions)
