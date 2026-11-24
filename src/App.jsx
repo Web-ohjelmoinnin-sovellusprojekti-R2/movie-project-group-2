@@ -20,6 +20,7 @@ import ReviewsButton from './pages/Reviews/ReviewsButton';
 
 import ProtectedRoute from './ProtectedRoute.jsx';
 import { AuthProvider } from './AuthProvider.jsx';
+import UserPage from './pages/UserPage/UserPage';
 
 function App() {
   const [data, setData] = useState([])
@@ -75,10 +76,10 @@ function App() {
             <Route path="/lists/:id" element={<ListDetails />} />
             <Route path="/lists/:id/edit" element={<EditList />} />
             <Route path="/groups" element = {<Groups />} />
+            <Route path="/profile" element={<UserPage />} />
             <Route path="/reviews" element={<Reviews />} />
             <Route path="/Reviews/:id" element={<Reviews />} />
             <Route path="/ReviewsButton" element={<ReviewsButton />} />
-
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
