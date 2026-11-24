@@ -177,7 +177,23 @@ app.patch('/api/auth/me', requireAuth, async (req, res, next) => {
     const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : ''
     const nickname = typeof req.body.nickname === 'string' ? req.body.nickname.trim() : ''
     const password = req.body.password
+    const rawAvatar = req.body.avatar_url
 
+    if (rawAvatar !== undefined && rawAvatar !== null && typeof rawAvatar !== 'string') {
+      return res.status(400).json({ error: 'Anna kelvollinen kuvan osoite' })
+    }
+
+    const avatarUrl = typeof rawAvatar === 'string' ? rawAvatar.trim() : ''
+
+    const isValidAvatarUrl =
+      avatarUrl.startsWith('https://') ||
+      avatarUrl.startsWith('http://') ||
+      (avatarUrl.startsWith('/') && !avatarUrl.startsWith('//'))
+
+    if (avatarUrl && (avatarUrl.length > 255 || !isValidAvatarUrl)) {
+      return res.status(400).json({ error: 'Anna kelvollinen kuvan osoite' })
+    }
+    const nextAvatarUrl = rawAvatar === undefined ? req.user.avatar_url : (avatarUrl || null)
     if (!email || !email.includes('@') || email.length > 100) {
       return res.status(400).json({ error: 'Anna kelvollinen sähköposti' })
     }
@@ -202,16 +218,18 @@ app.patch('/api/auth/me', requireAuth, async (req, res, next) => {
     if (password) {
       const hash = await argon2.hash(password);
       result = await pool.query(
-        'UPDATE users SET nickname = $1, email = $2, password_hash = $3 WHERE user_id = $4 RETURNING user_id, nickname, email, avatar_url',
-        [nickname, email, hash, req.user.user_id])
+        'UPDATE users SET nickname = $1, email = $2, avatar_url = $3, password_hash = $4 WHERE user_id = $5 RETURNING user_id, nickname, email, avatar_url',
+        [nickname, email, nextAvatarUrl, hash, req.user.user_id])
     } else {
-      result = await pool.query('UPDATE users SET nickname = $1, email = $2 WHERE user_id = $3 RETURNING user_id, nickname, email, avatar_url',
-        [nickname, email, req.user.user_id])
+      result = await pool.query('UPDATE users SET nickname = $1, email = $2, avatar_url = $3 WHERE user_id = $4 RETURNING user_id, nickname, email, avatar_url',
+        [nickname, email, nextAvatarUrl, req.user.user_id])
     }
     if (result.rows.length === 0) { 
       return res.status(404).json({ error: 'Käyttäjää ei löydy' })
      }
     res.json({ user: result.rows[0] })
+
+
 
   } catch (err) {
     next(err)

@@ -150,7 +150,9 @@
     "Anna kelvollinen sähköposti ja 8–128 merkin salasana": "Please enter a valid email and an 8–128 character password",
     "Sähköposti on jo käytössä": "Email is already in use",
     "sameInfo": "No changes to save",
-    "invalidPassword": "Password must be 8–128 characters"
+    "invalidPassword": "Password must be 8–128 characters",
+    "invalidAvatarUrl": "Please enter a valid image URL (up to 255 characters, starting with https://, http://, or /)",
+    "Anna kelvollinen kuvan osoite": "Please enter a valid image URL (up to 255 characters, starting with https://, http://, or /)"
   },
   "lists": {
     "noMovies": "No movies",
@@ -207,6 +209,9 @@
     "logout": "Log out",
     "aboutMe": "About me",
     "nickname": "Nickname",
+    "avatarUrl": "Avatar URL",
+    "avatarUrlPlaceholder": "https://example.com/avatar.jpg",
+    "removeAvatar": "Remove photo",
     "email": "Email",
     "emailPlaceholder": "example@mail.com",
     "password": "New password",

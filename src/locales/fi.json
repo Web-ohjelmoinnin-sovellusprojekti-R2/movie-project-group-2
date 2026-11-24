@@ -150,7 +150,9 @@
     "Anna kelvollinen sähköposti ja 8–128 merkin salasana": "Anna kelvollinen sähköposti ja 8–128 merkin salasana",
     "Sähköposti on jo käytössä": "Sähköposti on jo käytössä",
     "sameInfo": "Ei tallennettavia muutoksia",
-    "invalidPassword": "Salasanan on oltava 8–128 merkkiä"
+    "invalidPassword": "Salasanan on oltava 8–128 merkkiä",
+    "invalidAvatarUrl": "Anna kelvollinen kuvan osoite (enintään 255 merkkiä, alkaa https://, http:// tai /)",
+    "Anna kelvollinen kuvan osoite": "Anna kelvollinen kuvan osoite (enintään 255 merkkiä, alkaa https://, http:// tai /)"
   },
   "lists": {
     "noMovies": "Ei elokuvia",
@@ -207,6 +209,9 @@
     "logout": "Kirjaudu ulos",
     "aboutMe": "Tietoa minusta",
     "nickname": "Nimimerkki",
+    "avatarUrl": "Profiilikuvan osoite (URL)",
+    "avatarUrlPlaceholder": "https://esimerkki.fi/kuva.jpg",
+    "removeAvatar": "Poista kuva",
     "email": "Sähköposti",
     "emailPlaceholder": "esimerkki@mail.com",
     "password": "Uusi salasana",

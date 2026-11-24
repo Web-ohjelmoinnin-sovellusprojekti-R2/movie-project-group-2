@@ -9,6 +9,7 @@ export default function UserPage(){
     const { user, logout, updateUser } = useAuth();
     const [email, setEmail] = useState(user?.email || '');
     const [nickname, setNickname] = useState(user?.nickname || '');
+    const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url || '');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const { t } = useTranslation();
@@ -17,6 +18,15 @@ export default function UserPage(){
     const [ownLists, setOwnLists] = useState([]);
     const [imageError, setImageError] = useState(false)
     const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+    const isValidAvatarUrl = (value) => {
+      const trimmed = value.trim();
+      return (
+        trimmed.length <= 255 &&
+        (trimmed.startsWith('https://') ||
+          trimmed.startsWith('http://') ||
+          (trimmed.startsWith('/') && !trimmed.startsWith('//')))
+      );
+    };
     const [saving, setSaving] = useState(false);
     const [success, setSuccess] = useState('');
 
@@ -57,9 +67,15 @@ export default function UserPage(){
       if (
         !password &&
         email.trim() === (user?.email || '') &&
-        nickname.trim() === (user?.nickname || '')
+        nickname.trim() === (user?.nickname || '') &&
+        avatarUrl.trim() === (user?.avatar_url || '')
       ) {
         setError('sameInfo');
+        return;
+      }
+
+      if (avatarUrl.trim() && !isValidAvatarUrl(avatarUrl)) {
+        setError('invalidAvatarUrl');
         return;
       }
 
@@ -71,6 +87,7 @@ export default function UserPage(){
       const payload = {
         nickname: nickname.trim(),
         email: email.trim(),
+        avatar_url: avatarUrl.trim() || null,
       };
       if (password) {
         payload.password = password;
@@ -98,16 +115,20 @@ export default function UserPage(){
       if (!user) return;
       setNickname(user.nickname || '');
       setEmail(user.email || '');
+      setAvatarUrl(user.avatar_url || '');
+      setImageError(false);
     }, [user]);
+
+    const avatarPreview = avatarUrl.trim();
 
     return (
     <div className="user-page">
       <section className="user-profile-header">
         <div className="user-avatar">
-          {user?.avatar_url && !imageError ? (
+          {avatarPreview && !imageError ? (
             <img
-              src={user.avatar_url}
-              alt={user.nickname}
+              src={avatarPreview}
+              alt={user?.nickname || ''}
               className="user-avatar-img"
               onError={() => setImageError(true)}
             />
@@ -138,6 +159,35 @@ export default function UserPage(){
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
             />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="profile-avatar">{t('profile.avatarUrl')}</label>
+            <div className="avatar-input-row">
+              <input
+                id="profile-avatar"
+                type="url"
+                className="form-input"
+                placeholder={t('profile.avatarUrlPlaceholder')}
+                value={avatarUrl}
+                onChange={(e) => {
+                  setAvatarUrl(e.target.value);
+                  setImageError(false);
+                }}
+              />
+              {avatarUrl && (
+                <button
+                  type="button"
+                  className="btn-remove-avatar"
+                  onClick={() => {
+                    setAvatarUrl('');
+                    setImageError(false);
+                  }}
+                >
+                  {t('profile.removeAvatar')}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="form-group">
