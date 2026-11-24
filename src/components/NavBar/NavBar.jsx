@@ -55,7 +55,7 @@ export default function Navbar() {
 
                 <li className="nav-item">
                   <button 
-                  className = "btn btn-outline-danger btn-sm ms-2"> 
+                  className = "btn btn-outline-primary btn-sm ms-2"> 
                     <Link to="/reviewsButton" className="nav-link">Arvostele</Link>
                   </button>
                 </li>
@@ -74,9 +74,7 @@ export default function Navbar() {
                 </>
               ) : (
                 <>
-                <li className="nav-item">
-                <Link to="/reviews" className="nav-link">Arvostelut</Link>
-              </li>
+               
                 <li className="nav-item">
                 <Link to="/login" className="nav-link">{t('nav.signIn')}</Link>
               </li>

@@ -9,13 +9,14 @@ import { pool } from './models/db.js'
 import testRouter from './routes/testRouter.js'
 import movieDetailsRouter from './routes/movieDetailsRouter.js'
 import errorHandler from './middleware/errorHandler.js'
+import personDetailsRouter from './routes/personDetailsRouter.js'
+import { fetchEnglishFallback, localizeMovieTitles } from './services/tmdbLocalization.js'
+import { fetchListMovies, loadListMoviePreviews } from './services/tmdbListMovies.js'
+
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error('JWT_SECRET puuttuu tai on liian lyhyt (vähintään 32 merkkiä)')
 }
-import personDetailsRouter from './routes/personDetailsRouter.js'
-import { fetchEnglishFallback, localizeMovieTitles } from './services/tmdbLocalization.js'
-import { fetchListMovies, loadListMoviePreviews } from './services/tmdbListMovies.js'
 
 const port = process.env.PORT || 3000
 const app = express()
@@ -175,22 +176,23 @@ app.post('/api/auth/logout', (req, res) => {
 })
 
 //
-app.post('/api/review', async (req, res, next) => {
+app.post('/api/review', requireAuth, async (req, res, next) => {
   try {
     if (!req.body)
       return res.status(400).json({ error: 'Pyynnön sisältö puuttuu' })
 
     const review = typeof req.body.review === 'string' ? req.body.review.trim() : ''
     const rating = Number(req.body.rating)|| 0
-    const movieId = req.body.id;
+    const movieId = Number(req.body.id);
+    const userId = req.user.user_id;
 
     if (review.length > 500) {
       return res.status(400).json({ error: 'Liian pitkä arvostelu!' })
     }
 
     await pool.query(
-      'INSERT INTO movie_logs (review_text, rating, movie_id) VALUES ($1, $2, $3)',
-      [review, rating, movieId]
+      'INSERT INTO movie_logs (user_id, review_text, rating, movie_id) VALUES ($1, $2, $3, $4)',
+      [userId, review, rating, movieId]
     )
 
     res.status(201).json({ message: 'Arvostelu luotu!' })
@@ -203,16 +205,16 @@ app.post('/api/review', async (req, res, next) => {
 app.get('/api/:id/reviews', async (req, res, next) => {
 
   const movieId = req.params.id
-  // let userID = 0;
+
 
   try {
     const result = await pool.query(
-      'SELECT * FROM movie_logs WHERE movie_id = $1',
+      'SELECT movie_logs.log_id,movie_logs.user_id, movie_logs.movie_id, movie_logs.rating, movie_logs.review_text, movie_logs.created_at, users.nickname FROM movie_logs JOIN users ON movie_logs.user_id = users.user_id WHERE movie_logs.movie_id = $1 ORDER BY movie_logs.log_id DESC',
       [movieId] 
     )
     // const resultNickname = await pool.query(
-    //    'SELECT Users.nickname FROM Movie_logs JOIN Users ON Movie_logs.user_id = Users.user_id WHERE Movie_logs.log_id = 123',
-    //   [nickname]
+    //    'SELECT Users.nickname FROM Movie_logs JOIN Users ON Movie_logs.user_id = Users.user_id WHERE Movie_logs.log_id = $1',
+    //   [result.log_id]
     // )
     res.json(result.rows)
     } catch (err) {

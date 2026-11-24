@@ -336,7 +336,7 @@ if(reviews.length===0){
           <ul className="movie-reviews-list">
             {reviews.map((review) => (
             <li className="movie-reviews-box" key={review.id}>
-
+              <p className="movie-review-text" value= {review.id}> {review.nickname}</p>
               <p className="movie-review-text" value= {review.id} >{review.review_text}</p>
               <div >{[1,2,3,4,5].map((star) => 
               <span key={star} className={review.rating >= star ? "fa fa-star checked" : "fa fa-star"}></span>

@@ -93,7 +93,7 @@ useEffect(() => {
     try {
       const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/review`, {
         review, rating, id 
-      });
+      }, {withCredentials: true});
 
       console.log(response.status)
       if(response.status === 201 || response.status === 200){
