@@ -1,101 +1,27 @@
 import assert from 'node:assert/strict'
-import { once } from 'node:events'
-import { readFile } from 'node:fs/promises'
-import { devNull } from 'node:os'
-import { after, before, beforeEach, describe, mock, test } from 'node:test'
-import { PGlite } from '@electric-sql/pglite'
-import { createPgConfig } from '@electric-sql/pglite/node-postgres'
-import pg from 'pg'
-import { pool } from '../api/models/db.js'
+import { after, before, beforeEach, describe, test } from 'node:test'
+import { startTestApi } from './helpers/testApi.js'
 
 describe('movie lists API', () => {
-  const testEnv = {
-    APP_ORIGIN: 'http://localhost:5173',
-    DOTENV_CONFIG_PATH: devNull,
-    JWT_SECRET: 'movie-list-integration-test-secret',
-    NODE_ENV: 'test',
-    TMDB_READ_TOKEN: '',
-  }
-  const originalEnv = Object.keys(testEnv).map(key => [key, process.env[key]])
-  const fetchTestApi = globalThis.fetch
+  let api
   let database
-  let testPool
-  let server
-  let baseUrl
+  let request
   let ownerCookie
   let otherUserCookie
 
   before(async () => {
-    Object.assign(process.env, testEnv)
-    database = new PGlite()
-    const schema = await readFile(new URL('../database/schema.sql', import.meta.url), 'utf8')
-    await database.exec(schema)
-
-    testPool = new pg.Pool(createPgConfig(database))
-    mock.method(pool, 'query', testPool.query.bind(testPool))
-    mock.method(pool, 'connect', testPool.connect.bind(testPool))
-
-    const { app } = await import('../api/index.js')
-    server = app.listen(0, '127.0.0.1')
-    await once(server, 'listening')
-    baseUrl = `http://127.0.0.1:${server.address().port}`
-    ownerCookie = await signIn('owner')
-    otherUserCookie = await signIn('viewer')
+    api = await startTestApi()
+    database = api.database
+    request = api.request
+    ownerCookie = (await api.signIn('owner')).cookie
+    otherUserCookie = (await api.signIn('viewer')).cookie
   })
 
   beforeEach(async () => {
     await database.exec('DELETE FROM custom_lists; DELETE FROM movie_cache;')
   })
 
-  after(async () => {
-    try {
-      if (server?.listening) await server[Symbol.asyncDispose]()
-      await testPool?.end()
-      await database?.close()
-    } finally {
-      mock.restoreAll()
-      for (const [key, value] of originalEnv) {
-        if (value === undefined) {
-          delete process.env[key]
-        } else {
-          process.env[key] = value
-        }
-      }
-    }
-  })
-
-  async function request(path, { method = 'GET', cookie, body } = {}) {
-    const headers = { Origin: testEnv.APP_ORIGIN }
-    if (cookie) headers.Cookie = cookie
-    if (body) headers['Content-Type'] = 'application/json'
-
-    const response = await fetchTestApi(`${baseUrl}${path}`, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(5000),
-    })
-    return {
-      status: response.status,
-      headers: response.headers,
-      data: await response.json(),
-    }
-  }
-
-  async function signIn(nickname) {
-    const credentials = { email: `${nickname}@example.test`, password: 'test-password' }
-    const registration = await request('/api/auth/register', {
-      method: 'POST',
-      body: { nickname, ...credentials },
-    })
-    assert.equal(registration.status, 201, JSON.stringify(registration.data))
-
-    const login = await request('/api/auth/login', { method: 'POST', body: credentials })
-    assert.equal(login.status, 200, JSON.stringify(login.data))
-    const cookie = login.headers.get('set-cookie')
-    assert.ok(cookie)
-    return cookie.split(';')[0]
-  }
+  after(() => api?.close())
 
   async function createList(body, cookie = ownerCookie) {
     const response = await request('/api/lists', { method: 'POST', cookie, body })
@@ -202,7 +128,7 @@ describe('movie lists API', () => {
   test('returns a TMDB title or a fallback title for movies in the list', async (t) => {
     process.env.TMDB_READ_TOKEN = 'test-token'
     t.after(() => {
-      process.env.TMDB_READ_TOKEN = testEnv.TMDB_READ_TOKEN
+      process.env.TMDB_READ_TOKEN = ''
     })
     t.mock.method(globalThis, 'fetch', async (url) => {
       if (new URL(url).pathname === '/3/movie/42') return Response.json({ title: 'Matka' })

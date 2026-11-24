@@ -176,11 +176,6 @@ useEffect(() => {
   }
 }, [id])
 
-let reviewState = "";
-if(reviews.length===0){
-  reviewState = "Ei arvosteluja vielä";
-}
-
 //reviews
 
   let currentResult
@@ -199,20 +194,19 @@ if(reviews.length===0){
     return null
   }
 
-  let cast = []
-  let crew = []
-  if (movie.credits) {
-    if (movie.credits.cast) {
-      cast = movie.credits.cast
-    }
-    if (movie.credits.crew) {
-      crew = movie.credits.crew
-    }
-  }
+  return <MovieDetails movie={movie} reviews={reviews} showCredits={showCredits} />
+}
+
+export function MovieDetails({ movie, reviews, showCredits }) {
+  const { t } = useTranslation()
+  const cast = movie.credits?.cast || []
+  const crew = movie.credits?.crew || []
 
   if (showCredits) {
     return <CastAndCrew movie={movie} cast={cast} crew={crew} />
   }
+
+  const reviewState = reviews.length === 0 ? 'Ei arvosteluja vielä' : ''
 
   let poster
   if (movie.poster_path) {
@@ -335,7 +329,7 @@ if(reviews.length===0){
         <div>
           <ul className="movie-reviews-list">
             {reviews.map((review) => (
-            <li className="movie-reviews-box" key={review.id}>
+            <li className="movie-reviews-box" key={review.log_id ?? review.id}>
 
               <p className="movie-review-text" value= {review.id} >{review.review_text}</p>
               <div >{[1,2,3,4,5].map((star) => 
