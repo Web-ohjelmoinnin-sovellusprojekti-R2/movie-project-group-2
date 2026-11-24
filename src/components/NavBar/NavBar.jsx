@@ -56,10 +56,11 @@ export default function Navbar() {
 
             {user ? (
               <>
+                 
                 <li className="nav-item">
                   <Link
                     to="/reviewsButton"
-                    className="btn btn-outline-danger btn-sm ms-lg-2 d-inline-flex align-items-center"
+                    className="btn btn-outline-primary btn-sm ms-2"
                     onClick={closeMenu}
                   >
                     Arvostele

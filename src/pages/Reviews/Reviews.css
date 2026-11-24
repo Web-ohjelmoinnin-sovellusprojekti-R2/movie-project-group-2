@@ -1,89 +1,27 @@
-/* .checked{
-    color:orange
-}
-
-span{
-    margin-left: 2px;
-}
-button{
-
-    margin-left: 3px;
-} */
-
-/* .testi{
-    display: flex;
-    flex-wrap: wrap;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-} */
-/* 
- */
-
- /* Reviews.css */
+/* Reviews.css */
 
 .testi {
-  max-width: 600px;
+  max-width: 780px;
   margin: 40px auto;
   padding: 24px;
   background-color: #ffffff;
   border-radius: 12px;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
   font-family: Arial, sans-serif;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  align-items: center;
-}
-
-.testi h2 {
-  margin-top: 0;
-  color: #333;
-}
-
-.testi textarea {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  /* resize: vertical; */
-  font-size: 14px;
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 24px;
+  align-items: start;
   box-sizing: border-box;
-  word-wrap: break-word;
-
-}
-
-.testi textarea:focus {
-  outline: none;
-  border-color: #007bff;
-  box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
-}
-
-.star-rating {
-  display: flex;
-  gap: 8px;
-  font-size: 28px;
-  cursor: pointer;
-  justify-content: center; 
-  width: 100%;             
-}
-
-.fa-star {
-  color: #dcdcdc; 
-  transition: color 0.2s ease;
-}
-
-.fa-star.checked {
-  color: #ffc107; 
 }
 
 .movie-detail-poster {
+  width: 180px;
   max-width: 180px;
   height: auto;
   border-radius: 8px;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-  margin-left: auto;
-  margin-right: auto;
+  display: block;
 }
 
 .movie-poster-placeholder {
@@ -101,13 +39,102 @@ button{
   box-sizing: border-box;
 }
 
+.testi form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+.testi h2 {
+  margin: 0;
+  color: #333;
+}
+
+.review-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: center;
+}
+
+.review-checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #333;
+  cursor: pointer;
+}
+
+.review-checkbox-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  flex-shrink: 0;
+  accent-color: #007bff;
+  cursor: pointer;
+  margin: 0;
+}
+
+.testi textarea {
+  width: 100%;
+  min-height: 170px;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  resize: vertical;
+  font-size: 14px;
+  color: #ffffff;
+  box-sizing: border-box;
+  word-wrap: break-word;
+}
+
+.testi textarea:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
+}
+
+.review-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.star-rating {
+  display: flex;
+  gap: 8px;
+  font-size: 26px;
+  cursor: pointer;
+  align-items: center;
+}
+
+.fa-star {
+  color: #dcdcdc;
+  transition: color 0.2s ease;
+}
+/* 
+.fa-star > :hover:before,
+.fa-star > :hover ~ :before{
+    content: "\2605";
+    position: absolute;
+    color: #ffc107;
+} */
+
+.fa-star.checked {
+  color: #ffc107;
+}
+
 .testi button {
-  padding: 10px 20px;
+  padding: 10px 22px;
   background-color: #007bff;
-  color: white;
+  color: #ffffff;
   border: none;
   border-radius: 6px;
-  margin-top: 2px;
   cursor: pointer;
   font-size: 16px;
   font-weight: bold;
@@ -118,3 +145,13 @@ button{
   background-color: #0056b3;
 }
 
+@media (max-width: 640px) {
+  .testi {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .review-form-footer {
+    justify-content: center;
+  }
+}

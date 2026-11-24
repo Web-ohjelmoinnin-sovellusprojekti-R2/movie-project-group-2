@@ -329,8 +329,8 @@ export function MovieDetails({ movie, reviews, showCredits }) {
         <div>
           <ul className="movie-reviews-list">
             {reviews.map((review) => (
-            <li className="movie-reviews-box" key={review.log_id ?? review.id}>
-
+            <li className="movie-reviews-box" key={review.id}>
+              <p className="movie-review-text" value= {review.id}> {review.nickname}   {review.created_at?.split('T')[0]} </p>
               <p className="movie-review-text" value= {review.id} >{review.review_text}</p>
               <div >{[1,2,3,4,5].map((star) => 
               <span key={star} className={review.rating >= star ? "fa fa-star checked" : "fa fa-star"}></span>

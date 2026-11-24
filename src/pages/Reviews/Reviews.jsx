@@ -35,6 +35,8 @@ export default function Reviews() {
   const [getReviews,setGetReviews] = useState([])
   const[reviewCreated, setReviewCreated] = useState("")
   const[reviewSucces, setReviewSuccess] = useState(false);  // onnistuiko lähettää se arvostelu
+  const[privateReview,setPrivateReview] = useState(false)
+  const [rewatch, setRewatch] = useState(false)
 
 
   const handleId = async (movies) => {
@@ -50,12 +52,13 @@ export default function Reviews() {
             setMovies(response.data)
             console.log(response.data)
 
+
     }   catch (err) {
             setError(err.response?.data?.error?.message || err.message)
         } finally {
             setLoading(false)
         }
-    }
+    };
 
 
     let poster
@@ -86,14 +89,14 @@ useEffect(() => {
   }, [id]);
 
 
-
+  
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     try {
       const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/review`, {
-        review, rating, id 
-      });
+        review, rating, id, privateReview, rewatch 
+      }, {withCredentials: true});
 
       console.log(response.status)
       if(response.status === 201 || response.status === 200){
@@ -113,10 +116,21 @@ useEffect(() => {
 
   return (
     <div className="testi">
+      {poster}
       <form onSubmit={handleSubmit}>
 
       <textarea type="text" id="review" name="w3review" rows="4" cols="50" placeholder="kirjoita arvostelu..." onChange={(e) => setReview(e.target.value)}>
       </textarea>
+      <label className="review-checkbox-item" htmlFor="private">
+        <input type="checkbox" id="private" name="private" checked={privateReview} onChange={(e) => setPrivateReview(e.target.checked)}/>
+        <span>Yksityinen?</span>
+      </label>
+
+      <label className="review-checkbox-item" htmlFor="rewatch">
+        <input type="checkbox" id="rewatch" name="rewatch" checked={rewatch} onChange={(e) => setRewatch(e.target.checked)}/>
+        <span>Olen katsonut aijemmin</span>
+      </label>
+      
       <div className="star-rating">
         {/* <div>{stars.map((stars) => (
             <span className={rating >= {stars} ? "fa fa-star checked" : "fa fa-star"} type="button" onClick={() => setRating({stars})}></span>
@@ -128,7 +142,7 @@ useEffect(() => {
         <span className={rating >= 4 ? "fa fa-star checked" : "fa fa-star"} type="button" onClick={() => setRating(4)}></span>
         <span className={rating >= 5 ? "fa fa-star checked" : "fa fa-star"} type="button" onClick={() => setRating(5)}></span>
       </div>
-      {poster}
+      
 
       <div>
         {/* rating: {rating} review: {review} id:{id} */}
