@@ -185,14 +185,16 @@ app.post('/api/review', requireAuth, async (req, res, next) => {
     const rating = Number(req.body.rating)|| 0
     const movieId = Number(req.body.id);
     const userId = req.user.user_id;
+    const privateReview = req.body.privateReview;
+    const rewatch = req.body.rewatch
 
     if (review.length > 500) {
       return res.status(400).json({ error: 'Liian pitkä arvostelu!' })
     }
 
     await pool.query(
-      'INSERT INTO movie_logs (user_id, review_text, rating, movie_id) VALUES ($1, $2, $3, $4)',
-      [userId, review, rating, movieId]
+      'INSERT INTO movie_logs (user_id, review_text, rating, movie_id, is_private, is_rewatch) VALUES ($1, $2, $3, $4, $5, $6)',
+      [userId, review, rating, movieId, privateReview, rewatch]
     )
 
     res.status(201).json({ message: 'Arvostelu luotu!' })
@@ -209,7 +211,7 @@ app.get('/api/:id/reviews', async (req, res, next) => {
 
   try {
     const result = await pool.query(
-      'SELECT movie_logs.log_id,movie_logs.user_id, movie_logs.movie_id, movie_logs.rating, movie_logs.review_text, movie_logs.created_at, users.nickname FROM movie_logs JOIN users ON movie_logs.user_id = users.user_id WHERE movie_logs.movie_id = $1 ORDER BY movie_logs.log_id DESC',
+      'SELECT movie_logs.log_id,movie_logs.user_id, movie_logs.movie_id, movie_logs.rating, movie_logs.review_text, movie_logs.created_at, movie_logs.is_private, users.nickname FROM movie_logs JOIN users ON movie_logs.user_id = users.user_id WHERE movie_logs.movie_id = $1 AND is_private = false ORDER BY movie_logs.log_id DESC',
       [movieId] 
     )
     // const resultNickname = await pool.query(
