@@ -1,99 +1,118 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import testi from '../../assets/testi.png'
-import {useAuth} from '../../AuthProvider'
+import { useAuth } from '../../AuthProvider'
 import './NavBar.css'
 import { useTranslation } from 'react-i18next'
 
 export default function Navbar() {
-  const { user, logout} = useAuth();
-  const navigate = useNavigate();
-  const { t, i18n } = useTranslation();
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const { t, i18n } = useTranslation()
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  function closeMenu() {
+    setMenuOpen(false)
+  }
 
   async function signOut() {
-    await logout();
-    navigate('/', { replace: true});
+    await logout()
+    closeMenu()
+    navigate('/', { replace: true })
   }
 
   return (
-
-    <nav className="navbar navbar-expand-lg bg-light">
+    <nav className="site-navbar navbar navbar-expand-lg bg-light">
       <div className="container-fluid">
-        <Link to="/" className="navbar-brand" >
-        <img src= {testi} alt="Brand-logo" width="50" height="50"/> 
+        <Link to="/" className="navbar-brand" onClick={closeMenu}>
+          <img src={testi} alt={t('nav.home')} width="50" height="50" />
         </Link>
-        
-    
 
-        <div 
-          className="offcanvas offcanvas-end" 
-          tabIndex="-1" 
-          id="navbarOffcanvas" 
-          aria-labelledby="navbarOffcanvasLabel"
+        <button
+          type="button"
+          className="navbar-toggler"
+          aria-controls="siteNavigation"
+          aria-expanded={menuOpen}
+          aria-label={t('nav.menu')}
+          onClick={() => setMenuOpen((open) => !open)}
         >
-          <div className="offcanvas-header">
-            <h5 className="offcanvas-title" id="navbarOffcanvasLabel">{t('nav.menu')}</h5>
-            <button type="button" className="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-          </div>
-          
-          <div className="offcanvas-body">
-            <ul className="navbar-nav ms-auto mb-2 mb-lg-0">
-              <li className="nav-item">
-                <Link to="/" className="nav-link">{t('nav.home')}</Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/films" className="nav-link">{t('nav.films')}</Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/groups" className="nav-link">{t('nav.groups')}</Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/lists" className="nav-link">{t('nav.lists')}</Link>
-              </li>
+          <span className="navbar-toggler-icon" aria-hidden="true" />
+        </button>
 
-              {user ? (
-                <> 
+        <div id="siteNavigation" className={`collapse navbar-collapse${menuOpen ? ' show' : ''}`}>
+          <ul className="navbar-nav ms-auto mb-2 mb-lg-0">
+            <li className="nav-item">
+              <Link to="/" className="nav-link" onClick={closeMenu}>{t('nav.home')}</Link>
+            </li>
+            <li className="nav-item">
+              <Link to="/films" className="nav-link" onClick={closeMenu}>{t('nav.films')}</Link>
+            </li>
+            <li className="nav-item">
+              <Link to="/groups" className="nav-link" onClick={closeMenu}>{t('nav.groups')}</Link>
+            </li>
+            <li className="nav-item">
+              <Link to="/lists" className="nav-link" onClick={closeMenu}>{t('nav.lists')}</Link>
+            </li>
+
+            {user ? (
+              <>
                 <li className="nav-item">
-                  <Link to="/profile" className="nav-link text-primary fw-bold" aria-label={t('nav.profile')}>
+                  <Link
+                    to="/reviewsButton"
+                    className="btn btn-outline-danger btn-sm ms-lg-2 d-inline-flex align-items-center"
+                    onClick={closeMenu}
+                  >
+                    Arvostele
+                  </Link>
+                </li>
+                <li className="nav-item">
+                  <Link
+                    to="/profile"
+                    className="nav-link text-primary fw-bold"
+                    aria-label={t('nav.profile')}
+                    onClick={closeMenu}
+                  >
                     {user.nickname || user.email}
                   </Link>
                 </li>
-              <li className="nav-item">
-                <button onClick={signOut}
-                className = "btn btn-outline-danger btn-sm ms-2">
-                  {t('nav.logout')}
-                </button>
-                </li>
-                </>
-              ) : (
-                <>
                 <li className="nav-item">
-                <Link to="/login" className="nav-link">{t('nav.signIn')}</Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/register" className="nav-link">{t('nav.createAccount')}</Link>
-              </li>
+                  <button type="button" onClick={signOut} className="btn btn-outline-danger btn-sm ms-lg-2">
+                    {t('nav.logout')}
+                  </button>
+                </li>
               </>
-              )}
-              <li className="nav-item ms-lg-3 mt-2 mt-lg-0">
-                <div className="btn-group btn-group-sm" role="group" aria-label="Language switch">
-                  <button
-                    type="button"
-                    className={`btn ${i18n.resolvedLanguage === 'fi' ? 'btn-primary' : 'btn-outline-primary'}`}
-                    onClick={() => i18n.changeLanguage('fi')}
-                  >
-                    FI
-                  </button>
-                  <button
-                    type="button"
-                    className={`btn ${i18n.resolvedLanguage === 'en' ? 'btn-primary' : 'btn-outline-primary'}`}
-                    onClick={() => i18n.changeLanguage('en')}
-                  >
-                    EN
-                  </button>
-                </div>
-              </li>
-            </ul>
-          </div>
+            ) : (
+              <>
+                <li className="nav-item">
+                  <Link to="/reviews" className="nav-link" onClick={closeMenu}>Arvostelut</Link>
+                </li>
+                <li className="nav-item">
+                  <Link to="/login" className="nav-link" onClick={closeMenu}>{t('nav.signIn')}</Link>
+                </li>
+                <li className="nav-item">
+                  <Link to="/register" className="nav-link" onClick={closeMenu}>{t('nav.createAccount')}</Link>
+                </li>
+              </>
+            )}
+            <li className="nav-item ms-lg-3 mt-2 mt-lg-0">
+              <div className="btn-group btn-group-sm" role="group" aria-label="Language switch">
+                <button
+                  type="button"
+                  className={`btn ${i18n.resolvedLanguage === 'fi' ? 'btn-primary' : 'btn-outline-primary'}`}
+                  onClick={() => i18n.changeLanguage('fi')}
+                >
+                  FI
+                </button>
+                <button
+                  type="button"
+                  className={`btn ${i18n.resolvedLanguage === 'en' ? 'btn-primary' : 'btn-outline-primary'}`}
+                  onClick={() => i18n.changeLanguage('en')}
+                >
+                  EN
+                </button>
+              </div>
+            </li>
+          </ul>
         </div>
       </div>
     </nav>

@@ -9,24 +9,29 @@ function MoviePoster({ movie }) {
       <img
         src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`}
         alt={t('header.posterAlt', { title: movie.title })}
-        className="movie-poster"
+        className="home-movies__poster"
         loading="lazy"
       />
     )
-  } else {
-    return <p>{t('header.noPoster')}</p>
   }
+
+  return (
+    <span className="home-movies__placeholder">
+      <span>{movie.title}</span>
+      <span>{t('header.noPoster')}</span>
+    </span>
+  )
 }
 
 export default function Header({ data = [], loading, error }) {
   const { t } = useTranslation()
 
   return (
-    <header>
+    <header className="home-movies">
       <div className="card">
-        <div className="movie-heading">
-          <p className="popularMoviesText">{t('header.popularMovies')}</p>
-          <p className="moreMoviesText"><Link to="/films">{t('header.more')}</Link></p>
+        <div className="home-movies__heading">
+          <h1>{t('header.popularMovies')}</h1>
+          <Link to="/films" className="home-movies__more">{t('header.more')}</Link>
         </div>
 
         {loading && <p role="status">{t('header.loading')}</p>}
@@ -38,7 +43,7 @@ export default function Header({ data = [], loading, error }) {
         )}
 
         {!loading && !error && data.length > 0 && (
-          <ul className="movie-list">
+          <ul className="home-movies__list" role="list">
             {data.slice(0, 6).map((movie) => (
               <li key={movie.id}>
                 <Link to={`/movieownpage/${movie.id}`}>

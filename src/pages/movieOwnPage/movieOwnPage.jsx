@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import axios from 'axios'
 import './movieOwnPage.css'
+import { fetchMovieReviews } from '../Reviews/Reviews.jsx'
 import { useTranslation } from 'react-i18next'
 
 function getCreditKey(person) {
@@ -107,8 +108,9 @@ function CastAndCrew({ movie, cast, crew }) {
   )
 }
 
-export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
+export default function MovieOwnPage({ showCredits = false }) {
   const { id } = useParams()
+  const [reviews, setReviews] = useState([]);
   const { t, i18n } = useTranslation()
   const tmdbLang = i18n.resolvedLanguage === 'en' ? 'en-US' : 'fi-FI'
 
@@ -138,6 +140,7 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
         }
       }
 
+
       setResult({
         id,
         lang: tmdbLang,
@@ -145,10 +148,40 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
         loading: false,
         error: errorMessage,
       })
-    })
-
+})
+      
     return () => controller.abort()
   }, [id, tmdbLang, t])
+
+  // reviews
+useEffect(() => {
+  if (!id) return
+
+  let cancelled = false
+
+  fetchMovieReviews(id)
+    .then(data => {
+      if (!cancelled) {
+        setReviews(Array.isArray(data) ? data : [])
+      }
+    })
+    .catch(() => {
+      if (!cancelled) {
+        setReviews([])
+      }
+    })
+
+  return () => {
+    cancelled = true
+  }
+}, [id])
+
+let reviewState = "";
+if(reviews.length===0){
+  reviewState = "Ei arvosteluja vielä";
+}
+
+//reviews
 
   let currentResult
   if (result.id === id && result.lang === tmdbLang) {
@@ -245,8 +278,6 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
     mainCastContent = <p>{t('movieOwnPage.noCast')}</p>
   }
 
-  const listsQuery = new URLSearchParams({ movieId: String(movie.id), movieTitle: movie.title })
-
   return (
     <article className="movie-detail-page">
       <div className="movie-detail-layout">
@@ -255,14 +286,14 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
 
           <div className="movie-lists-control">
             <Link
-              to={`/lists?${listsQuery}`}
+              to={`/movieownpage/${movie.id}/lists`}
               className="movie-action movie-lists-button"
               aria-describedby="movie-lists-tooltip"
             >
               {t('movieOwnPage.lists')}
             </Link>
             <span id="movie-lists-tooltip" role="tooltip" className="movie-lists-tooltip">
-              {t('movieOwnPage.appearsInLists', { count: listCount })}
+              {t('movieOwnPage.viewMovieLists')}
             </span>
           </div>
         </div>
@@ -296,8 +327,29 @@ export default function MovieOwnPage({ listCount = 0, showCredits = false }) {
       </section>
 
       <section className="movie-reviews" aria-labelledby="movie-reviews-title">
-        <h2 id="movie-reviews-title">{t('movieOwnPage.reviews')}</h2>
-        <p>{t('movieOwnPage.noReviews')}</p>
+        <h2 className="movie-reviews-header">Arvostelut
+          <button type="button">
+              <Link to={`/Reviews/${movie.id}`} className="nav-link">Luo arvostelu</Link>
+          </button>
+        </h2>
+        <div>
+          <ul className="movie-reviews-list">
+            {reviews.map((review) => (
+            <li className="movie-reviews-box" key={review.id}>
+
+              <p className="movie-review-text" value= {review.id} >{review.review_text}</p>
+              <div >{[1,2,3,4,5].map((star) => 
+              <span key={star} className={review.rating >= star ? "fa fa-star checked" : "fa fa-star"}></span>
+              )}
+              </div>
+
+            </li>
+           ))}</ul>
+
+        </div>
+        <p>{reviewState}</p>
+        {/* <h2 id="movie-reviews-title">{t('movieOwnPage.reviews')}</h2>
+        <p>{t('movieOwnPage.noReviews')}</p> */}
       </section>
     </article>
   )

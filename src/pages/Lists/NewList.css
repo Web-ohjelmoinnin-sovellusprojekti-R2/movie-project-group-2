@@ -135,6 +135,16 @@
   background-color: #e9ecef;
 }
 
+.new-list-button-danger {
+  background-color: #b02a37;
+  color: #fff;
+}
+
+.new-list-button-danger:hover {
+  border-color: transparent;
+  background-color: #842029;
+}
+
 .new-list-search-results {
   max-height: 340px;
   overflow-y: auto;
@@ -225,6 +235,7 @@
 
 .new-list-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 12px;
   padding-top: 37px;

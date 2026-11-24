@@ -1,0 +1,120 @@
+/* .checked{
+    color:orange
+}
+
+span{
+    margin-left: 2px;
+}
+button{
+
+    margin-left: 3px;
+} */
+
+/* .testi{
+    display: flex;
+    flex-wrap: wrap;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+} */
+/* 
+ */
+
+ /* Reviews.css */
+
+.testi {
+  max-width: 600px;
+  margin: 40px auto;
+  padding: 24px;
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: center;
+}
+
+.testi h2 {
+  margin-top: 0;
+  color: #333;
+}
+
+.testi textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  /* resize: vertical; */
+  font-size: 14px;
+  box-sizing: border-box;
+  word-wrap: break-word;
+
+}
+
+.testi textarea:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
+}
+
+.star-rating {
+  display: flex;
+  gap: 8px;
+  font-size: 28px;
+  cursor: pointer;
+  justify-content: center; 
+  width: 100%;             
+}
+
+.fa-star {
+  color: #dcdcdc; 
+  transition: color 0.2s ease;
+}
+
+.fa-star.checked {
+  color: #ffc107; 
+}
+
+.movie-detail-poster {
+  max-width: 180px;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.movie-poster-placeholder {
+  width: 180px;
+  height: 270px;
+  background-color: #e9ecef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #6c757d;
+  border-radius: 8px;
+  font-size: 14px;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.testi button {
+  padding: 10px 20px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  margin-top: 2px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+  transition: background-color 0.2s ease;
+}
+
+.testi button:hover {
+  background-color: #0056b3;
+}
+
