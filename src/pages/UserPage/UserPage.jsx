@@ -1,23 +1,28 @@
 import "./UserPage.css"
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from "../../api";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../AuthProvider";
 
 export default function UserPage(){
-    const [email, setEmail] = useState('');
-    const [nickname, setNickname] = useState('');
+    const { user, logout, updateUser } = useAuth();
+    const [email, setEmail] = useState(user?.email || '');
+    const [nickname, setNickname] = useState(user?.nickname || '');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const { user, logout } = useAuth();
     const [loading, setLoading] = useState(true);
+    const [ownLists, setOwnLists] = useState([]);
+    const [imageError, setImageError] = useState(false)
+    const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+    const [saving, setSaving] = useState(false);
+    const [success, setSuccess] = useState('');
 
     useEffect(() => {
       let active = true;
-      api('/profile')
+      api('/lists')
         .then((data) => {
           if (active) {
             setOwnLists(data.ownLists);
@@ -27,12 +32,90 @@ export default function UserPage(){
         .finally(() => { if (active) setLoading(false); });
       return () => { active = false; }; 
     }, [])
-    
+    const handleLogout = async () => {
+      await logout();
+      navigate('/login', { replace: true });
+    };
+
+    const handleSave = async (e) => {
+      e.preventDefault();
+
+      if (saving) return;
+      setError('');
+      setSuccess('');
+
+      if (!email.trim() || !nickname.trim()) {
+        setError('emptyFields');
+        return;
+      }
+
+      if (!isValidEmail(email)) {
+        setError('invalidEmail');
+        return;
+      }
+
+      if (
+        !password &&
+        email.trim() === (user?.email || '') &&
+        nickname.trim() === (user?.nickname || '')
+      ) {
+        setError('sameInfo');
+        return;
+      }
+
+      if (password && (password.length < 8 || password.length > 128)) {
+        setError('invalidPassword');
+        return;
+      }
+
+      const payload = {
+        nickname: nickname.trim(),
+        email: email.trim(),
+      };
+      if (password) {
+        payload.password = password;
+      }
+
+      setSaving(true);
+      try {
+        const data = await api('/auth/me', {
+          method: 'PATCH',
+          body: JSON.stringify(payload)
+        });
+        if (data?.user && updateUser) {
+          updateUser(data.user);
+        }
+        setPassword('');
+        setSuccess('profile.saved');
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setSaving(false);
+      }
+    };
+
+    useEffect(() => {
+      if (!user) return;
+      setNickname(user.nickname || '');
+      setEmail(user.email || '');
+    }, [user]);
+
     return (
     <div className="user-page">
       <section className="user-profile-header">
-        <div className="user-avatar" aria-hidden="true">
-          {user?.nickname?.slice(0, 2).toUpperCase()}
+        <div className="user-avatar">
+          {user?.avatar_url && !imageError ? (
+            <img
+              src={user.avatar_url}
+              alt={user.nickname}
+              className="user-avatar-img"
+              onError={() => setImageError(true)}
+            />
+          ) : (
+            <span aria-hidden="true">
+              {user?.nickname?.slice(0, 2).toUpperCase()}
+            </span>
+          )}
         </div>
         <div className="user-info">
           <h1>{user?.nickname}</h1>
@@ -45,7 +128,7 @@ export default function UserPage(){
 
       <section className="user-about">
         <h2>{t('profile.aboutMe')}</h2>
-        <form onSubmit={handleSave} className="user-form">
+        <form onSubmit={handleSave} className="user-form" noValidate>
           <div className="form-group">
             <label htmlFor="profile-nickname">{t('profile.nickname')}</label>
             <input
@@ -58,27 +141,57 @@ export default function UserPage(){
           </div>
 
           <div className="form-group">
-            <label htmlFor="profile-bio">{t('profile.bio')}</label>
-            <textarea
-              id="profile-bio"
+            <label htmlFor="profile-email">{t('profile.email')}</label>
+            <input
+              id="profile-email"
+              type="email"
               className="form-input"
-              rows={4}
-              placeholder={t('profile.bioPlaceholder')}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
+              placeholder={t('profile.emailPlaceholder')}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </div>
 
-          {error && <p role="alert">{error}</p>}
+          <div className="form-group">
+            <label htmlFor="profile-password">{t('profile.password')}</label>
+            <input
+              id="profile-password"
+              type="password"
+              className="form-input"
+              placeholder={t('profile.passwordPlaceholder')}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
+            />
+          </div>
 
-          <button type="submit" className="btn-submit">
-            {t('profile.save')}
+          {error && <p role="alert">{t(`authErrors.${error}`, { defaultValue: error })}</p>}
+          {success && <p role="status">{t(success)}</p>}
+
+          <button type="submit" className="btn-submit" disabled={saving}>
+            {saving ? t('profile.saving') : t('profile.save')}
           </button>
         </form>
       </section>
 
       <section className="user-lists-summary">
         <h2>{t('profile.myLists')}</h2>
+        {loading ? (
+          <p>{t('lists.loading')}</p>
+        ) : ownLists.length === 0 ? (
+          <p>{t('lists.noOwnLists')}</p>
+        ) : (
+          <ul className="user-lists-preview">
+            {ownLists.map((list) => (
+              <li key={list.list_id}>
+                <span>{list.title}</span>{' '}
+                <span>
+                  ({list.movie_count} {list.movie_count === 1 ? t('lists.movieOne') : t('lists.movieOther')})
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
         <Link to="/lists">{t('profile.viewAllLists')}</Link>
       </section>
     </div>

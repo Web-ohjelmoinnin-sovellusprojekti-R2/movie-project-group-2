@@ -66,7 +66,7 @@ function App() {
             <Route path="/lists" element={<Lists />} />
             <Route path="/lists/new" element={<NewList />} />
             <Route path="/groups" element = {<Groups />} />
-            <Route path="/profile" element = {<Profile />} />
+            <Route path="/profile" element = {<UserPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

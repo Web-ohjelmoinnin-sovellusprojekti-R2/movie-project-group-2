@@ -53,10 +53,10 @@ export default function Navbar() {
               {user ? (
                 <> 
                 <li className="nav-item">
-                  <span className="nav-link text-primary fw-bold">
-                    {user.email || user.nickname}
-                    </span>
-                    </li>
+                  <Link to="/profile" className="nav-link text-primary fw-bold" aria-label={t('nav.profile')}>
+                    {user.nickname || user.email}
+                  </Link>
+                </li>
               <li className="nav-item">
                 <button onClick={signOut}
                 className = "btn btn-outline-danger btn-sm ms-2">

@@ -5,6 +5,7 @@
     "films": "Films",
     "groups": "Groups",
     "lists": "Lists",
+    "profile": "Profile",
     "signIn": "Sign In",
     "createAccount": "Create account",
     "logout": "Log out"
@@ -147,7 +148,9 @@
     "Sähköposti on pakollinen": "Email is required",
     "Pyynnön sisältö puuttuu": "Request body is missing",
     "Anna kelvollinen sähköposti ja 8–128 merkin salasana": "Please enter a valid email and an 8–128 character password",
-    "Sähköposti on jo käytössä": "Email is already in use"
+    "Sähköposti on jo käytössä": "Email is already in use",
+    "sameInfo": "No changes to save",
+    "invalidPassword": "Password must be 8–128 characters"
   },
   "lists": {
     "noMovies": "No movies",
@@ -199,5 +202,19 @@
       "Virheellinen kuvaus tai näkyvyys": "Invalid description or visibility.",
       "Anna kelvolliset elokuvien ID:t": "Please provide valid movie IDs."
     }
+  },
+  "profile": {
+    "logout": "Log out",
+    "aboutMe": "About me",
+    "nickname": "Nickname",
+    "email": "Email",
+    "emailPlaceholder": "example@mail.com",
+    "password": "New password",
+    "passwordPlaceholder": "Leave empty to keep current password",
+    "save": "Save changes",
+    "saving": "Saving...",
+    "saved": "Profile updated",
+    "myLists": "My lists",
+    "viewAllLists": "View all lists"
   }
 }

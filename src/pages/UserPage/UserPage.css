@@ -1,0 +1,201 @@
+.user-page {
+  width: 100%;
+  max-width: 760px;
+  margin: 2rem auto 0;
+  padding-inline: 16px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.user-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid #ced4da;
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+
+.user-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background-color: #2196f3;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.user-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.user-info {
+  flex: 1;
+  min-width: 180px;
+}
+
+.user-info h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.user-info p {
+  margin: 0;
+  color: #6c757d;
+  font-size: 14px;
+  word-break: break-word;
+}
+
+.btn-logout {
+  padding: 10px 18px;
+  border-radius: 6px;
+  border: 1px solid #dc3545;
+  background-color: transparent;
+  color: #dc3545;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-logout:hover {
+  background-color: #dc3545;
+  border-color: #dc3545;
+  color: #fff;
+}
+
+.user-about,
+.user-lists-summary {
+  padding: 20px;
+  border: 1px solid #ced4da;
+  border-radius: 10px;
+}
+
+.user-about h2,
+.user-lists-summary h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.user-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.user-page .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.user-page .form-group label {
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.user-page .form-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.user-page textarea.form-input {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.user-page [role="alert"] {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background-color: #f8d7da;
+  color: #842029;
+  border: 1px solid #f5c2c7;
+  font-size: 14px;
+}
+
+.user-page [role="status"] {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background-color: #d1e7dd;
+  color: #0f5132;
+  border: 1px solid #badbcc;
+  font-size: 14px;
+}
+
+.user-page .btn-submit {
+  align-self: flex-start;
+  padding: 10px 22px;
+  background-color: #111;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.user-page .btn-submit:hover:not(:disabled) {
+  background-color: #2c2c2c;
+}
+
+.user-page .btn-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.user-lists-preview {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.user-lists-preview li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid #e9ecef;
+  font-size: 14px;
+}
+
+.user-lists-summary a {
+  display: inline-block;
+  font-weight: 500;
+}
+
+@media (max-width: 560px) {
+  .user-profile-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .btn-logout,
+  .user-page .btn-submit {
+    width: 100%;
+    text-align: center;
+  }
+}

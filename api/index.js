@@ -60,7 +60,7 @@ async function requireAuth(req, res, next) {
     })
 
     const userResult = await pool.query(
-      'SELECT user_id, nickname, email, avatar_id FROM users WHERE user_id = $1',
+      'SELECT user_id, nickname, email, avatar_url FROM users WHERE user_id = $1',
       [payload.sub]
     )
     const user = userResult.rows[0]
@@ -119,7 +119,7 @@ app.post('/api/auth/register', async (req, res, next) => {
     const nickname = typeof req.body.nickname === 'string' ? req.body.nickname.trim() : 'User'
     const password = req.body.password
 
-    if (email.length > 254 || typeof password !== 'string' || password.length < 8 || password.length > 128) {
+    if (email.length > 101 || typeof password !== 'string' || password.length < 8 || password.length > 128) {
       return res.status(400).json({ error: 'Anna kelvollinen sähköposti ja 8–128 merkin salasana' })
     }
 
@@ -167,6 +167,56 @@ app.post('/api/auth/login', async (req, res, next) => {
 
 app.get('/api/auth/me', requireAuth, (req, res) => 
   res.json({ user: req.user }))
+
+app.patch('/api/auth/me', requireAuth, async (req, res, next) => {
+  try {
+    if (!req.body) {
+      return res.status(400).json({ error: 'Pyynnön sisältö puuttuu' })
+    }
+
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+    const nickname = typeof req.body.nickname === 'string' ? req.body.nickname.trim() : ''
+    const password = req.body.password
+
+    if (!email || !email.includes('@') || email.length > 100) {
+      return res.status(400).json({ error: 'Anna kelvollinen sähköposti' })
+    }
+
+    if (password !== undefined && password !== '' && (typeof password !== 'string' || password.length < 8 || password.length > 128)) {
+      return res.status(400).json({ error: 'Anna kelvollinen sähköposti ja 8–128 merkin salasana' })
+    }
+
+    if (!nickname || nickname.length > 50) {
+      return res.status(400).json({ error: 'Anna kelvollinen nimimerkki' })
+    }
+
+    const existingUser = await pool.query(
+      'SELECT user_id FROM users WHERE email = $1 AND user_id <> $2',
+      [email, req.user.user_id]
+    )
+    if (existingUser.rows.length > 0) {
+      return res.status(409).json({ error: 'Sähköposti on jo käytössä' })
+    }
+
+    let result;
+    if (password) {
+      const hash = await argon2.hash(password);
+      result = await pool.query(
+        'UPDATE users SET nickname = $1, email = $2, password_hash = $3 WHERE user_id = $4 RETURNING user_id, nickname, email, avatar_url',
+        [nickname, email, hash, req.user.user_id])
+    } else {
+      result = await pool.query('UPDATE users SET nickname = $1, email = $2 WHERE user_id = $3 RETURNING user_id, nickname, email, avatar_url',
+        [nickname, email, req.user.user_id])
+    }
+    if (result.rows.length === 0) { 
+      return res.status(404).json({ error: 'Käyttäjää ei löydy' })
+     }
+    res.json({ user: result.rows[0] })
+
+  } catch (err) {
+    next(err)
+  }
+})
 
 app.post('/api/auth/logout', (req, res) => {
   res.clearCookie(cookieName, cookieOptions)

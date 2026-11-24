@@ -5,6 +5,7 @@
     "films": "Elokuvat",
     "groups": "Ryhmät",
     "lists": "Listat",
+    "profile": "Profiili",
     "signIn": "Kirjaudu sisään",
     "createAccount": "Luo tili",
     "logout": "Kirjaudu ulos"
@@ -147,7 +148,9 @@
     "Sähköposti on pakollinen": "Sähköposti on pakollinen",
     "Pyynnön sisältö puuttuu": "Pyynnön sisältö puuttuu",
     "Anna kelvollinen sähköposti ja 8–128 merkin salasana": "Anna kelvollinen sähköposti ja 8–128 merkin salasana",
-    "Sähköposti on jo käytössä": "Sähköposti on jo käytössä"
+    "Sähköposti on jo käytössä": "Sähköposti on jo käytössä",
+    "sameInfo": "Ei tallennettavia muutoksia",
+    "invalidPassword": "Salasanan on oltava 8–128 merkkiä"
   },
   "lists": {
     "noMovies": "Ei elokuvia",
@@ -199,5 +202,19 @@
       "Virheellinen kuvaus tai näkyvyys": "Virheellinen kuvaus tai näkyvyys.",
       "Anna kelvolliset elokuvien ID:t": "Anna kelvolliset elokuvien ID:t."
     }
+  },
+  "profile": {
+    "logout": "Kirjaudu ulos",
+    "aboutMe": "Tietoa minusta",
+    "nickname": "Nimimerkki",
+    "email": "Sähköposti",
+    "emailPlaceholder": "esimerkki@mail.com",
+    "password": "Uusi salasana",
+    "passwordPlaceholder": "Jätä tyhjäksi, jos et vaihda salasanaa",
+    "save": "Tallenna muutokset",
+    "saving": "Tallennetaan...",
+    "saved": "Profiili päivitetty",
+    "myLists": "Omat listat",
+    "viewAllLists": "Näytä kaikki listat"
   }
 }
