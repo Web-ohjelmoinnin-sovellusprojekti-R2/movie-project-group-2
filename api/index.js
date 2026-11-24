@@ -17,8 +17,7 @@ import personDetailsRouter from './routes/personDetailsRouter.js'
 import { fetchEnglishFallback, localizeMovieTitles } from './services/tmdbLocalization.js'
 import { fetchListMovies, loadListMoviePreviews } from './services/tmdbListMovies.js'
 
-const port = process.env.PORT || 3000
-const app = express()
+export const app = express()
 
 app.use(cors({
   origin: process.env.APP_ORIGIN || 'http://localhost:5173',
@@ -696,6 +695,9 @@ app.use((req, res, next) => {
 
 app.use(errorHandler)
 
-app.listen(port, () => {
-  console.log(`Server is running on http://localhost:${port}`)
-})
+if (import.meta.main) {
+  const port = process.env.PORT || 3000
+  app.listen(port, () => {
+    console.log(`Server is running on http://localhost:${port}`)
+  })
+}
