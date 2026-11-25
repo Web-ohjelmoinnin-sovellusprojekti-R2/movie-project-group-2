@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
+import ListPoster from './ListPoster';
 import './Lists.css';
 import './ListDetails.css';
 
@@ -18,25 +19,19 @@ function ListCard({ list, isOwn = false, heading = 'h2' }) {
   if (posters.length === 0) {
     posterContent = <span className="lists-no-movies">{t('lists.noMovies')}</span>;
   } else {
-    posterContent = posters.map((movie, index) => {
-      if (movie.poster_path) {
-        return (
-          <img
-            key={movie.movie_id}
-            className={`lists-poster ${posterClasses[index]}`}
-            src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
-            alt={t('lists.posterAlt', { title: movie.title })}
-            loading="lazy"
-          />
-        );
-      }
-
-      return (
-        <span key={movie.movie_id} className={`lists-poster lists-poster-fallback ${posterClasses[index]}`}>
-          {movie.title}
-        </span>
-      );
-    });
+    posterContent = posters.map((movie, index) => (
+      <ListPoster
+        key={movie.movie_id}
+        posterPath={movie.poster_path}
+        className={`lists-poster ${posterClasses[index]}`}
+        alt={t('lists.posterAlt', { title: movie.title })}
+        fallback={(
+          <span className={`lists-poster lists-poster-fallback ${posterClasses[index]}`}>
+            {movie.title}
+          </span>
+        )}
+      />
+    ));
   }
 
   return (

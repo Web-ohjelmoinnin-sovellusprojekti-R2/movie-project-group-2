@@ -18,8 +18,7 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error('JWT_SECRET puuttuu tai on liian lyhyt (vähintään 32 merkkiä)')
 }
 
-const port = process.env.PORT || 3000
-const app = express()
+export const app = express()
 
 app.use(cors({
   origin: process.env.APP_ORIGIN || 'http://localhost:5173',
@@ -769,6 +768,9 @@ app.use((req, res, next) => {
 
 app.use(errorHandler)
 
-app.listen(port, () => {
-  console.log(`Server is running on http://localhost:${port}`)
-})
+if (import.meta.main) {
+  const port = process.env.PORT || 3000
+  app.listen(port, () => {
+    console.log(`Server is running on http://localhost:${port}`)
+  })
+}
