@@ -22,8 +22,10 @@ describe('TMDB detail endpoints', () => {
       })
 
       test('returns 404 for a missing TMDB record', async t => {
-        t.mock.method(globalThis, 'fetch', () => new Response(null, { status: 404 }))
+        const upstream = t.mock.method(globalThis, 'fetch', () => new Response(null, { status: 404 }))
         const response = await api.request(path + '?language=en-US')
+        assert.equal(upstream.mock.callCount(), 1)
+        assert.equal(new URL(upstream.mock.calls[0].arguments[0]).pathname, `/3/${tmdbType}/42`)
         assert.equal(response.status, 404)
         assert.ok(response.data.error.message)
       })

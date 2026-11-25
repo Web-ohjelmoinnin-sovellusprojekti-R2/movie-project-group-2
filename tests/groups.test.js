@@ -5,7 +5,7 @@ import { seedPrivateGroup } from './helpers/privateGroup.js'
 
 // Proposed group API contract for FR-08 through FR-10. Seed membership so
 // permissions can be tested independently of group creation and invitations.
-describe('private group membership and moderation', () => {
+describe('planned group API for membership and moderation (FR-08 to FR-10)', () => {
   let api
   let admin
   let member
@@ -47,7 +47,7 @@ describe('private group membership and moderation', () => {
 
   async function assertCanReadChat(user) {
     const response = await chat(user)
-    assert.equal(response.status, 200)
+    assert.equal(response.status, 200, `Expected the group member to have a chat feed at GET ${groupPath}/messages, got ${response.status}`)
     assert.ok(response.data.some(row => row.message_text === message))
   }
 

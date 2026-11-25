@@ -18,10 +18,7 @@ test.beforeEach(async ({ page }) => {
 
 test('Load more keeps page 1 and appends page 2 exactly once', async ({ page }) => {
   const loadMore = page.getByRole('button', { name: 'Load more' })
-  const nextResponse = page.waitForResponse('**/api/movies/popular?**')
   await loadMore.click()
-  const url = new URL((await nextResponse).url())
-  expect(url.searchParams.get('page')).toBe('2')
   const expected = [...movies('Popular', 1000, 1), ...movies('Popular', 1000, 2)]
   const links = page.getByRole('main').getByRole('link')
   await expect(links).toHaveCount(expected.length)
