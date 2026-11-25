@@ -96,7 +96,7 @@ export default function Navbar() {
                     className="btn btn-outline-primary btn-sm ms-2"
                     onClick={closeMenu}
                   >
-                    Arvostele
+                    {t('nav.review')}
                   </Link>
                 </li>
                 <li className="nav-item nav-profile-menu" ref={profileMenuRef}>
@@ -156,7 +156,7 @@ export default function Navbar() {
             ) : (
               <>
                 <li className="nav-item">
-                  <Link to="/reviews" className="nav-link" onClick={closeMenu}>Arvostelut</Link>
+                  <Link to="/reviews" className="nav-link" onClick={closeMenu}>{t('nav.reviews')}</Link>
                 </li>
                 <li className="nav-item">
                   <Link to="/login" className="nav-link" onClick={closeMenu}>{t('nav.signIn')}</Link>

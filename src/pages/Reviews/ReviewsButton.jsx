@@ -11,7 +11,7 @@ import { useNavigate } from "react-router";
 
 
 function MovieDetails({ movie }) {
-  // const { t } = useTranslation();
+  const { t } = useTranslation();
 
   return (
     <>
@@ -19,7 +19,7 @@ function MovieDetails({ movie }) {
         <img
           className="new-list-result-poster"
           src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
-          alt={('newList.posterAlt', { title: movie.title })}
+          alt={t('newList.posterAlt', { title: movie.title })}
           loading="lazy"
         />
       ) : (
@@ -35,7 +35,7 @@ function MovieDetails({ movie }) {
   );
 }
 export default function ReviewsButton() {
-
+  const { t } = useTranslation();
   const [movies, setMovies] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -75,12 +75,12 @@ export default function ReviewsButton() {
   return (
     <div className="reviews-page"> 
       <form className="reviews-search-form" onSubmit={handleSearchMovies}>
-            <input type="text" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="hae.."/>
-            <button type="submit">Hae</button>
+            <input type="text" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('reviews.searchPlaceholder')}/>
+            <button type="submit">{t('reviews.search')}</button>
             <button type="button" onClick={() => {
               setQuery('');
               setMovies([]);
-            }}>Tyhjennä haku</button>
+            }}>{t('reviews.clearSearch')}</button>
       </form>
 
       <ul className="reviews-result-list">
@@ -94,7 +94,7 @@ export default function ReviewsButton() {
                         className="reviews-action-button"
                         onClick={() => navigate(`/reviews/${movie.id}`)}
                       >
-                        Arvostele
+                        {t('reviews.rateButton')}
                       </button>
                     </li>
                   );
