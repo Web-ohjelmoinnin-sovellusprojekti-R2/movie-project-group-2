@@ -76,6 +76,29 @@ function useLists(path = '/lists') {
   return result?.path === path ? result : null;
 }
 
+export function RecentLists() {
+  const { t } = useTranslation();
+  const result = useLists('/lists/recent');
+  const lists = result?.data ?? [];
+
+  return (
+    <section className="card" aria-labelledby="recent-lists-title">
+      <div className="home-movies__heading">
+        <h2 id="recent-lists-title">{t('header.recentLists')}</h2>
+      </div>
+
+      {!result && <p role="status">{t('lists.loading')}</p>}
+      {result?.error && <p role="alert">{t('header.recentListsError')}</p>}
+      {result?.data && lists.length === 0 && <p>{t('header.noRecentLists')}</p>}
+      {lists.length > 0 && (
+        <ul className="home-movies__list" role="list">
+          {lists.map((list) => <ListCard key={list.list_id} list={list} heading="h3" />)}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function Lists() {
   const { t, i18n } = useTranslation();
   const result = useLists();

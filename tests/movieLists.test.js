@@ -187,6 +187,25 @@ describe('movie lists API', () => {
     assert.match(response.data.error, /Elokuvan ID/)
   })
 
+  test('shows the six newest public custom lists to guests', async () => {
+    await createList({ title: 'Old list' })
+    const publicIds = []
+    for (let index = 0; index < 6; index++) {
+      publicIds.push(await createList({ title: 'Public films ' + index, movieIds: [42] }))
+    }
+    await createList({ title: 'Private films', is_private: true })
+    await request('/api/watchlist', { method: 'POST', cookie: ownerCookie, body: { movieId: 42 } })
+    await database.query(`INSERT INTO custom_lists (title, type, user_id)
+      VALUES ('Group list', 'group_list', $1)`, [(await api.signIn('group-owner')).id])
+
+    const { status, data } = await request('/api/lists/recent')
+    assert.equal(status, 200, JSON.stringify(data))
+    assert.deepEqual(data.map((list) => list.list_id), publicIds.reverse())
+    assert.equal(data[0].nickname, 'owner')
+    assert.equal(data[0].movie_count, 1)
+    assert.deepEqual(data[0].preview_movies.map((movie) => movie.movie_id), [42])
+  })
+
   test('requires a sign-in for lists and watchlists', async () => {
     assert.equal((await request('/api/lists')).status, 401)
     assert.equal((await request('/api/watchlist')).status, 401)

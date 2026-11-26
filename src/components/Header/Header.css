@@ -18,7 +18,8 @@
   text-align: start;
 }
 
-.home-movies__heading h1 {
+.home-movies__heading h1,
+.home-movies__heading h2 {
   margin: 0;
   font-size: 1.25rem;
 }

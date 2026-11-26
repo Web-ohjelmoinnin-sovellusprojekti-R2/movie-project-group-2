@@ -18,7 +18,10 @@
     "noMovies": "No movies available.",
     "noPoster": "No poster available.",
     "posterAlt": "{{title}} - poster",
-    "popularMovies": "Popular movies"
+    "popularMovies": "Popular movies",
+    "recentLists": "Most recent lists",
+    "recentListsError": "Could not load recent lists.",
+    "noRecentLists": "There are no public movie lists yet."
   },
   "filter_films": {
     "noPoster": "No poster available.",
