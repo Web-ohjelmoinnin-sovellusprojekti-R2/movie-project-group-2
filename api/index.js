@@ -280,7 +280,7 @@ app.get('/api/:id/reviews', async (req, res, next) => {
 
   try {
     const result = await pool.query(
-      'SELECT movie_logs.log_id,movie_logs.user_id, movie_logs.movie_id, movie_logs.rating, movie_logs.review_text, movie_logs.created_at, movie_logs.is_private, users.nickname FROM movie_logs JOIN users ON movie_logs.user_id = users.user_id WHERE movie_logs.movie_id = $1 AND is_private = false ORDER BY movie_logs.log_id DESC',
+      'SELECT movie_logs.log_id,movie_logs.user_id, movie_logs.movie_id, movie_logs.rating, movie_logs.review_text, movie_logs.created_at, movie_logs.is_private, users.nickname, users.avatar_url FROM movie_logs JOIN users ON movie_logs.user_id = users.user_id WHERE movie_logs.movie_id = $1 AND is_private = false ORDER BY movie_logs.log_id DESC',
       [movieId] 
     )
     // const resultNickname = await pool.query(

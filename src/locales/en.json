@@ -234,9 +234,13 @@
     "saving": "Saving...",
     "saved": "Profile updated",
     "myLists": "My lists",
-    "viewAllLists": "View all lists"
+    "viewAllLists": "View all lists",
+    "myReviews": "My reviews",
+    "writeReview": "Write a review"
   },
   "reviews": {
+    "loading": "Loading reviews...",
+    "noReviews": "You haven't written any reviews yet",
     "posterAlt": "{{title}} - poster",
     "noPoster": "No poster available.",
     "created": "Review created!",

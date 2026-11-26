@@ -234,9 +234,13 @@
     "saving": "Tallennetaan...",
     "saved": "Profiili päivitetty",
     "myLists": "Omat listat",
-    "viewAllLists": "Näytä kaikki listat"
+    "viewAllLists": "Näytä kaikki listat",
+    "myReviews": "Omat arvostelut",
+    "writeReview": "Kirjoita arvostelu"
   },
   "reviews": {
+    "loading": "Ladataan arvosteluja...",
+    "noReviews": "Et ole vielä kirjoittanut arvosteluja",
     "posterAlt": "{{title}} - juliste",
     "noPoster": "Julistetta ei saatavilla.",
     "created": "Arvostelu luotu!",
