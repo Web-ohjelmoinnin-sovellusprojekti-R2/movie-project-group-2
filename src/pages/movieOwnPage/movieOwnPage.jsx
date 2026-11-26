@@ -15,6 +15,31 @@ function getCreditKey(person) {
   }
 }
 
+function ReviewAvatar({ nickname, avatarUrl }) {
+  const [imageError, setImageError] = useState(false)
+
+  useEffect(() => {
+    setImageError(false)
+  }, [avatarUrl])
+
+  const initials = (nickname || '?').slice(0, 2).toUpperCase()
+
+  return (
+    <span className="movie-review-avatar">
+      {avatarUrl && !imageError ? (
+        <img
+          src={avatarUrl}
+          alt={nickname || ''}
+          className="movie-review-avatar-img"
+          onError={() => setImageError(true)}
+        />
+      ) : (
+        <span aria-hidden="true">{initials}</span>
+      )}
+    </span>
+  )
+}
+
 function PersonCard({ person, role }) {
   const { t } = useTranslation()
   const [imageFailed, setImageFailed] = useState(false)
@@ -335,9 +360,12 @@ if(reviews.length===0){
         <div>
           <ul className="movie-reviews-list">
             {reviews.map((review) => (
-            <li className="movie-reviews-box" key={review.id}>
-              <p className="movie-review-text" value= {review.id}> {review.nickname}   {review.created_at?.split('T')[0]} </p>
-              <p className="movie-review-text" value= {review.id} >{review.review_text}</p>
+            <li className="movie-reviews-box" key={review.log_id}>
+              <div className="movie-review-author">
+                <ReviewAvatar nickname={review.nickname} avatarUrl={review.avatar_url} />
+                <p className="movie-review-text"> {review.nickname}   {review.created_at?.split('T')[0]} </p>
+              </div>
+              <p className="movie-review-text">{review.review_text}</p>
               <div >{[1,2,3,4,5].map((star) => 
               <span key={star} className={review.rating >= star ? "fa fa-star checked" : "fa fa-star"}></span>
               )}
