@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken'
 import cookieParser from 'cookie-parser'
 import argon2 from 'argon2'
 import { z } from 'zod';
+import { rateLimit } from 'express-rate-limit';
 
 import { pool } from './models/db.js'
 import testRouter from './routes/testRouter.js'
@@ -21,6 +22,7 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 
 const port = process.env.PORT || 3000
 const app = express()
+app.set('trust proxy', 1)
 
 app.use(cors({
   origin: process.env.APP_ORIGIN || 'http://localhost:5173',
@@ -39,6 +41,22 @@ const cookieOptions = {
   sameSite: isProduction ? 'none' : 'lax',
   path: '/',
 }
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 200,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Liikaa pyyntöjä, yritä hetken päästä uudelleen' },
+});
+
+  const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Liikaa kirjautumisyrityksiä, yritä myöhemmin uudelleen' },
+})
 
 function issueCookie(res, user) {
   const token = jwt.sign({ sub: user.user_id }, process.env.JWT_SECRET, {
@@ -98,6 +116,10 @@ app.get('/api/health', async (req, res) => {
     })
   }
 })
+
+app.use('/api', apiLimiter)
+app.use('/api/auth/login', authLimiter)
+app.use('/api/auth/register', authLimiter)
 
 app.use((req, res, next) => {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method))
