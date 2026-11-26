@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser'
 import argon2 from 'argon2'
 import { z } from 'zod';
 import { rateLimit } from 'express-rate-limit';
+import helmet from 'helmet'
 
 import { pool } from './models/db.js'
 import testRouter from './routes/testRouter.js'
@@ -22,12 +23,26 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 
 const port = process.env.PORT || 3000
 const app = express()
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      scriptSrc: ["'self'"],
+      frameAncestors: ["'none'"],
+      objectSrc: ["'none'"]
+    }
+  }
+}))
 app.set('trust proxy', 1)
 
 app.use(cors({
   origin: process.env.APP_ORIGIN || 'http://localhost:5173',
-  credentials: true
-}))
+  credentials: true,
+  methods: ['GET','POST','PATCH','PUT','DELETE'],
+  allowedHeaders: [
+    'Content-Type', 'X-CSRF-TOKEN'
+  ]
+}));
+
 app.use(express.json({ limit: '16kb' }))
 app.use(express.urlencoded({ extended: false }))
 app.use(cookieParser())
@@ -121,6 +136,11 @@ app.use('/api', apiLimiter)
 app.use('/api/auth/login', authLimiter)
 app.use('/api/auth/register', authLimiter)
 
+
+app.use('/api/auth', (req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  next()
+})
 app.use((req, res, next) => {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method))
     return next()
