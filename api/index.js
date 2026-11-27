@@ -2,6 +2,7 @@ import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import jwt from 'jsonwebtoken'
+import crypto from 'node:crypto'
 import cookieParser from 'cookie-parser'
 import argon2 from 'argon2'
 import { z } from 'zod';
@@ -78,7 +79,8 @@ function issueCookie(res, user) {
     expiresIn: '30m',
     algorithm: 'HS256',
     issuer: 'movie-demo',
-    audience: 'movie-demo-web'
+    audience: 'movie-demo-web',
+    jwtid: crypto.randomUUID(),
   })
   res.cookie(cookieName, token, { ...cookieOptions, maxAge: 30 * 60 * 1000 })
 }
@@ -94,6 +96,18 @@ async function requireAuth(req, res, next) {
       issuer: 'movie-demo',
       audience: 'movie-demo-web'
     })
+
+    if (!payload.jti) {
+      return res.status(401).json({ error: 'Istunto ei ole voimassa' })
+    }
+
+    const revoked = await pool.query(
+      'SELECT 1 FROM revoked_tokens WHERE jti = $1',
+      [payload.jti]
+    )
+    if (revoked.rowCount > 0) {
+      return res.status(401).json({ error: 'Istunto on suljettu' })
+    }
 
     const userResult = await pool.query(
       'SELECT user_id, nickname, email, avatar_url FROM users WHERE user_id = $1',
@@ -301,7 +315,27 @@ app.patch('/api/auth/me', requireAuth, async (req, res, next) => {
   }
 })
 
-app.post('/api/auth/logout', (req, res) => {
+app.post('/api/auth/logout', async (req, res) => {
+  const token = req.cookies[cookieName]
+  if (token) {
+    try {
+      const payload = jwt.verify(token, process.env.JWT_SECRET, {
+        algorithms: ['HS256'],
+        issuer: 'movie-demo',
+        audience: 'movie-demo-web',
+      })
+      if (payload.jti && payload.exp) {
+        await pool.query(
+          `INSERT INTO revoked_tokens (jti, expires_at)
+           VALUES ($1, to_timestamp($2))
+           ON CONFLICT (jti) DO NOTHING`,
+          [payload.jti, payload.exp]
+        )
+        await pool.query('DELETE FROM revoked_tokens WHERE expires_at < NOW()')
+      }
+    } catch {
+    }
+  }
   res.clearCookie(cookieName, cookieOptions)
   res.json({ message: 'Kirjauduttu ulos' })
 })
