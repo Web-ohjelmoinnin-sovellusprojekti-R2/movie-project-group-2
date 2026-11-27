@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import ListPoster from './ListPoster';
 import { useListDetails } from './useListDetails';
 import './Lists.css';
 import './ListDetails.css';
@@ -13,30 +14,23 @@ function ListMovies({ movies }) {
 
   return (
     <ul className="lists-grid">
-      {movies.map((movie) => {
-        let poster;
-        if (movie.poster_path) {
-          poster = (
-            <img
+      {movies.map((movie) => (
+        <li key={movie.movie_id} className="lists-card">
+          <Link to={`/movieownpage/${movie.movie_id}`} className="lists-card-link" aria-label={movie.title}>
+            <ListPoster
+              posterPath={movie.poster_path}
               className="list-detail-poster"
-              src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
               alt=""
-              loading="lazy"
+              fallback={(
+                <div className="list-detail-poster list-detail-poster-fallback">
+                  {t('newList.noPoster')}
+                </div>
+              )}
             />
-          );
-        } else {
-          poster = <div className="list-detail-poster list-detail-poster-fallback">{t('newList.noPoster')}</div>;
-        }
-
-        return (
-          <li key={movie.movie_id} className="lists-card">
-            <Link to={`/movieownpage/${movie.movie_id}`} className="lists-card-link" aria-label={movie.title}>
-              {poster}
-              <p className="lists-card-title">{movie.title}</p>
-            </Link>
-          </li>
-        );
-      })}
+            <p className="lists-card-title">{movie.title}</p>
+          </Link>
+        </li>
+      ))}
     </ul>
   );
 }

@@ -18,7 +18,10 @@
     "noMovies": "Elokuvia ei saatavilla.",
     "noPoster": "Julistetta ei saatavilla.",
     "posterAlt": "{{title}} - juliste",
-    "popularMovies": "Suositut elokuvat"
+    "popularMovies": "Suositut elokuvat",
+    "recentLists": "Uusimmat listat",
+    "recentListsError": "Uusimpien listojen lataaminen epäonnistui.",
+    "noRecentLists": "Julkisia elokuvalistoja ei vielä ole."
   },
   "filter_films": {
     "noPoster": "Julistetta ei saatavilla.",

@@ -22,8 +22,7 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error('JWT_SECRET puuttuu tai on liian lyhyt (vähintään 32 merkkiä)')
 }
 
-const port = process.env.PORT || 3000
-const app = express()
+export const app = express()
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -435,6 +434,37 @@ function parseId(value) {
   return id <= 2147483647 ? id : null
 }
 
+function formatListPreviews(rows, movies) {
+  return rows.map(({ preview_movie_ids, ...list }) => ({
+    ...list,
+    preview_movies: preview_movie_ids.map((id) => movies.get(id)),
+  }))
+}
+
+app.get('/api/lists/recent', async (req, res, next) => {
+  try {
+    const result = await pool.query(`
+      SELECT lists.list_id, lists.title, users.nickname,
+             (SELECT COUNT(*)::integer FROM list_items WHERE list_id = lists.list_id) AS movie_count,
+             ARRAY(
+               SELECT movie_id FROM list_items WHERE list_id = lists.list_id
+               ORDER BY added_at, movie_id LIMIT 3
+             ) AS preview_movie_ids
+      FROM custom_lists AS lists
+      JOIN users ON users.user_id = lists.user_id
+      WHERE lists.is_private IS FALSE AND lists.group_id IS NULL
+        AND (lists.type = 'custom' OR lists.type IS NULL)
+      ORDER BY lists.created_at DESC NULLS LAST, lists.list_id DESC
+      LIMIT 6
+    `)
+    const movieIds = new Set(result.rows.flatMap((list) => list.preview_movie_ids))
+    const movies = await loadListMoviePreviews([...movieIds])
+    res.set('Cache-Control', 'no-store').json(formatListPreviews(result.rows, movies))
+  } catch (err) {
+    next(err)
+  }
+})
+
 app.get('/api/lists', requireAuth, async (req, res, next) => {
   const movieId = parseId(req.query.movieId)
   if (req.query.movieId !== undefined && movieId === null) {
@@ -463,10 +493,7 @@ app.get('/api/lists', requireAuth, async (req, res, next) => {
     const movieIds = new Set(result.rows.flatMap((list) => list.preview_movie_ids))
     if (movieId !== null) movieIds.add(movieId)
     const movies = await loadListMoviePreviews([...movieIds])
-    const lists = result.rows.map(({ preview_movie_ids, ...list }) => ({
-      ...list,
-      preview_movies: preview_movie_ids.map((id) => movies.get(id)),
-    }))
+    const lists = formatListPreviews(result.rows, movies)
 
     res.json({
       ownLists: lists.filter((list) => list.user_id === req.user.user_id),
@@ -911,6 +938,9 @@ app.use((req, res, next) => {
 
 app.use(errorHandler)
 
-app.listen(port, () => {
-  console.log(`Server is running on http://localhost:${port}`)
-})
+if (import.meta.main) {
+  const port = process.env.PORT || 3000
+  app.listen(port, () => {
+    console.log(`Server is running on http://localhost:${port}`)
+  })
+}

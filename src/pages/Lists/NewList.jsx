@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
+import ListPoster from './ListPoster';
 import './Lists.css';
 import './NewList.css';
 
@@ -11,18 +12,16 @@ function MovieDetails({ movie }) {
 
   return (
     <>
-      {movie.poster_path ? (
-        <img
-          className="new-list-result-poster"
-          src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
-          alt={t('newList.posterAlt', { title: movie.title })}
-          loading="lazy"
-        />
-      ) : (
-        <div className="new-list-result-poster new-list-result-no-poster" aria-hidden="true">
-          {t('newList.noPoster')}
-        </div>
-      )}
+      <ListPoster
+        posterPath={movie.poster_path}
+        className="new-list-result-poster"
+        alt={t('newList.posterAlt', { title: movie.title })}
+        fallback={(
+          <div className="new-list-result-poster new-list-result-no-poster" aria-hidden="true">
+            {t('newList.noPoster')}
+          </div>
+        )}
+      />
       <div className="new-list-result-details">
         <span className="new-list-result-title">{movie.title}</span>
         {movie.release_date && <span>{movie.release_date.slice(0, 4)}</span>}
