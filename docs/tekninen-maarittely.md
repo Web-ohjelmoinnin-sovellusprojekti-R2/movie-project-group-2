@@ -112,6 +112,11 @@ erDiagram
         int release_year
         timestamp cached_at
     }
+    
+    Revoked_Tokens{
+        string jti PK
+        timestamptz expires_at
+    }
 
     Users ||--o{ Group_Members : ""
     Groups ||--o{ Group_Members : ""
@@ -122,4 +127,3 @@ erDiagram
     Groups ||--o{ Custom_Lists : ""
     Custom_Lists ||--o{ List_Items : ""
 ```
-
