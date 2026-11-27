@@ -41,10 +41,14 @@ export default function Films() {
     const [genre, setGenre] = useState('')
     const [year, setYear] = useState('')
     const[sort, setSort] = useState('') // millä sorttauksella järjestetään leffat
-    const[page, setPage] = useState(0)  // tämä vielä työnalla
+    const[page, setPage] = useState(1)
     const yearsArray = [2026,2025,2024,2023,2022,2021,2020,2019,2018,2017,2016,2015,2014,2013,2012];
     const genresArray = [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 10770, 53, 10752, 37];
-    let nextPage = page +1;
+
+    const appendUniqueMovies = (prev, incoming) => {
+        const seen = new Set(prev.map((m) => m.id));
+        return [...prev, ...incoming.filter((m) => !seen.has(m.id))];
+    };
 
     const handleSearch = async (event) => {
         event.preventDefault();
@@ -73,7 +77,7 @@ export default function Films() {
       }
 
 
-const handleFilters = async () => {
+const handleFilters = async (targetPage = 1, replace = false) => {
         // event.preventDefault()
 
         setLoading(true)
@@ -81,9 +85,8 @@ const handleFilters = async () => {
 
         
         try{
-            const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/discover/movie?with_genres=${encodeURIComponent(genre)}&primary_release_year=${encodeURIComponent(year)}&sort_by=${encodeURIComponent(sort)}&page=${encodeURIComponent(nextPage)}&language=${tmdbLang}`)
-            // setMovies(response.data)
-            setMovies(movies => [...movies, ...response.data])
+            const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/discover/movie?with_genres=${encodeURIComponent(genre)}&primary_release_year=${encodeURIComponent(year)}&sort_by=${encodeURIComponent(sort)}&page=${encodeURIComponent(targetPage)}&language=${tmdbLang}`)
+            setMovies(prev => replace ? response.data : appendUniqueMovies(prev, response.data))
             console.log(response.data)
             console.log(genre)
 
@@ -96,14 +99,14 @@ const handleFilters = async () => {
     }
 
 
-    const fetchMovie = async () => {
+    const fetchMovie = async (targetPage = 1, replace = false) => {
         setLoading(true)
         setError(null)
         
 
         try {
-        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular?page=${encodeURIComponent(nextPage)}&language=${tmdbLang}`)
-        setMovies(movies => [...movies, ...response.data])
+        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular?page=${encodeURIComponent(targetPage)}&language=${tmdbLang}`)
+        setMovies(prev => replace ? response.data : appendUniqueMovies(prev, response.data))
         console.log(response.data);
         
 
@@ -117,7 +120,8 @@ const handleFilters = async () => {
     
     useEffect(() => {
         if(filters === 0){
-            fetchMovie()
+            setPage(1)
+            fetchMovie(1, true)
         }
     }, [filters, tmdbLang])
 
@@ -161,9 +165,10 @@ const handleFilters = async () => {
 
         <div className="films-filter-actions">
           <button type="button" className="films-button" onClick={() => {
-            setMovies([]);
-            handleFilters();
             setFilters(1);
+            setPage(1);
+            setAmount(18);
+            handleFilters(1, true);
           }}>{t('filter_films.filter')}</button>
           <button type="button" className="films-button" onClick={() => {
             setFilters(0);
@@ -172,15 +177,14 @@ const handleFilters = async () => {
             setYear('');
             setGenre('');
             setSort('');
-            setPage(0);
-            setMovies([]);
-            fetchMovie();
+            setPage(1);
+            fetchMovie(1, true);
           }}>{t('filter_films.clearFilter')}</button>
         </div>
       </div>
 
       <div className="card films-results">
-        {loading && <p role="status">{t('filter_films.loading')}</p>}
+        {loading && movies.length === 0 && <p role="status">{t('filter_films.loading')}</p>}
 
         {error && <p role="alert">{error}</p>}
 
@@ -188,7 +192,7 @@ const handleFilters = async () => {
           <p>{t('filter_films.noMovies')}</p>
         )}
 
-        {!loading && !error && movies.length > 0 && (
+        {movies.length > 0 && (
           <ul className="films-movie-list" role="list">
             {movies.slice(0,amount).map((movie) => (
               <li key={movie.id}>
@@ -201,18 +205,16 @@ const handleFilters = async () => {
             ))}
           </ul>
         )}
-        <button type="button" className="films-button films-load-more" onClick={() => {
-            setPage(nextPage); // tämä vielä työnalla
-            setAmount(amount+18);
+        <button type="button" className="films-button films-load-more" disabled={loading} onClick={() => {
+            const targetPage = page + 1;
+            setPage(targetPage);
+            setAmount(prev => prev + 18);
             if(filters === 1){
-            handleFilters();}
-            else{
-              fetchMovie();
+              handleFilters(targetPage, false);
+            } else {
+              fetchMovie(targetPage, false);
             }
-            console.log(movies);
-
- 
-        }} >{t('filter_films.loadMore')}</button>
+        }} >{loading ? t('filter_films.loading') : t('filter_films.loadMore')}</button>
       </div>
     </div>
   )
