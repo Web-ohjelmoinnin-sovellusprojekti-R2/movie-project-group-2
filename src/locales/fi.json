@@ -154,7 +154,10 @@
     "sameInfo": "Ei tallennettavia muutoksia",
     "invalidPassword": "Salasanan on oltava 8–128 merkkiä",
     "invalidAvatarUrl": "Anna kelvollinen kuvan osoite (enintään 255 merkkiä, alkaa https://, http:// tai /)",
-    "Anna kelvollinen kuvan osoite": "Anna kelvollinen kuvan osoite (enintään 255 merkkiä, alkaa https://, http:// tai /)"
+    "Anna kelvollinen kuvan osoite": "Anna kelvollinen kuvan osoite (enintään 255 merkkiä, alkaa https://, http:// tai /)",
+    "currentPasswordRequired": "Syötä nykyinen salasana uuden salasanan asettamiseksi",
+    "Nykyinen salasana vaaditaan": "Nykyinen salasana vaaditaan",
+    "Nykyinen salasana on virheellinen": "Nykyinen salasana on virheellinen"
   },
   "lists": {
     "noMovies": "Ei elokuvia",
@@ -228,8 +231,12 @@
     "removeAvatar": "Poista kuva",
     "email": "Sähköposti",
     "emailPlaceholder": "esimerkki@mail.com",
+    "currentPassword": "Nykyinen salasana",
+    "currentPasswordPlaceholder": "Vaaditaan salasanan vaihtamiseen",
     "password": "Uusi salasana",
     "passwordPlaceholder": "Jätä tyhjäksi, jos et vaihda salasanaa",
+    "showPassword": "Näytä salasana",
+    "hidePassword": "Piilota salasana",
     "save": "Tallenna muutokset",
     "saving": "Tallennetaan...",
     "saved": "Profiili päivitetty",

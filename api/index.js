@@ -224,6 +224,7 @@ const updateProfileSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(100)),
   nickname: z.string().trim().min(1).max(50),
   password: z.union([z.literal(''), z.string().min(8).max(128)]).optional(),
+  currentPassword: z.union([z.literal(''), z.string().max(128)]).optional(),
   avatar_url: z
     .string()
     .trim()
@@ -254,7 +255,7 @@ app.patch('/api/auth/me', requireAuth, async (req, res, next) => {
       return res.status(400).json({ error: errorMessages[field] || 'Virheellinen syöte' })
     }
 
-    const { email, nickname, password, avatar_url: avatarUrl } = parsed.data
+    const { email, nickname, password, currentPassword, avatar_url: avatarUrl } = parsed.data
     const nextAvatarUrl = avatarUrl === undefined ? req.user.avatar_url : (avatarUrl || null)
 
     const existingUser = await pool.query(
@@ -264,23 +265,36 @@ app.patch('/api/auth/me', requireAuth, async (req, res, next) => {
     if (existingUser.rows.length > 0) {
       return res.status(409).json({ error: 'Sähköposti on jo käytössä' })
     }
-
-    let result;
+        let result;
     if (password) {
+      if (!currentPassword) {
+        return res.status(400).json({ error: 'Nykyinen salasana vaaditaan' })
+      }
+
+      const currentUser = await pool.query(
+        'SELECT password_hash FROM users WHERE user_id = $1',
+        [req.user.user_id]
+      )
+      if (!currentUser.rows[0] || !await argon2.verify(currentUser.rows[0].password_hash, currentPassword)) {
+        return res.status(401).json({ error: 'Nykyinen salasana on virheellinen' })
+      }
+
       const hash = await argon2.hash(password);
       result = await pool.query(
         'UPDATE users SET nickname = $1, email = $2, avatar_url = $3, password_hash = $4 WHERE user_id = $5 RETURNING user_id, nickname, email, avatar_url',
-        [nickname, email, nextAvatarUrl, hash, req.user.user_id])
+        [nickname, email, nextAvatarUrl, hash, req.user.user_id]
+      )
     } else {
-      result = await pool.query('UPDATE users SET nickname = $1, email = $2, avatar_url = $3 WHERE user_id = $4 RETURNING user_id, nickname, email, avatar_url',
-        [nickname, email, nextAvatarUrl, req.user.user_id])
+      result = await pool.query(
+        'UPDATE users SET nickname = $1, email = $2, avatar_url = $3 WHERE user_id = $4 RETURNING user_id, nickname, email, avatar_url',
+        [nickname, email, nextAvatarUrl, req.user.user_id]
+      )
     }
-    if (result.rows.length === 0) { 
+
+    if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Käyttäjää ei löydy' })
-     }
+    }
     res.json({ user: result.rows[0] })
-
-
 
   } catch (err) {
     next(err)

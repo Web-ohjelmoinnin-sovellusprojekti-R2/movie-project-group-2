@@ -154,7 +154,10 @@
     "sameInfo": "No changes to save",
     "invalidPassword": "Password must be 8–128 characters",
     "invalidAvatarUrl": "Please enter a valid image URL (up to 255 characters, starting with https://, http://, or /)",
-    "Anna kelvollinen kuvan osoite": "Please enter a valid image URL (up to 255 characters, starting with https://, http://, or /)"
+    "Anna kelvollinen kuvan osoite": "Please enter a valid image URL (up to 255 characters, starting with https://, http://, or /)",
+    "currentPasswordRequired": "Please enter your current password to set a new password",
+    "Nykyinen salasana vaaditaan": "Please enter your current password",
+    "Nykyinen salasana on virheellinen": "Current password is incorrect"
   },
   "lists": {
     "noMovies": "No movies",
@@ -228,8 +231,12 @@
     "removeAvatar": "Remove photo",
     "email": "Email",
     "emailPlaceholder": "example@mail.com",
+    "currentPassword": "Current password",
+    "currentPasswordPlaceholder": "Required when changing password",
     "password": "New password",
     "passwordPlaceholder": "Leave empty to keep current password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "save": "Save changes",
     "saving": "Saving...",
     "saved": "Profile updated",
