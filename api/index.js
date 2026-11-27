@@ -341,7 +341,7 @@ app.post('/api/auth/logout', async (req, res) => {
 
 const reviewSchema = z.object({
   review: z.string().trim().max(500).default(''),
-  rating: z.coerce.number().int().min(1).max(5),
+  rating: z.coerce.number().min(0.5).max(5).multipleOf(0.5),
   id: z.coerce.number().int().positive().max(2147483647),
   privateReview: z.boolean().default(false),
   rewatch: z.boolean().default(false),
@@ -681,7 +681,7 @@ app.post('/api/watchlist', requireAuth, async (req, res, next) => {
   try {
     const parsed = watchlistSchema.safeParse(req.body)
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Virheellinen elokuvan ID' })
+      return res.status(400).json({ error: 'Elokuvan ID puuttuu tai on virheellinen' })
     }
 
     const { movieId } = parsed.data
