@@ -11,7 +11,7 @@ describe('movie review API', () => {
   }
 
   before(async () => {
-    api = await startTestApi()
+    api = await startTestApi({ tmdbToken: 'test-token' })
     author = await api.signIn('critic')
   })
   beforeEach(() => api.database.exec('DELETE FROM movie_logs'))
@@ -78,6 +78,73 @@ describe('movie review API', () => {
       { review_text: privateReview.review, is_private: true, is_rewatch: false },
     ])
     assert.deepEqual((await readReviews()).map(row => row.review_text), [review.review])
+  })
+
+  test('the homepage feed returns the six newest public reviews across movies', async t => {
+    t.mock.method(globalThis, 'fetch', () => new Response(null, { status: 404 }))
+    await api.database.query(
+      `INSERT INTO movie_logs (user_id, movie_id, review_text, rating, is_private, created_at)
+       VALUES ($1, 42, 'Newest', 4.5, false, '2026-11-28'),
+              ($1, 43, 'Tied for newest', 4, false, '2026-11-28'),
+              ($1, 44, 'Private', 4, true, '2026-11-29'),
+              ($1, 45, 'Unknown visibility', 4, null, '2026-11-29'),
+              ($1, 46, '', null, false, '2026-11-29'),
+              ($1, 47, '', 4, false, '2026-11-27'),
+              ($1, 48, 'Fourth', 4, false, '2026-11-26'),
+              ($1, 49, 'Fifth', 4, false, '2026-11-25'),
+              ($1, 50, 'Sixth', 4, false, '2026-11-24'),
+              ($1, 51, 'Seventh', 4, false, '2026-11-23')`,
+      [author.id],
+    )
+
+    const response = await api.request('/api/reviews/recent')
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.deepEqual(response.data.map(({ movie_id }) => movie_id), [43, 42, 47, 48, 49, 50])
+    assert.equal(response.data[0].movie, null)
+    assert.equal(response.data[1].review_text, 'Newest')
+    assert.equal(response.data[1].nickname, 'critic')
+    assert.equal(Number(response.data[1].rating), 4.5)
+  })
+
+  test('the homepage feed localizes titles in Finnish and English without mixing cached results', async t => {
+    await api.database.query(
+      `INSERT INTO movie_logs (user_id, movie_id, review_text, rating, is_private)
+       VALUES ($1, 42, 'Finnish translation available', 4, false),
+              ($1, 43, 'English fallback needed', 4, false)`,
+      [author.id],
+    )
+    const upstream = t.mock.method(globalThis, 'fetch', input => {
+      const url = new URL(input)
+      const id = Number(url.pathname.split('/').at(-1))
+      const finnish = url.searchParams.get('language') === 'fi-FI'
+      const titles = id === 42
+        ? { original: 'Finding Nemo', english: 'Finding Nemo', finnish: 'Nemoa etsimässä' }
+        : { original: 'Original title', english: 'Localized English title' }
+      return Response.json({
+        id,
+        title: finnish ? titles.original : titles.english,
+        original_title: titles.original,
+        original_language: 'en',
+        poster_path: '/film.jpg',
+        translations: { translations: titles.finnish ? [{ iso_639_1: 'fi', data: { title: titles.finnish } }] : [] },
+      })
+    })
+
+    const path = '/api/reviews/recent'
+    const finnish = await api.request(path + '?language=fi-FI')
+    assert.equal(finnish.status, 200)
+    assert.deepEqual(finnish.data.map(({ movie }) => movie.title), ['Localized English title', 'Nemoa etsimässä'])
+    assert.equal(finnish.data[1].movie.poster_path, '/film.jpg')
+
+    const english = await api.request(path + '?language=en-US')
+    assert.equal(english.status, 200)
+    assert.deepEqual(english.data.map(({ movie }) => movie.title), ['Localized English title', 'Finding Nemo'])
+
+    const calls = upstream.mock.callCount()
+    const cached = await api.request(path + '?language=fi-FI')
+    assert.deepEqual(cached.data, finnish.data)
+    assert.equal(upstream.mock.callCount(), calls)
   })
 
   test.todo('FR-07: share a review with a selected group once the review form and API support a group audience')

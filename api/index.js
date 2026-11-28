@@ -11,7 +11,7 @@ import movieDetailsRouter from './routes/movieDetailsRouter.js'
 import errorHandler from './middleware/errorHandler.js'
 import personDetailsRouter from './routes/personDetailsRouter.js'
 import { fetchEnglishFallback, localizeMovieTitles } from './services/tmdbLocalization.js'
-import { fetchListMovies, loadListMoviePreviews } from './services/tmdbListMovies.js'
+import { fetchListMovies, loadListMoviePreviews, loadLocalizedMoviePreviews } from './services/tmdbListMovies.js'
 
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -271,6 +271,29 @@ app.post('/api/review', requireAuth, async (req, res, next) => {
   }
 })
 
+
+app.get('/api/reviews/recent', async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT logs.log_id, logs.movie_id, logs.review_text, logs.rating, users.nickname
+      FROM movie_logs AS logs
+      JOIN users ON users.user_id = logs.user_id
+      WHERE logs.is_private IS FALSE AND logs.movie_id > 0
+        AND (logs.rating IS NOT NULL OR NULLIF(BTRIM(logs.review_text), '') IS NOT NULL)
+      ORDER BY logs.created_at DESC NULLS LAST, logs.log_id DESC
+      LIMIT 6
+    `)
+    const movieIds = [...new Set(rows.map((review) => review.movie_id))]
+    const movies = await loadLocalizedMoviePreviews(movieIds, getTmdbLanguage(req.query.language))
+
+    res.set('Cache-Control', 'no-store').json(rows.map((review) => ({
+      ...review,
+      movie: movies.get(review.movie_id) ?? null,
+    })))
+  } catch (err) {
+    next(err)
+  }
+})
 
 app.get('/api/:id/reviews', async (req, res, next) => {
 

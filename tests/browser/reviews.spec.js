@@ -1,5 +1,51 @@
 import { test, expect } from './fixtures.js'
 
+test('a homepage review opens the reviewed movie for a signed-out visitor', async ({ page, request, account }) => {
+  const movieId = 842
+  const text = `A homepage review by ${account.email}`
+  await expect((await request.post('/api/auth/login', { data: account })).status()).toBe(200)
+  await expect((await request.post('/api/review', {
+    data: { id: movieId, rating: 4.5, review: text, privateReview: false, rewatch: false },
+  })).status()).toBe(201)
+
+  await page.route(`**/api/movies/${movieId}?**`, route => route.fulfill({
+    json: { id: movieId, title: 'Film night' },
+  }))
+  await page.goto('/')
+
+  const recent = page.getByRole('region', { name: 'Most recent reviews' })
+  await expect(recent.getByRole('heading')).toBeVisible()
+  const review = recent.getByRole('link').filter({ hasText: text })
+  await expect(review).toHaveAttribute('href', `/movieownpage/${movieId}`)
+  await review.click()
+  await expect(page).toHaveURL(`/movieownpage/${movieId}`)
+  await expect(page.getByRole('heading', { name: 'Film night' })).toBeVisible()
+  await expect(page.getByText(text)).toBeVisible()
+})
+
+test('homepage review titles follow the language switch', async ({ page }) => {
+  await page.route('**/api/reviews/recent?language=*', route => {
+    const lang = new URL(route.request().url()).searchParams.get('language')
+    return route.fulfill({
+      json: [{
+        log_id: 1,
+        movie_id: 12,
+        movie: { title: lang === 'fi-FI' ? 'Nemoa etsimässä' : 'Finding Nemo' },
+        nickname: 'Movie fan',
+        rating: 4.5,
+        review_text: 'A review',
+      }],
+    })
+  })
+
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Finding Nemo' })).toBeVisible()
+  await page.getByRole('button', { name: 'FI', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Nemoa etsimässä' })).toBeVisible()
+  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Finding Nemo' })).toBeVisible()
+})
+
 const allowedRatings = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
 
 async function openReview(page, account, movieId) {

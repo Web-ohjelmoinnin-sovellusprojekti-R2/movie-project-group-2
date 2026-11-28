@@ -21,7 +21,13 @@
     "popularMovies": "Popular movies",
     "recentLists": "Most recent lists",
     "recentListsError": "Could not load recent lists.",
-    "noRecentLists": "There are no public movie lists yet."
+    "noRecentLists": "There are no public movie lists yet.",
+    "recentReviews": "Most recent reviews",
+    "loadingRecentReviews": "Loading recent reviews...",
+    "recentReviewsError": "Could not load recent reviews.",
+    "noRecentReviews": "There are no public movie reviews yet.",
+    "reviewMovieFallback": "Movie #{{id}}",
+    "reviewRating": "{{rating}} / 5"
   },
   "filter_films": {
     "noPoster": "No poster available.",

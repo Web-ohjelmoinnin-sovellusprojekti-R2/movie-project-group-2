@@ -7,6 +7,17 @@ describe('TMDB detail endpoints', () => {
   before(async () => { api = await startTestApi({ tmdbToken: 'test-token' }) })
   after(() => api?.close())
 
+  test('keeps the English movie title when English is selected', async t => {
+    t.mock.method(globalThis, 'fetch', () => Response.json({
+      id: 42,
+      title: 'Finding Nemo',
+      translations: { translations: [{ iso_639_1: 'fi', data: { title: 'Nemoa etsimässä' } }] },
+    }))
+    const response = await api.request('/api/movies/42?language=en-US')
+    assert.equal(response.status, 200)
+    assert.equal(response.data.title, 'Finding Nemo')
+  })
+
   for (const [route, tmdbType, field] of [
     ['movies', 'movie', 'overview'],
     ['people', 'person', 'biography'],

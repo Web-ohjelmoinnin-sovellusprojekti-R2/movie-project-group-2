@@ -21,7 +21,13 @@
     "popularMovies": "Suositut elokuvat",
     "recentLists": "Uusimmat listat",
     "recentListsError": "Uusimpien listojen lataaminen epäonnistui.",
-    "noRecentLists": "Julkisia elokuvalistoja ei vielä ole."
+    "noRecentLists": "Julkisia elokuvalistoja ei vielä ole.",
+    "recentReviews": "Uusimmat arvostelut",
+    "loadingRecentReviews": "Ladataan uusimpia arvosteluja...",
+    "recentReviewsError": "Uusimpien arvostelujen lataaminen epäonnistui.",
+    "noRecentReviews": "Julkisia elokuva-arvosteluja ei vielä ole.",
+    "reviewMovieFallback": "Elokuva #{{id}}",
+    "reviewRating": "{{rating}} / 5"
   },
   "filter_films": {
     "noPoster": "Julistetta ei saatavilla.",
