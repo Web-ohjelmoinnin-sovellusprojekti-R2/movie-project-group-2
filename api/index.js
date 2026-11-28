@@ -16,7 +16,7 @@ import errorHandler from './middleware/errorHandler.js'
 import personDetailsRouter from './routes/personDetailsRouter.js'
 import { fetchEnglishFallback, localizeMovieTitles } from './services/tmdbLocalization.js'
 import { fetchListMovies, loadListMoviePreviews, loadLocalizedMoviePreviews } from './services/tmdbListMovies.js'
-
+import aiRouter from './routes/aiRouter.js'
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error('JWT_SECRET puuttuu tai on liian lyhyt (vähintään 32 merkkiä)')
@@ -126,6 +126,7 @@ async function requireAuth(req, res, next) {
 }
 
 app.use('/', testRouter)
+app.use('/api/ai', aiRouter)
 
 app.get('/api/health', async (req, res) => {
   try {
