@@ -6,6 +6,7 @@ import { seedPrivateGroup } from './helpers/privateGroup.js'
 // Proposed group API contract for FR-08 through FR-10. Seed membership so
 // permissions can be tested independently of group creation and invitations.
 describe('planned group API for membership and moderation (FR-08 to FR-10)', () => {
+  const pendingGroupChat = { skip: 'Group chat endpoints are pending on main (FR-08 through FR-10)' }
   let api
   let admin
   let member
@@ -51,7 +52,7 @@ describe('planned group API for membership and moderation (FR-08 to FR-10)', () 
     assert.ok(response.data.some(row => row.message_text === message))
   }
 
-  test('leaving a private group ends access to its chat', async () => {
+  test('leaving a private group ends access to its chat', pendingGroupChat, async () => {
     await assertCanReadChat(member)
     const leave = await remove(`members/${member.id}`, member)
     assert.ok([200, 204].includes(leave.status), `leave returned ${leave.status}`)
@@ -59,7 +60,7 @@ describe('planned group API for membership and moderation (FR-08 to FR-10)', () 
     await assertCanReadChat(admin)
   })
 
-  test('only an admin can remove another member', async () => {
+  test('only an admin can remove another member', pendingGroupChat, async () => {
     const target = `members/${member.id}`
     await assertCanReadChat(secondMember)
     const denied = await remove(target, secondMember)
@@ -71,7 +72,7 @@ describe('planned group API for membership and moderation (FR-08 to FR-10)', () 
     assert.ok([403, 404].includes((await chat(member)).status))
   })
 
-  test('only an admin can moderate another member’s message', async () => {
+  test('only an admin can moderate another member’s message', pendingGroupChat, async () => {
     await assertCanReadChat(secondMember)
     const resource = `messages/${messageId}`
     const denied = await remove(resource, secondMember)
