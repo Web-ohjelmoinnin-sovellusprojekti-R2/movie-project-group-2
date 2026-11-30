@@ -33,6 +33,33 @@ const aiRequestSchema = z.object({
   }
 })
 
+function buildSystemInstruction(language) {
+    const responseLanguage = language === 'en' ? 'English' : 'Finnish'
+      return `You are a friendly movie assistant for a movie web app.
+      Return a single JSON object with:
+      - "reply": a short friendly response (1-2 sentences)
+      - "movies": an array of 3-4 real movies, each with:
+        - "title": original or English movie title
+        - "year": release year as a number
+        - "reason": 1 short sentence explaining why this movie fits
+      Rules:
+      - Write "reply" and "reason" strictly in ${responseLanguage}.
+      - Always use original or English titles in "title".
+      - Only recommend real movies that actually exist.`
+}
+
+function buildUserPrompt(mode,message){
+  if(mode === 'scene') {
+    return `The user is trying to recall a forgotten movie from this description/scene: "${message}". Guess the 3 most likely movies and explain in "reason" which detail matches.`
+  }
+  if(mode === 'mood') {
+    return `The user wants movie recommendations based on this mood or request: "${message}". Suggest 3-4 matching movies.`
+  }
+  if(mode === 'taste') {
+    return `Recommend 3-4 great movies for the user. Extra request: "${message || 'surprise me'}".`
+  }
+}
+
 router.post('/assistant', apiLimiter, async (req,res, next) => {
     const apiKey = process.env.GEMINI_API_KEY
     if (!apiKey) {
@@ -55,15 +82,22 @@ router.post('/assistant', apiLimiter, async (req,res, next) => {
           'x-goog-api-key': apiKey,
         },
         body: JSON.stringify({
-          contents: [
-            {
-              role: 'user',
-              parts: [{ text: `Suggest 3 movies for: ${message}` }],
-            },
-          ],
-          generationConfig: {
-            responseMimeType: 'application/json',
+                systemInstruction: {
+          parts: [{ text: buildSystemInstruction(language) }],
+        },
+        contents: [
+          ...history.map((item) => ({
+            role: item.role,
+            parts: [{ text: item.text }],
+          })),
+          {
+            role: 'user',
+            parts: [{ text: buildUserPrompt(mode, message) }],
           },
+        ],
+        generationConfig: {
+          responseMimeType: 'application/json',
+        },
         }),
         signal: AbortSignal.timeout(25000),
       }
@@ -75,9 +109,25 @@ router.post('/assistant', apiLimiter, async (req,res, next) => {
     const data = await response.json()
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'
     const parsed = JSON.parse(rawText)
+    const reply = typeof parsed?.reply === 'string' ? parsed.reply.trim() : ''
+    const rawMovies = Array.isArray(parsed?.movies) ? parsed.movies: []
+    const movies = rawMovies.filter((m) => m && typeof m.title === 'string' && m.title.trim().length > 0).slice(0, 4).map((m) => {
+      const yearNum = Number(m.year)
+      return {
+        title: m.title.trim(),
+        year: Number.isInteger(yearNum) ? yearNum : null,
+        reason: typeof m.reason === 'string' ? m.reason.trim() : '',
+      }
+    })
 
-    res.json(parsed)
+    res.json({reply,movies})
     }catch (err) {
+        if(err.name === 'TimeoutError'){
+          return res.status(504).json({error : { message: 'AI-palvelu ei vastannut ajoissa.'}})
+        }
+        if(err instanceof SyntaxError){
+          return res.status(502).json({ error: { message: 'AI-palvelun vastaus oli virheellinen' } })
+        }
         next(err)
     }
 })
