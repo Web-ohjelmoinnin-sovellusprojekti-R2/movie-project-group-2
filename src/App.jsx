@@ -8,7 +8,8 @@ import NavBar from "./components/NavBar/NavBar.jsx";
 import Films from "./pages/Films/Films";
 import Lists from "./pages/Lists/Lists";
 import NewList from "./pages/Lists/NewList";
-import Groups from "./pages/Groups/Groups";
+import Groups, { initialGroups } from './pages/Groups/Groups'
+import GroupsPage from './pages/Groups/GroupsPage'
 import MovieOwnPage from './pages/movieOwnPage/movieOwnPage.jsx';
 import PersonOwnPage from './pages/personOwnPage/personOwnPage.jsx';
 import CrtAccount from "./pages/CrtAccount/CrtAccount"
@@ -20,6 +21,11 @@ function App() {
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+<<<<<<< Updated upstream
+=======
+  const [groups, setGroups] = useState(initialGroups)
+  const page = 1;
+>>>>>>> Stashed changes
 
   const fetchData = async () => {
     setLoading(true)
@@ -64,7 +70,18 @@ function App() {
           <Route element = {<ProtectedRoute />}>
             <Route path="/lists" element={<Lists />} />
             <Route path="/lists/new" element={<NewList />} />
+<<<<<<< Updated upstream
             <Route path="/groups" element = {<Groups />} />
+=======
+            <Route path="/lists/:id" element={<ListDetails />} />
+            <Route path="/lists/:id/edit" element={<EditList />} />
+            <Route path="/groups" element={<Groups groups={groups} setGroups={setGroups} />} />
+            <Route path="/groups/:id" element={<GroupsPage groups={groups} setGroups={setGroups} />} />
+            <Route path="/profile" element={<UserPage />} />
+            <Route path="/reviews" element={<Reviews />} />
+            <Route path="/Reviews/:id" element={<Reviews />} />
+            <Route path="/ReviewsButton" element={<ReviewsButton />} />
+>>>>>>> Stashed changes
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

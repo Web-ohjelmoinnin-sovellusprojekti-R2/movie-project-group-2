@@ -20,6 +20,7 @@
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
 }
 
+<<<<<<< Updated upstream
 .groups-topnav button {
   padding: 8px 16px;
   font-size: 15px;
@@ -37,15 +38,49 @@
 }
 
 .groups-topnav button.active {
+=======
+.groups-topnav a {
+  display: inline-block;
+  padding: 8px 16px;
+  font-size: 15px;
+  font-weight: 500;
+  border-radius: 4px;
+  background-color: transparent;
+  color: #333;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.groups-topnav a:hover {
+  background-color: #d9d9d9;
+  color: #333;
+}
+
+.groups-topnav a.active {
+>>>>>>> Stashed changes
   background-color: var(--button-blue);
   color: white;
 }
 
+<<<<<<< Updated upstream
 .groups-topnav button.active:hover {
   background-color: var(--button-blue-hover);
 }
 
 /*sisältö*/
+=======
+.groups-topnav a.active:hover {
+  background-color: var(--button-blue-hover);
+  color: white;
+}
+
+.groups-topnav-group {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+>>>>>>> Stashed changes
 
 .groups-content {
   max-width: 1400px;
@@ -66,15 +101,20 @@
   background: none;
   color: var(--button-blue);
   font: inherit;
+  text-decoration: none;
   cursor: pointer;
 }
 
 .groups-link:hover {
+  color: var(--button-blue-hover);
   text-decoration: underline;
 }
 
+<<<<<<< Updated upstream
 /*napit*/
 
+=======
+>>>>>>> Stashed changes
 .groups-primary,
 .groups-danger {
   padding: 8px 16px;
@@ -103,8 +143,11 @@
   background-color: var(--button-red-hover);
 }
 
+<<<<<<< Updated upstream
 /*kirjoitus kentät*/
 
+=======
+>>>>>>> Stashed changes
 .groups-field {
   display: block;
   width: 100%;
@@ -129,8 +172,11 @@
   resize: none;
 }
 
+<<<<<<< Updated upstream
 /*ryhmän luonti/muokkaus*/
 
+=======
+>>>>>>> Stashed changes
 .groups-form {
   text-align: left;
 }
@@ -198,8 +244,11 @@
   accent-color: var(--button-blue);
 }
 
+<<<<<<< Updated upstream
 /*haku*/
 
+=======
+>>>>>>> Stashed changes
 .groups-search {
   display: flex;
   justify-content: center;
@@ -212,8 +261,11 @@
   max-width: 100%;
 }
 
+<<<<<<< Updated upstream
 /*ryhmät sivu*/
 
+=======
+>>>>>>> Stashed changes
 .groups-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -236,7 +288,30 @@
   border-radius: 6px;
   background-color: var(--card-bg);
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+<<<<<<< Updated upstream
   text-align: left;
+=======
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.group-card-link {
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.group-card-link:hover {
+  background-color: #dedede;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+  color: inherit;
+  text-decoration: none;
+}
+
+.group-card-link:focus-visible {
+  outline: 2px solid var(--button-blue);
+  outline-offset: 2px;
+>>>>>>> Stashed changes
 }
 
 .group-card-info {
@@ -304,6 +379,7 @@
   background-color: var(--button-blue-hover);
 }
 
+<<<<<<< Updated upstream
 .group-card-static {
   background-color: #9b9b9b;
   color: #222;
@@ -316,6 +392,8 @@
 
 /* ---------- Kapeat näytöt ---------- */
 
+=======
+>>>>>>> Stashed changes
 @media screen and (max-width: 1000px) {
   .groups-cards {
     grid-template-columns: minmax(0, 1fr);
@@ -344,7 +422,11 @@
   .groups-search {
     flex-wrap: wrap;
   }
+<<<<<<< Updated upstream
   
+=======
+
+>>>>>>> Stashed changes
   .group-card {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 72px;
@@ -356,6 +438,16 @@
     padding: 12px;
   }
 
+<<<<<<< Updated upstream
+=======
+  .group-card-link {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "info"
+      "description";
+  }
+
+>>>>>>> Stashed changes
   .group-card-info {
     grid-area: info;
     padding-top: 0;
