@@ -16,6 +16,20 @@
   padding: 0 2rem 2rem;
 }
 
+@media (max-width: 575.98px) {
+  #root {
+    padding-top: 0.75rem;
+  }
+
+  #root > nav {
+    margin-inline: 0.75rem;
+  }
+
+  #root > main {
+    padding: 0 0.75rem 1.5rem;
+  }
+}
+
 .logo {
   height: 6em;
   padding: 1.5em;
@@ -42,12 +56,6 @@
   a:nth-of-type(2) .logo {
     animation: logo-spin infinite 20s linear;
   }
-}
-
-header .card {
-  padding: 10px 2em 2em;
-  height: auto;
-  margin-top: 30px;
 }
 
 .read-the-docs {

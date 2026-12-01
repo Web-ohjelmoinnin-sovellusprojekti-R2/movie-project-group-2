@@ -1,0 +1,64 @@
+.list-detail-back-link {
+  display: inline-block;
+  margin-bottom: 20px;
+}
+
+.list-detail-header {
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ced4da;
+  overflow-wrap: anywhere;
+}
+
+.list-detail-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.list-detail-edit-link {
+  margin-inline-start: auto;
+  text-align: center;
+}
+
+.list-detail-header h1 {
+  margin: 0 0 8px;
+  font-size: clamp(26px, 3.1vw, 34px);
+  font-weight: 400;
+}
+
+.list-detail-meta {
+  margin: 0;
+  color: #6c757d;
+}
+
+.list-detail-description {
+  margin: 16px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #ced4da;
+  white-space: pre-wrap;
+}
+
+.list-detail-page h2 {
+  margin: 0 0 20px;
+  font-size: 21px;
+  font-weight: 400;
+}
+
+.list-detail-poster {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.list-detail-poster-fallback {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  background-color: #e9ecef;
+  color: #495057;
+  text-align: center;
+}

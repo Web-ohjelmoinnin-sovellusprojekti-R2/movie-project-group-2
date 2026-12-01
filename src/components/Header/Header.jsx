@@ -1,53 +1,63 @@
 import './Header.css'
 import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { RecentLists } from '../../pages/Lists/Lists'
+import RecentReviews from './RecentReviews'
 
 function MoviePoster({ movie }) {
+  const { t } = useTranslation()
   if (movie.poster_path) {
     return (
       <img
         src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`}
-        alt={`${movie.title} - juliste`}
-        className="movie-poster"
+        alt={t('header.posterAlt', { title: movie.title })}
+        className="home-movies__poster"
         loading="lazy"
       />
     )
-  } else {
-    return <p>Julistetta ei saatavilla.</p>
   }
+
+  return (
+    <span className="home-movies__placeholder">
+      <span>{movie.title}</span>
+      <span>{t('header.noPoster')}</span>
+    </span>
+  )
 }
 
 export default function Header({ data = [], loading, error }) {
-  return (
-    <header>
+  const { t } = useTranslation()
 
+  return (
+    <header className="home-movies">
       <div className="card">
-        <div className="movie-heading">
-          <p className="popularMoviesText">Suositut elokuvat</p>
-          <p className="moreMoviesText"><Link to="/films">Lisää</Link></p>
+        <div className="home-movies__heading">
+          <h1>{t('header.popularMovies')}</h1>
+          <Link to="/films" className="home-movies__more">{t('header.more')}</Link>
         </div>
 
-        {loading && <p role="status">Ladataan elokuvia...</p>}
+        {loading && <p role="status">{t('header.loading')}</p>}
 
         {error && <p role="alert">{error}</p>}
 
         {!loading && !error && data.length === 0 && (
-          <p>Elokuvia ei saatavilla.</p>
+          <p>{t('header.noMovies')}</p>
         )}
 
         {!loading && !error && data.length > 0 && (
-          <ul className="movie-list">
-            {data.slice(0,6).map((movie) => (
+          <ul className="home-movies__list" role="list">
+            {data.slice(0, 6).map((movie) => (
               <li key={movie.id}>
-
-                <Link to={`/movieownpage/${movie.id}`}> <MoviePoster movie={movie} /> </Link>
-
+                <Link to={`/movieownpage/${movie.id}`}>
+                  <MoviePoster movie={movie} />
+                </Link>
               </li>
             ))}
           </ul>
         )}
-
-        
       </div>
+      <RecentLists />
+      <RecentReviews />
     </header>
   )
 }

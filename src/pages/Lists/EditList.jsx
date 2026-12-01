@@ -1,0 +1,29 @@
+import { Link, useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import NewList from './NewList';
+import { useListDetails } from './useListDetails';
+
+export default function EditList() {
+  const { id } = useParams();
+  const { t, i18n } = useTranslation();
+  const result = useListDetails(id);
+
+  let status;
+  if (!result) {
+    status = <p role="status">{t('lists.detailLoading')}</p>;
+  } else if (result.error) {
+    status = <p role="alert">{result.error}</p>;
+  } else if (!result.list.is_owner) {
+    status = <p role="alert">{t('lists.ownerOnly')}</p>;
+  } else {
+    return <NewList list={result.list} />;
+  }
+
+  return (
+    <div className="lists-page new-list-page" lang={i18n.resolvedLanguage || 'fi'}>
+      <h1>{t('newList.editTitle')}</h1>
+      {status}
+      <Link to="/lists">← {t('lists.backToLists')}</Link>
+    </div>
+  );
+}

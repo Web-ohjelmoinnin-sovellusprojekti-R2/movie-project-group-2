@@ -1,0 +1,37 @@
+import { test, expect } from './fixtures.js'
+
+test('a guest returns to the original list form after login and loses access on logout', async ({ page, account }) => {
+  await page.goto('/lists/new')
+  await expect(page).toHaveURL(/\/login$/)
+  const form = page.locator('main form')
+  await form.locator('input[type=email]').fill(account.email)
+  await form.locator('input[type=password]').fill(account.password)
+  await form.getByRole('button').click()
+  await expect(page).toHaveURL(/\/lists\/new$/)
+  const title = page.getByRole('heading', { name: 'New List' })
+  await expect(title).toBeVisible()
+  await page.reload()
+  await expect(title).toBeVisible()
+
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Sign In' })).toBeVisible()
+  await expect(title).toHaveCount(0)
+  await page.goto('/lists/new')
+  await expect(page).toHaveURL(/\/login$/)
+  await page.reload()
+  await expect(page.locator('input[type=password]')).toBeVisible()
+  expect((await page.request.get('/api/auth/me')).status()).toBe(401)
+})
+
+test('a newly created group remains in My groups after a reload', async ({ page, account }) => {
+  const login = await page.request.post('/api/auth/login', { data: account })
+  expect(login.status()).toBe(200)
+  await page.goto('/groups')
+  await page.getByRole('link', { name: 'Luo ryhmä' }).click()
+  await page.getByRole('textbox', { name: 'Nimi' }).fill('Friday film club')
+  await page.getByRole('button', { name: 'Luo ryhmä' }).click()
+  const group = page.getByText('Friday film club', { exact: true })
+  await expect(group).toBeVisible()
+  await page.reload()
+  await expect(group).toBeVisible()
+})

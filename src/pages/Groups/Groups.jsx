@@ -4,57 +4,6 @@ import "./Groups.css"
 
 const MAX_MEMBERS = 100
 
-<<<<<<< Updated upstream
-// Esimerkkiryhmiä, jotta haun ja liittymisen voi kokeilla ilman backendiä.
-// BACKEND: poista tämä, kun ryhmät haetaan palvelimelta.
-const sampleGroups = [
-=======
-export const initialGroups = [
->>>>>>> Stashed changes
-  {
-    id: 1,
-    name: 'Perjantain leffakerho',
-    description: 'Katsomme yhdessä elokuvan joka perjantai-ilta.',
-    open_join: true,
-    member_count: 4,
-    is_member: false,
-    is_owner: false,
-<<<<<<< Updated upstream
-=======
-    messages: [
-      { id: 1, author: 'Pertti', own: false, text: 'Moro! Mikä elokuva tänä perjantaina?' },
-      { id: 2, author: 'Pertti', own: false, text: 'Ehdotan jotain kevyttä :)' },
-    ],
->>>>>>> Stashed changes
-  },
-  {
-    id: 2,
-    name: 'Kauhuelokuvien ystävät',
-    description: 'Ryhmä kaikille, jotka tykkäävät pelätä.',
-    open_join: false,
-    member_count: 12,
-    is_member: false,
-    is_owner: false,
-<<<<<<< Updated upstream
-=======
-    messages: [],
->>>>>>> Stashed changes
-  },
-  {
-    id: 3,
-    name: 'Sci-fi-ilta',
-    description: 'Avaruutta, robotteja ja aikamatkoja.',
-    open_join: true,
-    member_count: 7,
-    is_member: false,
-    is_owner: false,
-<<<<<<< Updated upstream
-=======
-    messages: [],
->>>>>>> Stashed changes
-  },
-]
-
 const tabs = [
   { id: 'mine', label: 'Ryhmäsi' },
   { id: 'create', label: 'Luo ryhmä' },
@@ -63,12 +12,6 @@ const tabs = [
 
 const emptyForm = { name: '', description: '', openJoin: false }
 
-<<<<<<< Updated upstream
-// Lomake, jota käytetään sekä ryhmän luontiin (kuva 1) että muokkaukseen (kuva 3).
-// Tämä on tarkoituksella komponentin ULKOPUOLELLA: jos se määriteltäisiin Groups-funktion
-// sisällä, kenttä menettäisi fokuksen jokaisella näppäinpainalluksella.
-function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions }) {
-=======
 export function GroupsTabs({ active, group }) {
   return (
     <div className="groups-topnav">
@@ -98,7 +41,6 @@ export function GroupsTabs({ active, group }) {
 }
 
 export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions }) {
->>>>>>> Stashed changes
   return (
     <form className="groups-form" onSubmit={onSubmit}>
       <h2>{title}</h2>
@@ -130,10 +72,6 @@ export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions
       />
 
       <div className="groups-form-bottom">
-<<<<<<< Updated upstream
-        {/*Users backend tarvitaan*/}
-=======
->>>>>>> Stashed changes
         <span>Lisää jäseniä</span>
 
         <label className="groups-setting">
@@ -149,11 +87,6 @@ export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions
   )
 }
 
-<<<<<<< Updated upstream
-export default function Groups() {
-  const [tab, setTab] = useState('mine')
-  const [allGroups, setAllGroups] = useState(sampleGroups)
-=======
 export default function Groups({ groups, setGroups }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
@@ -169,35 +102,6 @@ export default function Groups({ groups, setGroups }) {
     : groups.filter(group =>
         group.name.toLowerCase().includes(searchedText.toLowerCase())
       )
->>>>>>> Stashed changes
-
-  // "Luo ryhmä" -lomake
-  const [newGroup, setNewGroup] = useState(emptyForm)
-
-  // "Etsi"
-  const [query, setQuery] = useState('')
-  const [searchedText, setSearchedText] = useState(null)
-
-  // Muokkaus
-  const [editingId, setEditingId] = useState(null)
-  const [editGroup, setEditGroup] = useState(emptyForm)
-
-  // Omat ryhmät ja hakutulokset lasketaan allGroups-listasta,
-  // joten ne päivittyvät automaattisesti, kun listaa muutetaan.
-  const myGroups = allGroups.filter(group => group.is_member)
-  const results = searchedText === null
-    ? null
-    : allGroups.filter(group =>
-        group.name.toLowerCase().includes(searchedText.toLowerCase())
-      )
-  const editingGroup = editingId === null
-    ? null
-    : allGroups.find(group => group.id === editingId)
-
-  const changeTab = (id) => {
-    setEditingId(null)
-    setTab(id)
-  }
 
   // Ryhmän luominen
   const handleCreate = (event) => {
@@ -208,14 +112,8 @@ export default function Groups({ groups, setGroups }) {
       return
     }
 
-<<<<<<< Updated upstream
-    // BACKEND: await axios.post(API, { name, description, open_join }), sitten lataa omat ryhmät uudelleen
-    setAllGroups([
-      ...allGroups,
-=======
     setGroups(current => [
       ...current,
->>>>>>> Stashed changes
       {
         id: Date.now(),
         name,
@@ -224,18 +122,11 @@ export default function Groups({ groups, setGroups }) {
         member_count: 1,
         is_member: true,
         is_owner: true,
-<<<<<<< Updated upstream
-      }
-    ])
-    setNewGroup(emptyForm)
-    setTab('mine')
-=======
         messages: [],
       }
     ])
     setNewGroup(emptyForm)
     setSearchParams({ tab: 'mine' })
->>>>>>> Stashed changes
   }
 
   // Ryhmän haku nimellä
@@ -247,11 +138,6 @@ export default function Groups({ groups, setGroups }) {
       return
     }
 
-<<<<<<< Updated upstream
-    // BACKEND: const response = await axios.get(`${API}/search?query=${encodeURIComponent(text)}`)
-    // ja tallenna response.data tilaan results-laskennan tilalle
-    setSearchedText(text)
-=======
     setSearchParams({ tab: 'search', q: text })
   }
 
@@ -301,152 +187,19 @@ export default function Groups({ groups, setGroups }) {
         </div>
       </li>
     )
->>>>>>> Stashed changes
   }
-
-  // Ryhmään liittyminen
-  const handleJoin = (id) => {
-    // BACKEND: await axios.post(`${API}/${id}/join`)
-    setAllGroups(allGroups.map(group =>
-      group.id === id
-        ? { ...group, is_member: true, member_count: group.member_count + 1 }
-        : group
-    ))
-  }
-
-  // #40 / #41 ryhmän muokkaus
-  const startEdit = (group) => {
-    setEditingId(group.id)
-    setEditGroup({
-      name: group.name,
-      description: group.description,
-      openJoin: group.open_join,
-    })
-    setTab('mine')
-  }
-
-  const cancelEdit = () => {
-    setEditingId(null)
-  }
-
-  const handleSave = (event) => {
-    event.preventDefault()
-
-    const name = editGroup.name.trim()
-    if (name === '') {
-      return
-    }
-
-    // BACKEND: await axios.put(`${API}/${editingId}`, { name, description, open_join })
-    setAllGroups(allGroups.map(group =>
-      group.id === editingId
-        ? {
-            ...group,
-            name,
-            description: editGroup.description.trim(),
-            open_join: editGroup.openJoin,
-          }
-        : group
-    ))
-    setEditingId(null)
-  }
-
-  // Kortin oikean reunan neliönappi. Sama kortti toimii sekä Ryhmäsi- että Etsi-välilehdellä.
-  const renderAction = (group) => {
-    if (group.is_owner) {
-      return (
-        <button type="button" className="group-card-button" onClick={() => startEdit(group)}>
-          Muokkaa ryhmää
-        </button>
-      )
-    }
-
-    if (group.is_member) {
-      return <span className="group-card-button group-card-static">Jäsen</span>
-    }
-
-    return (
-      <button type="button" className="group-card-button" onClick={() => handleJoin(group.id)}>
-        Liity
-      </button>
-    )
-  }
-
-  const renderCard = (group) => (
-    <li key={group.id} className="group-card">
-      <div className="group-card-info">
-        <div className="group-card-name" title={group.name}>{group.name}</div>
-        <div className="group-card-members">{group.member_count}/{MAX_MEMBERS} Jäsentä</div>
-      </div>
-
-      <div className="group-card-description">
-        {group.description || <em>Ei kuvausta.</em>}
-      </div>
-
-      {renderAction(group)}
-    </li>
-  )
 
   return (
     <div className="groups-page">
-<<<<<<< Updated upstream
-      <div className="groups-topnav">
-        {tabs.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            className={tab === id ? 'active' : ''}
-            aria-current={tab === id ? 'true' : undefined}
-            onClick={() => changeTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-=======
       <GroupsTabs active={tab} />
->>>>>>> Stashed changes
 
       <div className="groups-content">
         {/* RYHMÄSI: ilman ryhmiä näkyy aina oletusteksti */}
         {tab === 'mine' && (
-<<<<<<< Updated upstream
-          editingGroup ? (
-            <GroupForm
-              idPrefix="edit"
-              title="Ryhmän muokkaus"
-              values={editGroup}
-              onChange={(field, value) =>
-                setEditGroup(current => ({ ...current, [field]: value }))
-              }
-              onSubmit={handleSave}
-              actions={
-                <>
-                  <button type="button" className="groups-danger" onClick={cancelEdit}>
-                    Hylkää muutokset
-                  </button>
-                  <button type="submit" className="groups-primary">
-                    Tallenna muutokset
-                  </button>
-                </>
-              }
-            />
-          ) : myGroups.length === 0 ? (
-            <p className="groups-empty">
-              Et ole vielä missään ryhmässä.{' '}
-              <button
-                type="button"
-                className="groups-link"
-                onClick={() => changeTab('search')}
-              >
-                Liity?
-              </button>
-=======
           myGroups.length === 0 ? (
             <p className="groups-empty">
               Et ole vielä missään ryhmässä.{' '}
               <Link className="groups-link" to="/groups?tab=search">Liity?</Link>
->>>>>>> Stashed changes
             </p>
           ) : (
             <ul className="groups-cards">
