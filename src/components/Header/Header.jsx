@@ -1,6 +1,8 @@
 import './Header.css'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { RecentLists } from '../../pages/Lists/Lists'
+import RecentReviews from './RecentReviews'
 
 function MoviePoster({ movie }) {
   const { t } = useTranslation()
@@ -54,6 +56,8 @@ export default function Header({ data = [], loading, error }) {
           </ul>
         )}
       </div>
+      <RecentLists />
+      <RecentReviews />
     </header>
   )
 }

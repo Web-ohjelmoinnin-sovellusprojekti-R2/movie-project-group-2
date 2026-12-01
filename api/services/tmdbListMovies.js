@@ -1,5 +1,10 @@
 import { setTimeout as delay } from 'node:timers/promises'
 import { pool } from '../models/db.js'
+import { fetchEnglishFallback, localizeMovieTitles } from './tmdbLocalization.js'
+
+const localizedPreviews = new Map()
+const localizedPreviewTtl = 60 * 60 * 1000
+const localizedPreviewLimit = 100
 
 function getRetryDelay(response) {
   const retryAfter = response.headers.get('retry-after')
@@ -14,16 +19,23 @@ function getRetryDelay(response) {
   return 500
 }
 
-async function fetchMovie(movieId, token) {
-  const url = `https://api.themoviedb.org/3/movie/${movieId}?language=fi-FI`
+async function fetchMovie(movieId, token, language) {
+  const url = `https://api.themoviedb.org/3/movie/${movieId}?language=${language ?? 'fi-FI'}`
+  const localizeFinnish = language === 'fi-FI'
+  const detailsUrl = localizeFinnish ? url + '&append_to_response=translations' : url
+  const englishFallback = localizeFinnish ? fetchEnglishFallback(url, token) : null
   const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' }
 
   for (let attempt = 0; attempt < 2; attempt++) {
     let wait = 500
     try {
-      const response = await fetch(url, { headers, signal: AbortSignal.timeout(5000) })
+      const response = await fetch(detailsUrl, { headers, signal: AbortSignal.timeout(5000) })
       if (response.ok) {
         const movie = await response.json()
+        if (localizeFinnish) {
+          const englishMovie = await englishFallback
+          localizeMovieTitles([movie], englishMovie ? [englishMovie] : [])
+        }
         const title = movie.title?.trim() || movie.original_title?.trim()
         if (title) {
           return { movie_id: movieId, title, poster_path: movie.poster_path || null }
@@ -46,7 +58,7 @@ async function fetchMovie(movieId, token) {
   return null
 }
 
-async function fetchMovieMetadata(movieIds) {
+async function fetchMovieMetadata(movieIds, language) {
   const movies = new Map()
   const token = process.env.TMDB_READ_TOKEN
   if (!token) return movies
@@ -55,7 +67,7 @@ async function fetchMovieMetadata(movieIds) {
   for (let offset = 0; offset < movieIds.length; offset += batchSize) {
     const batch = movieIds.slice(offset, offset + batchSize)
     await Promise.all(batch.map(async (movieId) => {
-      const movie = await fetchMovie(movieId, token)
+      const movie = await fetchMovie(movieId, token, language)
       if (movie) movies.set(movieId, movie)
     }))
   }
@@ -73,6 +85,33 @@ function withMovieFallbacks(movieIds, movies) {
 
 export async function fetchListMovies(movieIds) {
   return withMovieFallbacks(movieIds, await fetchMovieMetadata(movieIds))
+}
+
+export async function loadLocalizedMoviePreviews(movieIds, language) {
+  const movies = new Map()
+  const idsToFetch = []
+  const now = Date.now()
+
+  for (const movieId of movieIds) {
+    const cached = localizedPreviews.get(`${language}:${movieId}`)
+    if (cached) movies.set(movieId, cached.movie)
+    if (!cached || cached.expiresAt <= now) idsToFetch.push(movieId)
+  }
+
+  const fetched = await fetchMovieMetadata(idsToFetch, language)
+  const expiresAt = Date.now() + localizedPreviewTtl
+  for (const [movieId, movie] of fetched) {
+    const key = `${language}:${movieId}`
+    localizedPreviews.delete(key)
+    localizedPreviews.set(key, { movie, expiresAt })
+    movies.set(movieId, movie)
+  }
+
+  while (localizedPreviews.size > localizedPreviewLimit) {
+    localizedPreviews.delete(localizedPreviews.keys().next().value)
+  }
+
+  return movies
 }
 
 export async function loadListMoviePreviews(movieIds) {

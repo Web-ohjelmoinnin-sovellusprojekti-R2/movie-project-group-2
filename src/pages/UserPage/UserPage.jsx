@@ -14,6 +14,9 @@ export default function UserPage(){
     const [nickname, setNickname] = useState(user?.nickname || '');
     const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url || '');
     const [password, setPassword] = useState('');
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [showNewPassword, setShowNewPassword] = useState(false);
+    const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [error, setError] = useState('');
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -106,6 +109,11 @@ export default function UserPage(){
         return;
       }
 
+      if (password && !currentPassword) {
+        setError('currentPasswordRequired');
+        return;
+      }
+
       if (password && (password.length < 8 || password.length > 128)) {
         setError('invalidPassword');
         return;
@@ -118,6 +126,7 @@ export default function UserPage(){
       };
       if (password) {
         payload.password = password;
+        payload.currentPassword = currentPassword;
       }
 
       setSaving(true);
@@ -130,6 +139,9 @@ export default function UserPage(){
           updateUser(data.user);
         }
         setPassword('');
+        setCurrentPassword('');
+        setShowNewPassword(false);
+        setShowCurrentPassword(false);
         setSuccess('profile.saved');
       } catch (err) {
         setError(err.message);
@@ -180,15 +192,29 @@ export default function UserPage(){
       <section className="user-about">
         <h2>{t('profile.aboutMe')}</h2>
         <form onSubmit={handleSave} className="user-form" noValidate>
-          <div className="form-group">
-            <label htmlFor="profile-nickname">{t('profile.nickname')}</label>
-            <input
-              id="profile-nickname"
-              type="text"
-              className="form-input"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-            />
+          <div className="user-form-row">
+            <div className="form-group">
+              <label htmlFor="profile-nickname">{t('profile.nickname')}</label>
+              <input
+                id="profile-nickname"
+                type="text"
+                className="form-input"
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="profile-email">{t('profile.email')}</label>
+              <input
+                id="profile-email"
+                type="email"
+                className="form-input"
+                placeholder={t('profile.emailPlaceholder')}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
           </div>
 
           <div className="form-group">
@@ -220,29 +246,63 @@ export default function UserPage(){
             </div>
           </div>
 
-          <div className="form-group">
-            <label htmlFor="profile-email">{t('profile.email')}</label>
-            <input
-              id="profile-email"
-              type="email"
-              className="form-input"
-              placeholder={t('profile.emailPlaceholder')}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
+          <div className={`user-form-row user-password-row${password ? '' : ' is-single'}`}>
+            <div className="form-group">
+              <label htmlFor="profile-password">{t('profile.password')}</label>
+              <div className="password-input-wrap">
+                <input
+                  id="profile-password"
+                  type={showNewPassword ? 'text' : 'password'}
+                  className="form-input password-input"
+                  placeholder={t('profile.passwordPlaceholder')}
+                  value={password}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setPassword(value);
+                    if (!value) {
+                      setCurrentPassword('');
+                      setShowCurrentPassword(false);
+                    }
+                  }}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  className="btn-toggle-password"
+                  aria-label={showNewPassword ? t('profile.hidePassword') : t('profile.showPassword')}
+                  aria-pressed={showNewPassword}
+                  onClick={() => setShowNewPassword((prev) => !prev)}
+                >
+                  <i className={showNewPassword ? 'fa fa-eye-slash' : 'fa fa-eye'} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
 
-          <div className="form-group">
-            <label htmlFor="profile-password">{t('profile.password')}</label>
-            <input
-              id="profile-password"
-              type="password"
-              className="form-input"
-              placeholder={t('profile.passwordPlaceholder')}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="new-password"
-            />
+            {password && (
+              <div className="form-group current-password-group">
+                <label htmlFor="profile-current-password">{t('profile.currentPassword')}</label>
+                <div className="password-input-wrap">
+                  <input
+                    id="profile-current-password"
+                    type={showCurrentPassword ? 'text' : 'password'}
+                    className="form-input password-input"
+                    placeholder={t('profile.currentPasswordPlaceholder')}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    className="btn-toggle-password"
+                    aria-label={showCurrentPassword ? t('profile.hidePassword') : t('profile.showPassword')}
+                    aria-pressed={showCurrentPassword}
+                    onClick={() => setShowCurrentPassword((prev) => !prev)}
+                  >
+                    <i className={showCurrentPassword ? 'fa fa-eye-slash' : 'fa fa-eye'} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {error && <p role="alert">{t(`authErrors.${error}`, { defaultValue: error })}</p>}

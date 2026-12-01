@@ -6,7 +6,7 @@ import "./Reviews.css"
 import { useEffect, useState } from "react";
 import { useParams } from 'react-router';
 import { useNavigate } from "react-router";
-
+import { useTranslation } from 'react-i18next';
 
 
 
@@ -51,6 +51,7 @@ export async function deleteMovieReview(log_id) {
 
 
 export default function Reviews() {
+  const { t } = useTranslation();
   const stars = [1,2,3,4,5];
   const { id } = useParams();
   const [movies, setMovies] = useState({})
@@ -94,12 +95,12 @@ export default function Reviews() {
     poster = (
       <img
         src={`https://image.tmdb.org/t/p/w500${movies.poster_path}`}
-        alt={`${movies.title} - juliste`}
+        alt={t('reviews.posterAlt', { title: movies.title })}
         className="movie-detail-poster"
       />
     )
   } else {
-    poster = <div className="movie-poster-placeholder">Julistetta ei saatavilla.</div>
+    poster = <div className="movie-poster-placeholder">{t('reviews.noPoster')}</div>
   }
 
 
@@ -132,7 +133,7 @@ useEffect(() => {
 
       }
       console.log('Arvostelu luotu!.');
-      setReviewCreated("Arvostelu luotu!.")
+      setReviewCreated(t('reviews.created'))
 
     } catch (err) {
       setError(err.message);
@@ -146,16 +147,16 @@ useEffect(() => {
       {poster}
       <form onSubmit={handleSubmit}>
 
-      <textarea type="text" id="review" name="w3review" rows="4" cols="50" placeholder="kirjoita arvostelu..." onChange={(e) => setReview(e.target.value)}>
+      <textarea type="text" id="review" name="w3review" rows="4" cols="50" placeholder={t('reviews.placeholder')} onChange={(e) => setReview(e.target.value)}>
       </textarea>
       <label className="review-checkbox-item" htmlFor="private">
         <input type="checkbox" id="private" name="private" checked={privateReview} onChange={(e) => setPrivateReview(e.target.checked)}/>
-        <span>Yksityinen?</span>
+        <span>{t('reviews.private')}</span>
       </label>
 
       <label className="review-checkbox-item" htmlFor="rewatch">
         <input type="checkbox" id="rewatch" name="rewatch" checked={rewatch} onChange={(e) => setRewatch(e.target.checked)}/>
-        <span>Olen katsonut aijemmin</span>
+        <span>{t('reviews.rewatch')}</span>
       </label>
       
       <div className="star-rating">
@@ -174,7 +175,7 @@ useEffect(() => {
       <div>
         {/* rating: {rating} review: {review} id:{id} */}
 
-      <button type="submit">lähetä
+      <button type="submit">{t('reviews.submit')}
 
       </button>
       <p>{reviewCreated}</p>

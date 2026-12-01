@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import testi from '../../assets/testi.png'
 import { useAuth } from '../../AuthProvider'
@@ -10,9 +10,42 @@ export default function Navbar() {
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false)
+  const [imageError, setImageError] = useState(false)
+  const profileMenuRef = useRef(null)
+
+  useEffect(() => {
+    setImageError(false)
+  }, [user?.avatar_url])
+
+  useEffect(() => {
+    if (!profileMenuOpen) return
+
+    function handleOutsideClick(e) {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setProfileMenuOpen(false)
+      }
+    }
+
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        setProfileMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [profileMenuOpen])
+
+  const profileInitials = (user?.nickname || user?.email || '?').slice(0, 2).toUpperCase()
 
   function closeMenu() {
     setMenuOpen(false)
+    setProfileMenuOpen(false)
   }
 
   async function signOut() {
@@ -63,29 +96,67 @@ export default function Navbar() {
                     className="btn btn-outline-primary btn-sm ms-2"
                     onClick={closeMenu}
                   >
-                    Arvostele
+                    {t('nav.review')}
                   </Link>
                 </li>
-                <li className="nav-item">
-                  <Link
-                    to="/profile"
-                    className="nav-link text-primary fw-bold"
+                <li className="nav-item nav-profile-menu" ref={profileMenuRef}>
+                  <button
+                    type="button"
+                    className="nav-link nav-profile-link ms-lg-2"
+                    aria-expanded={profileMenuOpen}
+                    aria-haspopup="menu"
                     aria-label={t('nav.profile')}
-                    onClick={closeMenu}
+                    title={user.nickname || user.email}
+                    onClick={() => setProfileMenuOpen((open) => !open)}
                   >
-                    {user.nickname || user.email}
-                  </Link>
-                </li>
-                <li className="nav-item">
-                  <button type="button" onClick={signOut} className="btn btn-outline-danger btn-sm ms-lg-2">
-                    {t('nav.logout')}
+                    <span className="nav-avatar">
+                      {user.avatar_url && !imageError ? (
+                        <img
+                          src={user.avatar_url}
+                          alt={user.nickname || user.email || t('nav.profile')}
+                          className="nav-avatar-img"
+                          onError={() => setImageError(true)}
+                        />
+                      ) : (
+                        <span aria-hidden="true">{profileInitials}</span>
+                      )}
+                    </span>
                   </button>
+
+                  {profileMenuOpen && (
+                    <div className="nav-profile-dropdown" role="menu">
+                      <div className="nav-profile-header">
+                        <strong>{user.nickname || user.email}</strong>
+                        {user.nickname && user.nickname !== user.email && (
+                          <span>{user.email}</span>
+                        )}
+                      </div>
+
+                      <Link
+                        to="/profile"
+                        className="nav-profile-item"
+                        role="menuitem"
+                        onClick={closeMenu}
+                      >
+                        {t('nav.profile')}
+                      </Link>
+
+                      <button
+                        type="button"
+                        className="nav-profile-item nav-profile-logout"
+                        role="menuitem"
+                        onClick={signOut}
+                      >
+                        {t('nav.logout')}
+                      </button>
+                    </div>
+                  )}
                 </li>
               </>
             ) : (
               <>
                 <li className="nav-item">
-                  <Link to="/reviews" className="nav-link" onClick={closeMenu}>Arvostelut</Link>
+                  <Link to="/reviews" className="nav-link" onClick={closeMenu}>{t('nav.reviews')}</Link>
                 </li>
                 <li className="nav-item">
                   <Link to="/login" className="nav-link" onClick={closeMenu}>{t('nav.signIn')}</Link>

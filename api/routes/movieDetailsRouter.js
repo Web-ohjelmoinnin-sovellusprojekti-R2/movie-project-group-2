@@ -51,7 +51,7 @@ router.get('/:id', async (req, res, next) => {
       movie.overview = englishMovie.overview
     }
 
-    localizeMovieTitles([movie], englishMovie ? [englishMovie] : [])
+    if (lang === 'fi-FI') localizeMovieTitles([movie], englishMovie ? [englishMovie] : [])
     localizePersonNames(
       [...(movie.credits?.cast || []), ...(movie.credits?.crew || [])],
       [...(englishMovie?.credits?.cast || []), ...(englishMovie?.credits?.crew || [])],
