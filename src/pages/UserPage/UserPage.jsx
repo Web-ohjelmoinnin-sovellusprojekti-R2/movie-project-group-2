@@ -4,6 +4,9 @@ import { Link, useNavigate } from 'react-router';
 import { api } from "../../api";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../AuthProvider";
+import { fetchOwnReviews } from '../Reviews/Reviews.jsx'
+import { deleteMovieReview } from '../Reviews/Reviews.jsx'
+
 
 export default function UserPage(){
     const { user, logout, updateUser } = useAuth();
@@ -17,6 +20,9 @@ export default function UserPage(){
     const [loading, setLoading] = useState(true);
     const [ownLists, setOwnLists] = useState([]);
     const [imageError, setImageError] = useState(false)
+    const [reviews, setReviews] = useState([]);
+    const [movies, setMovies] = useState([])
+    const[testi,setTesti] = useState("")
     const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
     const isValidAvatarUrl = (value) => {
       const trimmed = value.trim();
@@ -46,6 +52,27 @@ export default function UserPage(){
       await logout();
       navigate('/login', { replace: true });
     };
+
+    //reviews
+  useEffect(() => {
+
+
+  fetchOwnReviews()
+    .then(data => {
+      
+        setReviews(Array.isArray(data) ? data : [])
+      
+    })
+    .catch(() => {
+     
+        setReviews([])
+      
+    })
+
+  // return () => {
+  //   cancelled = true
+  // }
+}, [])  // reviews
 
     const handleSave = async (e) => {
       e.preventDefault();
@@ -120,6 +147,9 @@ export default function UserPage(){
     }, [user]);
 
     const avatarPreview = avatarUrl.trim();
+
+
+
 
     return (
     <div className="user-page">
@@ -244,6 +274,41 @@ export default function UserPage(){
         )}
         <Link to="/lists">{t('profile.viewAllLists')}</Link>
       </section>
+
+{/* tee omat arvostelut näkyviin */}
+
+      <section className="user-lists-summary">
+        <h2>Omat arvostelut</h2>
+        {/* {loading ? (
+          <p>{t('lists.loading')}</p>
+        ) : reviews.length === 0 ? (
+          <p>Sinulla ei ole arvosteluja</p>
+        ) : ( */}
+          <ul className="movie-reviews-list">
+            {console.log(reviews)}
+            {reviews.map((review) => (
+              
+            <li className="movie-reviews-box" key={review.id}>
+              {/* {handleId(review.movie_id)} */}
+              <img
+                src={`https://image.tmdb.org/t/p/w500${review.poster_path}`}
+                alt={`${review.title} - juliste`}
+                className="movie-detail-poster"
+              />
+              <p className="movie-review-text" value= {review.id}> {review.nickname}   {review.created_at?.split('T')[0]} </p>
+              <p className="movie-review-text" value= {review.id} >{review.review_text}</p>
+              <div >{[1,2,3,4,5].map((star) => 
+              <span key={star} className={review.rating >= star ? "fa fa-star checked" : "fa fa-star"}></span>
+              )}
+              </div>
+              <button type="button" onClick={() => {deleteMovieReview(review.log_id);}} className="btn btn-outline-danger btn-sm ms-lg-2">Poista</button>
+            </li>
+           ))}</ul>
+        {/* )} */}
+        <Link to="/lists">Näytä kaikki arvostelut</Link>
+      </section>
+
+      
     </div>
   );
 }

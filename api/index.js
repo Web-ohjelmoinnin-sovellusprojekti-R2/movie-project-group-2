@@ -271,7 +271,96 @@ app.post('/api/review', requireAuth, async (req, res, next) => {
     next(err)
   }
 })
+//
 
+
+app.delete('/api/reviews/:log_id', requireAuth, async (req, res, next) => {
+
+  const log_id = req.params.log_id
+  if (log_id === null) {
+    return res.status(400).json({ error: 'Virheellinen arvostelun ID' });
+  }
+  try {
+
+
+    await pool.query(
+      'Delete from movie_logs where log_id = $1',
+      [log_id]
+    )
+
+    res.status(201).json({ message: 'Arvostelu poistettu!' })
+  } catch (err) {
+    next(err)
+  }
+})
+
+//
+
+app.get('/api/profile/reviews',requireAuth, async (req, res, next) => {
+
+  const userId = req.user.user_id
+  const token = process.env.TMDB_READ_TOKEN
+
+
+  try {
+    const result = await pool.query(
+      'SELECT movie_logs.log_id,movie_logs.user_id, movie_logs.movie_id, movie_logs.rating, movie_logs.review_text, movie_logs.created_at, movie_logs.is_private, users.nickname, users.avatar_url FROM movie_logs JOIN users ON movie_logs.user_id = users.user_id WHERE movie_logs.user_id = $1 ORDER BY movie_logs.log_id DESC',
+      [userId]
+    )
+    // const movieId = result.rows.movie_id;
+    // const resultNickname = await pool.query(
+    //    'SELECT Users.nickname FROM Movie_logs JOIN Users ON Movie_logs.user_id = Users.user_id WHERE Movie_logs.log_id = $1',
+    //   [result.log_id]
+    // )
+
+    // const url = `https://api.themoviedb.org/3/movie/${encodeURIComponent(movieId)}?language=fi`
+    
+    
+    const uniqueMovieIds = [...new Set(result.rows.map((r) => r.movie_id).filter(Boolean))]
+    const movieMap = new Map()
+
+    if (token) {
+      await Promise.all(
+        uniqueMovieIds.map(async (movieId) => {
+          try {
+            const url = `https://api.themoviedb.org/3/movie/${encodeURIComponent(movieId)}?language=fi-FI`
+            const response = await fetch(url, {
+              headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: 'application/json',
+              },
+              signal: AbortSignal.timeout(5000),
+            })
+
+            if (response.ok) {
+              const data = await response.json()
+              movieMap.set(movieId, {
+                movie_title: data.title ?? null,
+                poster_path: data.poster_path ?? null,
+              })
+            }
+          } catch {
+          }
+        })
+      )
+    }
+
+    const reviewsWithMovies = result.rows.map((review) => {
+      const movie = movieMap.get(review.movie_id)
+      return {
+        ...review,
+        movie_title: movie?.movie_title ?? null,
+        poster_path: movie?.poster_path ?? null,
+      }
+    })
+
+    res.json(reviewsWithMovies)
+    } catch (err) {
+    next(err)
+  }
+})
+
+//
 
 app.get('/api/:id/reviews', async (req, res, next) => {
 
@@ -280,7 +369,7 @@ app.get('/api/:id/reviews', async (req, res, next) => {
 
   try {
     const result = await pool.query(
-      'SELECT movie_logs.log_id,movie_logs.user_id, movie_logs.movie_id, movie_logs.rating, movie_logs.review_text, movie_logs.created_at, movie_logs.is_private, users.nickname FROM movie_logs JOIN users ON movie_logs.user_id = users.user_id WHERE movie_logs.movie_id = $1 AND is_private = false ORDER BY movie_logs.log_id DESC',
+      'SELECT movie_logs.log_id,movie_logs.user_id, movie_logs.movie_id, movie_logs.rating, movie_logs.review_text, movie_logs.created_at, movie_logs.is_private, users.nickname, users.avatar_url FROM movie_logs JOIN users ON movie_logs.user_id = users.user_id WHERE movie_logs.movie_id = $1 AND is_private = false ORDER BY movie_logs.log_id DESC',
       [movieId] 
     )
     // const resultNickname = await pool.query(
@@ -292,6 +381,8 @@ app.get('/api/:id/reviews', async (req, res, next) => {
     next(err)
   }
 })
+
+
 
 async function fetchListMoviePreviews(movieIds) {
   const movies = new Map()
