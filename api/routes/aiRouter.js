@@ -1,6 +1,8 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
+import jwt from 'jsonwebtoken'
+import { pool } from '../models/db.js'
 
 
 const router = Router()
@@ -12,6 +14,36 @@ const apiLimiter = rateLimit({
     legacyHeaders: false,
     message: {error: 'Liikaa pyyntöjä, yritä hetken päästä uudelleen'},
 });
+
+async function getAuthenticatedUserId(req) {
+  try {
+    const token = req.cookies?.auth
+    if (!token)
+      return null
+
+    const payload = jwt.verify(token, process.env.JWT_SECRET, {
+      algorithms: ['HS256'],
+      issuer: 'movie-demo',
+      audience: 'movie-demo-web'
+    })
+
+    if (!payload.jti) {
+      return null
+    }
+
+    const revoked = await pool.query(
+      'SELECT 1 FROM revoked_tokens where jti = $1',
+      [payload.jti]
+    )
+    if (revoked.rowCount > 0) {
+      return null
+    }
+
+    return payload.sub
+  } catch {
+    return null
+  }
+}
 
 const historyItemSchema = z.object({
   role: z.enum(['user', 'model']),
@@ -73,6 +105,30 @@ router.post('/assistant', apiLimiter, async (req,res, next) => {
     const { mode, message, language, history } = parsedBody.data
 
     try {
+    if (mode === 'taste') {
+      const userId = await getAuthenticatedUserId(req)
+      if (!userId) {
+        return res.status(401).json({ error: { message: 'Kirjaudu sisään käyttääksesi tätä toimintoa' } })
+      }
+
+      const logsResult = await pool.query(
+        `SELECT ml.movie_id, ml.rating, ml.review_text, ml.is_rewatch, mc.title, mc.release_year FROM movie_logs ml
+         LEFT JOIN movie_cache mc ON mc.movie_id = ml.movie_id
+         WHERE ml.user_id = $1
+         ORDER BY ml.created_at DESC, ml.log_id DESC LIMIT 15`,
+        [userId]
+      )
+
+      if (logsResult.rows.length === 0) {
+        return res.json({
+          reply: language === 'en'
+            ? 'You do not have any movie ratings yet. Rate a few movies first, and I will recommend films based on your taste!'
+            : 'Sinulla ei ole vielä elokuva-arvioita. Arvostele ensin muutama elokuva, niin suosittelen makusi mukaan!',
+          movies: [],
+        })
+      }
+    }
+
     const response = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent',
       {
