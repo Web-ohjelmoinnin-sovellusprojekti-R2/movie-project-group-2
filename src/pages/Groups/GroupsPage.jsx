@@ -3,17 +3,21 @@ import { Link, useParams } from 'react-router'
 import { GroupForm, GroupsTabs } from './Groups'
 import "./Groups.css"
 import "./GroupsPage.css"
+import { useAuth } from '../../AuthProvider';
+import { api } from '../../api'
 
 export default function GroupsPage({ groups, setGroups }) {
   const { id } = useParams()
   const group = groups.find(item => String(item.id) === id)
+  const { user } = useAuth();
 
   const [draft, setDraft] = useState('')
   const [editing, setEditing] = useState(false)
-  const [editValues, setEditValues] = useState({ name: '', description: '', openJoin: false })
+  const [editValues, setEditValues] = useState({ name: '', description: '', openJoin: false, searchable: true, image: '' })
   const messagesRef = useRef(null)
 
   const messageCount = group ? group.messages.length : 0
+  const [ownLists, setOwnLists] = useState([])
 
   useEffect(() => {
     const element = messagesRef.current
@@ -21,6 +25,16 @@ export default function GroupsPage({ groups, setGroups }) {
       element.scrollTop = element.scrollHeight
     }
   }, [messageCount, editing])
+
+  useEffect(() => {
+  api('/lists')
+    .then(data => {
+      setOwnLists(data.ownLists || [])
+    })
+    .catch(() => {
+      setOwnLists([])
+    })
+}, [])
 
   if (!group || !group.is_member) {
     return (
@@ -42,6 +56,8 @@ export default function GroupsPage({ groups, setGroups }) {
       name: group.name,
       description: group.description,
       openJoin: group.open_join,
+      searchable: group.searchable ?? true,
+      image: group.image ?? '',
     })
     setEditing(true)
   }
@@ -61,6 +77,8 @@ export default function GroupsPage({ groups, setGroups }) {
             name,
             description: editValues.description.trim(),
             open_join: editValues.openJoin,
+            searchable: editValues.searchable,
+            image: editValues.image,
           }
         : item
     ))
@@ -97,7 +115,7 @@ export default function GroupsPage({ groups, setGroups }) {
         {editing ? (
           <GroupForm
             idPrefix="edit"
-            title="Ryhmän muokkaus"
+            title="Muokkaa ryhmää"
             values={editValues}
             onChange={(field, value) =>
               setEditValues(current => ({ ...current, [field]: value }))
@@ -119,26 +137,40 @@ export default function GroupsPage({ groups, setGroups }) {
             }
           />
         ) : (
+            <>
           <div className="grouppage">
             <section className="grouppage-column">
-              <h1 className="grouppage-heading grouppage-title" title={group.name}>
-                {group.name}
-              </h1>
 
-              <div className="grouppage-box" tabIndex={0}>
-                {group.description || <em>Ei kuvausta.</em>}
-              </div>
+  <div className="grouppage-header">
 
-              {group.is_owner && (
-                <button
-                  type="button"
-                  className="groups-primary grouppage-edit"
-                  onClick={startEdit}
-                >
-                  Muokkaa ryhmää
-                </button>
-              )}
-            </section>
+    <div className="grouppage-image">
+      {group.image ? <img src={group.image} alt="" /> : 'Ei kuvaa'}
+    </div>
+
+    {group.is_owner && (
+      <button
+        type="button"
+        className="groups-primary grouppage-edit"
+        onClick={startEdit}
+      >
+        Muokkaa
+      </button>
+    )}
+
+  </div>
+
+  <h1
+    className="grouppage-heading grouppage-title"
+    title={group.name}
+  >
+    {group.name}
+  </h1>
+
+  <div className="grouppage-box" tabIndex={0}>
+    {group.description || <em>Ei kuvausta.</em>}
+  </div>
+
+</section>
 
             <section className="grouppage-column">
               <h2 className="grouppage-heading">Ryhmä chat</h2>
@@ -189,14 +221,44 @@ export default function GroupsPage({ groups, setGroups }) {
               </div>
             </section>
 
-            <section className="grouppage-column">
-              <h2 className="grouppage-heading">Jäsenet</h2>
-              <div className="grouppage-box" tabIndex={0}></div>
+          <section className="grouppage-column">
+  <h2 className="grouppage-heading">Jäsenet</h2>
+  <div className="grouppage-box" tabIndex={0}>
+  {user?.nickname ? `${user.nickname} (Minä)` : 'Minä'}
+</div>
 
-              <h2 className="grouppage-heading grouppage-heading-second">Listat</h2>
-              <div className="grouppage-box" tabIndex={0}></div>
-            </section>
-          </div>
+  <div className="group-card-members">
+    {group.member_count}/50 Jäsentä
+  </div>
+</section>
+
+</div>
+
+<div className="grouppage-lists">
+
+  <h2 className="grouppage-heading">
+  Ryhmän jäsenten listat
+</h2>
+
+  <div className="grouppage-box">
+  {ownLists.length === 0 ? (
+    'Ei vielä listoja.'
+  ) : (
+    ownLists.map(list => (
+      <div key={list.list_id}>
+        <Link
+          to={`/lists/${list.list_id}`}
+          className="groups-link"
+        >
+          {list.title}
+        </Link>
+      </div>
+    ))
+  )}
+</div>
+
+</div>
+</>
         )}
       </div>
     </div>

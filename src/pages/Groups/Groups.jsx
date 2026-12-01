@@ -1,8 +1,10 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import "./Groups.css"
 
-const MAX_MEMBERS = 100
+const MAX_MEMBERS = 50
+
+export const initialGroups = []
 
 const tabs = [
   { id: 'mine', label: 'Ryhmäsi' },
@@ -10,7 +12,7 @@ const tabs = [
   { id: 'search', label: 'Etsi' },
 ]
 
-const emptyForm = { name: '', description: '', openJoin: false }
+const emptyForm = { name: '', description: '', openJoin: false, searchable: true, image: '' }
 
 export function GroupsTabs({ active, group }) {
   return (
@@ -41,12 +43,75 @@ export function GroupsTabs({ active, group }) {
 }
 
 export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions }) {
+  const fileInput = useRef(null)
+  const [imageError, setImageError] = useState('')
+
+  const handleFile = (event) => {
+    const file = event.target.files[0]
+    event.target.value = ''
+
+    if (!file) {
+      return
+    }
+
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setImageError('Valitse PNG-, JPEG- tai WebP-kuva.')
+      return
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      setImageError('Kuva saa olla enintään 2 Mt.')
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = () => {
+      setImageError('')
+      onChange('image', reader.result)
+    }
+    reader.onerror = () => {
+      setImageError('Kuvan lukeminen epäonnistui.')
+    }
+    reader.readAsDataURL(file)
+  }
+
   return (
     <form className="groups-form" onSubmit={onSubmit}>
       <h2>{title}</h2>
 
-      <div className="groups-form-top">
-        <div className="groups-form-name">
+      <div className="groups-form-columns">
+        <div className="groups-form-left">
+          <span className="groups-form-label">Ryhmä kuvake</span>
+          <button
+            type="button"
+            className="groups-form-image"
+            onClick={() => fileInput.current.click()}
+            aria-label="Valitse ryhmän kuva"
+          >
+            {values.image ? <img src={values.image} alt="" /> : 'Ei kuvaa'}
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={handleFile}
+            hidden
+          />
+          <div className="groups-form-image-actions">
+            {values.image && (
+              <button
+                type="button"
+                className="groups-link"
+                onClick={() => onChange('image', '')}
+              >
+                Poista kuva
+              </button>
+            )}
+            {imageError && (
+              <span className="groups-image-error" role="alert">{imageError}</span>
+            )}
+          </div>
+
           <label htmlFor={`${idPrefix}-name`}>Nimi</label>
           <input
             id={`${idPrefix}-name`}
@@ -57,31 +122,63 @@ export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions
             maxLength={50}
             required
           />
+
+          <label htmlFor={`${idPrefix}-description`}>Kuvaus</label>
+          <textarea
+            id={`${idPrefix}-description`}
+            className="groups-field groups-textarea"
+            value={values.description}
+            onChange={(event) => onChange('description', event.target.value)}
+            maxLength={500}
+          />
         </div>
 
-        <div className="groups-form-actions">{actions}</div>
-      </div>
+        <div className="groups-form-middle">
+          <div className="groups-member-search">
+            <label htmlFor={`${idPrefix}-members`}>Lisää jäseniä</label>
 
-      <label htmlFor={`${idPrefix}-description`}>Kuvaus</label>
-      <textarea
-        id={`${idPrefix}-description`}
-        className="groups-field groups-textarea"
-        value={values.description}
-        onChange={(event) => onChange('description', event.target.value)}
-        maxLength={500}
-      />
+            <input
+              id={`${idPrefix}-members`}
+              type="text"
+              className="groups-field"
+              placeholder="Hae käyttäjää..."
+            />
+          </div>
+        </div>
 
-      <div className="groups-form-bottom">
-        <span>Lisää jäseniä</span>
+        <div className="groups-form-right">
+          <div className="groups-form-actions">{actions}</div>
 
-        <label className="groups-setting">
-          <span>Salli muiden liittyä ilman hyväksyntää</span>
-          <input
-            type="checkbox"
-            checked={values.openJoin}
-            onChange={(event) => onChange('openJoin', event.target.checked)}
-          />
-        </label>
+          <div className="groups-settings">
+            <label className="groups-setting">
+              <span>Etsittävissä</span>
+              <input
+                type="checkbox"
+                checked={values.searchable ?? true}
+                onChange={(event) => onChange('searchable', event.target.checked)}
+              />
+            </label>
+
+            <label className="groups-setting">
+              <span>Salli muiden liittyä ilman hyväksyntää</span>
+              <input
+                type="checkbox"
+                checked={values.openJoin}
+                onChange={(event) => onChange('openJoin', event.target.checked)}
+              />
+            </label>
+
+            <label className="groups-setting groups-setting-disabled">
+              <span>Asetus 3</span>
+              <input type="checkbox" disabled />
+            </label>
+
+            <label className="groups-setting groups-setting-disabled">
+              <span>Asetus 4</span>
+              <input type="checkbox" disabled />
+            </label>
+          </div>
+        </div>
       </div>
     </form>
   )
@@ -100,10 +197,10 @@ export default function Groups({ groups, setGroups }) {
   const results = searchedText === null
     ? null
     : groups.filter(group =>
+        (group.searchable !== false || group.is_member) &&
         group.name.toLowerCase().includes(searchedText.toLowerCase())
       )
 
-  // Ryhmän luominen
   const handleCreate = (event) => {
     event.preventDefault()
 
@@ -119,6 +216,8 @@ export default function Groups({ groups, setGroups }) {
         name,
         description: newGroup.description.trim(),
         open_join: newGroup.openJoin,
+        searchable: newGroup.searchable,
+        image: newGroup.image,
         member_count: 1,
         is_member: true,
         is_owner: true,
@@ -129,7 +228,6 @@ export default function Groups({ groups, setGroups }) {
     setSearchParams({ tab: 'mine' })
   }
 
-  // Ryhmän haku nimellä
   const handleSearch = (event) => {
     event.preventDefault()
 
@@ -152,6 +250,9 @@ export default function Groups({ groups, setGroups }) {
   const renderCard = (group) => {
     const content = (
       <>
+        <div className="group-card-image">
+        {group.image ? <img src={group.image} alt="" /> : 'Ei kuvaa'}
+        </div>
         <div className="group-card-info">
           <div className="group-card-name" title={group.name}>{group.name}</div>
           <div className="group-card-members">{group.member_count}/{MAX_MEMBERS} Jäsentä</div>
@@ -194,7 +295,6 @@ export default function Groups({ groups, setGroups }) {
       <GroupsTabs active={tab} />
 
       <div className="groups-content">
-        {/* RYHMÄSI: ilman ryhmiä näkyy aina oletusteksti */}
         {tab === 'mine' && (
           myGroups.length === 0 ? (
             <p className="groups-empty">
@@ -208,7 +308,6 @@ export default function Groups({ groups, setGroups }) {
           )
         )}
 
-        {/* LUO RYHMÄ */}
         {tab === 'create' && (
           <GroupForm
             idPrefix="create"
@@ -226,7 +325,6 @@ export default function Groups({ groups, setGroups }) {
           />
         )}
 
-        {/* ETSI */}
         {tab === 'search' && (
           <>
             <form className="groups-search" onSubmit={handleSearch}>
