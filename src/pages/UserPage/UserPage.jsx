@@ -362,6 +362,13 @@ export default function UserPage(){
               )}
               </div>
               <button type="button" onClick={() => {deleteMovieReview(review.log_id);}} className="btn btn-outline-danger btn-sm ms-lg-2">Poista</button>
+              
+              <dialog id="omaPopup">
+              <h2>Otsikko</h2>
+              <p>Tämä on ponnahdusikkunan sisältö.</p>
+              <button id="suljeNappi">Sulje</button>
+            </dialog>
+            
             </li>
            ))}</ul>
         {/* )} */}
