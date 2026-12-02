@@ -132,40 +132,37 @@ function GroupDetails({ id }) {
         ) : (
           <div className="grouppage">
             <section className="grouppage-column">
-              <div className="grouppage-header">
-                <div className="grouppage-image" aria-hidden="true">Ei kuvaa</div>
-                <div className="grouppage-controls">
-                  {group.is_admin && (
-                    <button
-                      type="button"
-                      className="groups-primary grouppage-edit"
-                      disabled={busy}
-                      onClick={() => setEditValues({
-                        name: group.name,
-                        description: group.description,
-                        open_join: group.open_join,
-                      })}
-                    >
-                      Muokkaa ryhmää
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="groups-danger grouppage-edit"
-                    disabled={busy}
-                    onClick={() => removeMember({ id: user.user_id })}
-                  >
-                    Poistu ryhmästä
-                  </button>
-                </div>
-              </div>
-
               <h1 className="grouppage-heading grouppage-title" title={group.name}>
                 {group.name}
               </h1>
 
               <div className="grouppage-box" tabIndex={0}>
                 {group.description || <em>Ei kuvausta.</em>}
+              </div>
+
+              <div className="grouppage-controls">
+                {group.is_admin && (
+                  <button
+                    type="button"
+                    className="groups-primary grouppage-edit"
+                    disabled={busy}
+                    onClick={() => setEditValues({
+                      name: group.name,
+                      description: group.description,
+                      open_join: group.open_join,
+                    })}
+                  >
+                    Muokkaa ryhmää
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="groups-danger grouppage-edit"
+                  disabled={busy}
+                  onClick={() => removeMember({ id: user.user_id })}
+                >
+                  Poistu ryhmästä
+                </button>
               </div>
             </section>
 

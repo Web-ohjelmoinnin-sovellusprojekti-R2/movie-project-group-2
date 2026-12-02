@@ -82,7 +82,6 @@ export default function Groups() {
   function renderCard(group) {
     const content = (
       <>
-        <div className="group-card-image" aria-hidden="true">Ei kuvaa</div>
         <div className="group-card-info">
           <div className="group-card-name" title={group.name}>{group.name}</div>
           <div className="group-card-members">{group.member_count}/{group.max_members} Jäsentä</div>

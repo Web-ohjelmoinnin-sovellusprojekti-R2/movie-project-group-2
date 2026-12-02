@@ -41,9 +41,6 @@ export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions
 
       <div className="groups-form-columns">
         <div className="groups-form-left">
-          <span className="groups-form-label">Ryhmäkuvake</span>
-          <div className="groups-form-image">Ei kuvaa</div>
-
           <label htmlFor={`${idPrefix}-name`}>Nimi</label>
           <input
             id={`${idPrefix}-name`}
