@@ -90,21 +90,14 @@ export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions
         <div className="groups-form-right">
           <div className="groups-form-actions">{actions}</div>
 
-          <div className="groups-settings">
-            <label className="groups-setting groups-setting-disabled">
-              <span>Etsittävissä</span>
-              <input type="checkbox" checked disabled />
-            </label>
-
-            <label className="groups-setting">
-              <span>Salli muiden liittyä ilman hyväksyntää</span>
-              <input
-                type="checkbox"
-                checked={values.open_join}
-                onChange={(event) => onChange('open_join', event.target.checked)}
-              />
-            </label>
-          </div>
+          <label className="groups-setting">
+            <span>Salli muiden liittyä ilman hyväksyntää</span>
+            <input
+              type="checkbox"
+              checked={values.open_join}
+              onChange={(event) => onChange('open_join', event.target.checked)}
+            />
+          </label>
         </div>
       </div>
     </form>

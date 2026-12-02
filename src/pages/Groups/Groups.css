@@ -178,21 +178,13 @@
   overflow-wrap: anywhere;
 }
 
-.groups-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  max-width: 260px;
-  margin-top: 28px;
-  font-size: 15px;
-}
-
 .groups-form .groups-setting {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin: 0;
+  max-width: 260px;
+  margin: 28px 0 0;
   cursor: pointer;
 }
 
@@ -201,11 +193,6 @@
   width: 18px;
   height: 18px;
   accent-color: var(--button-blue);
-}
-
-.groups-form .groups-setting-disabled {
-  color: #888;
-  cursor: not-allowed;
 }
 
 .groups-search {
