@@ -274,8 +274,10 @@ function GroupDetails({ id }) {
                   </ul>
                 </>
               )}
+            </section>
 
-              <h2 className="grouppage-heading grouppage-heading-second">Ryhmän listat</h2>
+            <section className="grouppage-lists">
+              <h2 className="grouppage-heading">Ryhmän listat</h2>
               <div className="grouppage-box" tabIndex={0}>
                 {group.lists.length > 0 ? (
                   <ul className="grouppage-items">
@@ -284,49 +286,9 @@ function GroupDetails({ id }) {
                 ) : <em>Ei listoja.</em>}
               </div>
             </section>
-
-            <GroupMemberLists members={group.members} />
           </div>
         ))}
       </div>
     </div>
-  )
-}
-
-function GroupMemberLists({ members }) {
-  const [result, setResult] = useState(null)
-
-  useEffect(() => {
-    const request = new AbortController()
-    api('/lists', { signal: request.signal })
-      .then(({ ownLists, communityLists }) => {
-        if (!request.signal.aborted) setResult({ lists: [...ownLists, ...communityLists] })
-      })
-      .catch(() => {
-        if (!request.signal.aborted) setResult({ error: 'Listojen lataaminen epäonnistui.' })
-      })
-    return () => request.abort()
-  }, [])
-
-  const memberIds = new Set(members.map(member => member.id))
-  const lists = result?.lists?.filter(list => memberIds.has(list.user_id)) ?? []
-
-  return (
-    <section className="grouppage-lists">
-      <h2 className="grouppage-heading">Ryhmän jäsenten listat</h2>
-      <div className="grouppage-box">
-        {!result && <p role="status">Ladataan listoja…</p>}
-        {result?.error && <p role="alert">{result.error}</p>}
-        {result?.lists && (lists.length === 0 ? <em>Ei vielä listoja.</em> : (
-          <ul className="grouppage-items">
-            {lists.map(list => (
-              <li key={list.list_id}>
-                <Link to={`/lists/${list.list_id}`} className="groups-link">{list.title}</Link>
-              </li>
-            ))}
-          </ul>
-        ))}
-      </div>
-    </section>
   )
 }
