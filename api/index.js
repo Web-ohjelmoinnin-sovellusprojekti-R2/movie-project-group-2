@@ -14,6 +14,8 @@ import testRouter from './routes/testRouter.js'
 import movieDetailsRouter from './routes/movieDetailsRouter.js'
 import errorHandler from './middleware/errorHandler.js'
 import personDetailsRouter from './routes/personDetailsRouter.js'
+import groupsRouter from './routes/groupsRouter.js'
+import { parseId } from './parseId.js'
 import { fetchEnglishFallback, localizeMovieTitles } from './services/tmdbLocalization.js'
 import { fetchListMovies, loadListMoviePreviews, loadLocalizedMoviePreviews } from './services/tmdbListMovies.js'
 
@@ -167,6 +169,8 @@ app.use((req, res, next) => {
 
   next()
 })
+
+app.use('/api/groups', requireAuth, groupsRouter)
 
 const registerSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(100)),
@@ -540,12 +544,6 @@ async function fetchListMoviePreviews(movieIds) {
     }))
   }
   return movies
-}
-
-function parseId(value) {
-  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return null
-  const id = Number(value)
-  return id <= 2147483647 ? id : null
 }
 
 function formatListPreviews(rows, movies) {

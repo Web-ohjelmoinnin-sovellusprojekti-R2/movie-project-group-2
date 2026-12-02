@@ -318,8 +318,23 @@
   transition: background-color 0.2s ease;
 }
 
-.group-card-button:hover {
+.group-card-button:hover:not(:disabled) {
   background-color: var(--button-blue-hover);
+}
+
+.group-card-button:disabled,
+.groups-primary:disabled,
+.groups-danger:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.group-card-status {
+  flex: 0 0 72px;
+  color: #333;
+  font-size: 13px;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 @media screen and (max-width: 1000px) {

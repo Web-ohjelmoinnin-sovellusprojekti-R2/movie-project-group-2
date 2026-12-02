@@ -1,100 +1,117 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { GroupForm, GroupsTabs } from './Groups'
-import "./Groups.css"
-import "./GroupsPage.css"
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { api } from '../../api'
+import { useAuth } from '../../AuthProvider'
+import { GroupForm, GroupsTabs } from './GroupControls'
+import './Groups.css'
+import './GroupsPage.css'
 
-export default function GroupsPage({ groups, setGroups }) {
+export default function GroupsPage() {
   const { id } = useParams()
-  const group = groups.find(item => String(item.id) === id)
+  return <GroupDetails key={id} id={id} />
+}
 
+function GroupDetails({ id }) {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const path = `/groups/${id}`
+  const [group, setGroup] = useState(null)
+  const [loadError, setLoadError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState('')
-  const [editing, setEditing] = useState(false)
-  const [editValues, setEditValues] = useState({ name: '', description: '', openJoin: false })
+  const [editValues, setEditValues] = useState(null)
   const messagesRef = useRef(null)
-
-  const messageCount = group ? group.messages.length : 0
+  const lastMessageId = group?.messages.at(-1)?.id
 
   useEffect(() => {
+    if (busy) return
+    let controller
+    async function loadGroup() {
+      controller?.abort()
+      const request = new AbortController()
+      controller = request
+      try {
+        const { group } = await api(path, { signal: request.signal })
+        if (request.signal.aborted) return
+        setGroup(group)
+        setLoadError('')
+      } catch (error) {
+        if (request.signal.aborted) return
+        if ([400, 401, 403, 404].includes(error.status)) setGroup(null)
+        setLoadError(error.message)
+      }
+    }
+
+    loadGroup()
+    const timer = setInterval(() => {
+      if (!document.hidden) loadGroup()
+    }, 30_000)
+    return () => {
+      clearInterval(timer)
+      controller?.abort()
+    }
+  }, [path, busy])
+
+  const editing = Boolean(editValues)
+  useEffect(() => {
     const element = messagesRef.current
-    if (element) {
-      element.scrollTop = element.scrollHeight
+    if (element) element.scrollTop = element.scrollHeight
+  }, [lastMessageId, editing])
+
+  async function changeGroup(endpoint, options, onSuccess) {
+    if (busy) return
+    setBusy(true)
+    setActionError('')
+    try {
+      await api(path + endpoint, options)
+      onSuccess?.()
+    } catch (error) {
+      setActionError(error.message)
+    } finally {
+      setBusy(false)
     }
-  }, [messageCount, editing])
-
-  if (!group || !group.is_member) {
-    return (
-      <div className="groups-page">
-        <GroupsTabs active={null} />
-
-        <div className="groups-content">
-          <p className="groups-empty">
-            Ryhmää ei löytynyt.{' '}
-            <Link className="groups-link" to="/groups">Takaisin ryhmiin</Link>
-          </p>
-        </div>
-      </div>
-    )
   }
 
-  const startEdit = () => {
-    setEditValues({
-      name: group.name,
-      description: group.description,
-      openJoin: group.open_join,
-    })
-    setEditing(true)
-  }
-
-  const handleSave = (event) => {
+  function handleSave(event) {
     event.preventDefault()
-
-    const name = editValues.name.trim()
-    if (name === '') {
-      return
-    }
-
-    setGroups(current => current.map(item =>
-      item.id === group.id
-        ? {
-            ...item,
-            name,
-            description: editValues.description.trim(),
-            open_join: editValues.openJoin,
-          }
-        : item
-    ))
-    setEditing(false)
+    changeGroup('', { method: 'PUT', body: JSON.stringify(editValues) }, () => setEditValues(null))
   }
 
-  const handleSend = (event) => {
+  function handleSend(event) {
     event.preventDefault()
-
     const text = draft.trim()
-    if (text === '') {
-      return
-    }
+    if (!text) return
+    changeGroup('/messages', { method: 'POST', body: JSON.stringify({ message_text: text }) }, () => setDraft(''))
+  }
 
-    setGroups(current => current.map(item =>
-      item.id === group.id
-        ? {
-            ...item,
-            messages: [
-              ...item.messages,
-              { id: Date.now(), author: 'Minä', own: true, text }
-            ],
-          }
-        : item
-    ))
-    setDraft('')
+  function removeMember(member) {
+    const leaving = member.id === user.user_id
+    const leavePrompt = group.members.length === 1
+      ? 'Olet ryhmän viimeinen jäsen. Ryhmä poistuu hausta, jos lähdet. Haluatko jatkaa?'
+      : 'Haluatko poistua ryhmästä?'
+    if (!window.confirm(leaving ? leavePrompt : `Poistetaanko ${member.nickname} ryhmästä?`)) return
+    changeGroup(
+      `/members/${member.id}`,
+      { method: 'DELETE' },
+      leaving ? () => navigate('/groups') : undefined,
+    )
   }
 
   return (
     <div className="groups-page">
-      <GroupsTabs active={null} group={group} />
+      <GroupsTabs group={group} />
 
       <div className="groups-content">
-        {editing ? (
+        {loadError && <p className="groups-empty" role="alert">{loadError}</p>}
+        {actionError && <p className="groups-empty" role="alert">{actionError}</p>}
+        {!group && (
+          loadError ? (
+            <Link className="groups-link" to="/groups">Takaisin ryhmiin</Link>
+          ) : <p className="groups-empty" role="status">Ladataan ryhmää…</p>
+        )}
+
+        {group && (editing && group.is_admin ? (
           <GroupForm
             idPrefix="edit"
             title="Ryhmän muokkaus"
@@ -105,16 +122,10 @@ export default function GroupsPage({ groups, setGroups }) {
             onSubmit={handleSave}
             actions={
               <>
-                <button
-                  type="button"
-                  className="groups-danger"
-                  onClick={() => setEditing(false)}
-                >
+                <button type="button" className="groups-danger" disabled={busy} onClick={() => setEditValues(null)}>
                   Hylkää muutokset
                 </button>
-                <button type="submit" className="groups-primary">
-                  Tallenna muutokset
-                </button>
+                <button type="submit" className="groups-primary" disabled={busy}>Tallenna muutokset</button>
               </>
             }
           />
@@ -129,15 +140,28 @@ export default function GroupsPage({ groups, setGroups }) {
                 {group.description || <em>Ei kuvausta.</em>}
               </div>
 
-              {group.is_owner && (
+              {group.is_admin && (
                 <button
                   type="button"
                   className="groups-primary grouppage-edit"
-                  onClick={startEdit}
+                  disabled={busy}
+                  onClick={() => setEditValues({
+                    name: group.name,
+                    description: group.description,
+                    open_join: group.open_join,
+                  })}
                 >
                   Muokkaa ryhmää
                 </button>
               )}
+              <button
+                type="button"
+                className="groups-danger grouppage-edit"
+                disabled={busy}
+                onClick={() => removeMember({ id: user.user_id })}
+              >
+                Poistu ryhmästä
+              </button>
             </section>
 
             <section className="grouppage-column">
@@ -152,11 +176,7 @@ export default function GroupsPage({ groups, setGroups }) {
                   aria-label="Ryhmän viestit"
                 >
                   {group.messages.map((message, index) => {
-                    const previous = group.messages[index - 1]
-                    const showAuthor =
-                      !previous ||
-                      previous.own !== message.own ||
-                      previous.author !== message.author
+                    const showAuthor = group.messages[index - 1]?.user_id !== message.user_id
 
                     return (
                       <div
@@ -168,7 +188,22 @@ export default function GroupsPage({ groups, setGroups }) {
                             {message.own ? 'Minä' : message.author}
                           </span>
                         )}
-                        <p className="grouppage-bubble">{message.text}</p>
+                        <p className="grouppage-bubble">{message.message_text}</p>
+                        {group.is_admin && (
+                          <button
+                            type="button"
+                            className="grouppage-action"
+                            aria-label={`Poista viesti käyttäjältä ${message.author}`}
+                            disabled={busy}
+                            onClick={() => {
+                              if (window.confirm('Poistetaanko viesti?')) {
+                                changeGroup(`/messages/${message.id}`, { method: 'DELETE' })
+                              }
+                            }}
+                          >
+                            Poista viesti
+                          </button>
+                        )}
                       </div>
                     )
                   })}
@@ -183,21 +218,70 @@ export default function GroupsPage({ groups, setGroups }) {
                     placeholder="Kirjoita viesti..."
                     aria-label="Kirjoita viesti"
                     maxLength={500}
+                    readOnly={busy}
                   />
-                  <button type="submit" className="groups-primary">Lähetä</button>
+                  <button type="submit" className="groups-primary" disabled={busy || !draft.trim()}>Lähetä</button>
                 </form>
               </div>
             </section>
 
             <section className="grouppage-column">
               <h2 className="grouppage-heading">Jäsenet</h2>
-              <div className="grouppage-box" tabIndex={0}></div>
+              <div className="grouppage-box" tabIndex={0}>
+                <ul className="grouppage-items">
+                  {group.members.map(member => (
+                    <li key={member.id}>
+                      {member.nickname}{member.role === 'admin' && <small> · Ylläpitäjä</small>}
+                      {group.is_admin && member.id !== user.user_id && (
+                        <button
+                          type="button"
+                          className="grouppage-action"
+                          aria-label={`Poista ryhmästä ${member.nickname}`}
+                          disabled={busy}
+                          onClick={() => removeMember(member)}
+                        >
+                          Poista
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {group.join_requests.length > 0 && (
+                <>
+                  <h2 className="grouppage-heading grouppage-heading-second">Liittymispyynnöt</h2>
+                  <ul className="grouppage-box grouppage-items grouppage-requests">
+                    {group.join_requests.map(request => (
+                      <li key={request.id}>
+                        {request.nickname}
+                        <div>
+                          <button type="button" className="grouppage-action" disabled={busy}
+                            onClick={() => changeGroup(`/join-requests/${request.id}`, { method: 'PUT' })}>
+                            Hyväksy
+                          </button>
+                          <button type="button" className="grouppage-action" disabled={busy}
+                            onClick={() => changeGroup(`/join-requests/${request.id}`, { method: 'DELETE' })}>
+                            Hylkää
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
 
               <h2 className="grouppage-heading grouppage-heading-second">Listat</h2>
-              <div className="grouppage-box" tabIndex={0}></div>
+              <div className="grouppage-box" tabIndex={0}>
+                {group.lists.length > 0 ? (
+                  <ul className="grouppage-items">
+                    {group.lists.map(list => <li key={list.id}>{list.title}</li>)}
+                  </ul>
+                ) : <em>Ei listoja.</em>}
+              </div>
             </section>
           </div>
-        )}
+        ))}
       </div>
     </div>
   )

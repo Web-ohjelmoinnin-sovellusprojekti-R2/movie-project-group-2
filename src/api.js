@@ -6,6 +6,10 @@ export async function api(path, options = {}) {
     headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers }
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message || data.error || 'Pyyntö epäonnistui');
+  if (!response.ok) {
+    const error = new Error(data.error?.message || data.error || 'Pyyntö epäonnistui');
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }

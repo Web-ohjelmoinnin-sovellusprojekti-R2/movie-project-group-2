@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { test, expect } from './fixtures.js'
 
 test('a guest returns to the original list form after login and loses access on logout', async ({ page, account }) => {
@@ -23,7 +24,7 @@ test('a guest returns to the original list form after login and loses access on 
   expect((await page.request.get('/api/auth/me')).status()).toBe(401)
 })
 
-test('a newly created group remains in My groups after a reload', async ({ page, account }) => {
+test('a group, its settings and its chat survive page reloads', async ({ page, account }) => {
   const login = await page.request.post('/api/auth/login', { data: account })
   expect(login.status()).toBe(200)
   await page.goto('/groups')
@@ -34,4 +35,50 @@ test('a newly created group remains in My groups after a reload', async ({ page,
   await expect(group).toBeVisible()
   await page.reload()
   await expect(group).toBeVisible()
+
+  await group.click()
+  await page.getByRole('button', { name: 'Muokkaa ryhmää' }).click()
+  await page.getByRole('textbox', { name: 'Kuvaus' }).fill('We meet on Fridays.')
+  await page.getByRole('button', { name: 'Tallenna muutokset' }).click()
+  await expect(page.getByText('We meet on Fridays.')).toBeVisible()
+  await page.getByRole('textbox', { name: 'Kirjoita viesti' }).fill('See you at the cinema!')
+  await page.getByRole('button', { name: 'Lähetä' }).click()
+  await expect(page.getByRole('log')).toContainText('See you at the cinema!')
+  await page.reload()
+  await expect(page.getByText('We meet on Fridays.')).toBeVisible()
+  await expect(page.getByRole('log')).toContainText('See you at the cinema!')
+})
+
+test('a closed group requires approval before an applicant can enter', async ({ page, account, browser, baseURL }) => {
+  const owner = await browser.newContext({ baseURL })
+  try {
+    const credentials = { email: `${randomUUID()}@example.test`, password: 'test-password' }
+    expect((await owner.request.post('/api/auth/register', {
+      data: { nickname: 'Group admin', ...credentials },
+    })).status()).toBe(201)
+    expect((await owner.request.post('/api/auth/login', { data: credentials })).status()).toBe(200)
+    const created = await owner.request.post('/api/groups', { data: { name: 'Members-only cinema' } })
+    expect(created.status()).toBe(201)
+    const { group } = await created.json()
+
+    expect((await page.request.post('/api/auth/login', { data: account })).status()).toBe(200)
+    await page.goto('/groups?tab=search')
+    await page.getByRole('textbox', { name: 'Hae ryhmää nimellä' }).fill('members-only')
+    await page.getByRole('button', { name: 'Hae', exact: true }).click()
+    await page.getByRole('button', { name: 'Pyydä liittymistä' }).click()
+    await expect(page.getByText('Odottaa hyväksyntää')).toBeVisible()
+    expect((await page.request.get(`/api/groups/${group.id}`)).status()).toBe(404)
+
+    const adminPage = await owner.newPage()
+    await adminPage.goto(`/groups/${group.id}`)
+    await adminPage.getByRole('button', { name: 'Hyväksy' }).click()
+    await expect(adminPage.getByRole('heading', { name: 'Liittymispyynnöt' })).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Hae', exact: true }).click()
+    await page.getByRole('link', { name: /Members-only cinema/ }).click()
+    await expect(page.getByRole('heading', { name: 'Members-only cinema' })).toBeVisible()
+    await expect(page.getByRole('log')).toBeVisible()
+  } finally {
+    await owner.close()
+  }
 })

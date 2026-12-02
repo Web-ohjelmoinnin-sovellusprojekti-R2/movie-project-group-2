@@ -3,10 +3,7 @@ import { after, before, beforeEach, describe, test } from 'node:test'
 import { startTestApi } from './helpers/testApi.js'
 import { seedPrivateGroup } from './helpers/privateGroup.js'
 
-// Proposed group API contract for FR-08 through FR-10. Seed membership so
-// permissions can be tested independently of group creation and invitations.
-describe('planned group API for membership and moderation (FR-08 to FR-10)', () => {
-  const pendingGroupChat = { skip: 'Group chat endpoints are pending on main (FR-08 through FR-10)' }
+describe('group API for membership and moderation (FR-08 to FR-10)', () => {
   let api
   let admin
   let member
@@ -52,7 +49,7 @@ describe('planned group API for membership and moderation (FR-08 to FR-10)', () 
     assert.ok(response.data.some(row => row.message_text === message))
   }
 
-  test('leaving a private group ends access to its chat', pendingGroupChat, async () => {
+  test('leaving a private group ends access to its chat', async () => {
     await assertCanReadChat(member)
     const leave = await remove(`members/${member.id}`, member)
     assert.ok([200, 204].includes(leave.status), `leave returned ${leave.status}`)
@@ -60,7 +57,7 @@ describe('planned group API for membership and moderation (FR-08 to FR-10)', () 
     await assertCanReadChat(admin)
   })
 
-  test('only an admin can remove another member', pendingGroupChat, async () => {
+  test('only an admin can remove another member', async () => {
     const target = `members/${member.id}`
     await assertCanReadChat(secondMember)
     const denied = await remove(target, secondMember)
@@ -72,7 +69,7 @@ describe('planned group API for membership and moderation (FR-08 to FR-10)', () 
     assert.ok([403, 404].includes((await chat(member)).status))
   })
 
-  test('only an admin can moderate another member’s message', pendingGroupChat, async () => {
+  test('only an admin can moderate another member’s message', async () => {
     await assertCanReadChat(secondMember)
     const resource = `messages/${messageId}`
     const denied = await remove(resource, secondMember)
@@ -83,5 +80,91 @@ describe('planned group API for membership and moderation (FR-08 to FR-10)', () 
     const response = await chat(member)
     assert.equal(response.status, 200)
     assert.ok(response.data.every(row => row.message_text !== message))
+  })
+
+  test('a private group requires approval before an applicant can see members or chat', async () => {
+    const created = await api.request('/api/groups', {
+      method: 'POST', cookie: admin.cookie,
+      body: { name: '  Weekend cinema  ', description: ' New releases ', open_join: false },
+    })
+    assert.equal(created.status, 201)
+    const path = `/api/groups/${created.data.group.id}`
+    assert.equal((await api.request(path)).status, 401)
+
+    const mine = await api.request('/api/groups', { cookie: admin.cookie })
+    assert.ok(mine.data.groups.some(group => group.name === 'Weekend cinema' && group.is_admin))
+    const search = await api.request('/api/groups?q=weekend', { cookie: member.cookie })
+    assert.equal(search.status, 200)
+    assert.equal(search.data.groups[0].is_member, false)
+    assert.equal(search.data.groups[0].open_join, false)
+
+    const join = () => api.request(`${path}/join`, { method: 'POST', cookie: member.cookie })
+    assert.deepEqual((await join()).data, { is_member: false, join_requested: true, member_count: 1 })
+    assert.equal((await join()).status, 200)
+    assert.equal((await api.request(path, { cookie: member.cookie })).status, 404)
+    const send = async (text) => api.request(`${path}/messages`, {
+      method: 'POST', cookie: member.cookie, body: { message_text: text },
+    })
+    assert.equal((await send('Hello!')).status, 404)
+
+    const adminView = await api.request(path, { cookie: admin.cookie })
+    assert.equal(adminView.status, 200)
+    assert.equal(adminView.data.group.description, 'New releases')
+    assert.deepEqual(adminView.data.group.join_requests.map(request => request.id), [member.id])
+    const approve = user => api.request(`${path}/join-requests/${member.id}`, {
+      method: 'PUT', cookie: user.cookie,
+    })
+    assert.equal((await approve(member)).status, 403)
+    assert.equal((await approve(admin)).status, 200)
+    assert.equal((await send(' ')).status, 400)
+    assert.equal((await send('Hello!')).status, 201)
+    const group = (await api.request(path, { cookie: member.cookie })).data.group
+    assert.equal(group.members.length, 2)
+    assert.equal(group.messages[0].message_text, 'Hello!')
+    assert.equal(group.messages[0].own, true)
+    assert.deepEqual(group.join_requests, [])
+  })
+
+  test('open groups honor capacity and reserve editing for admins', async () => {
+    const update = (user, body) => api.request(groupPath, { method: 'PUT', cookie: user.cookie, body })
+    const settings = { name: 'New name', description: 'Updated', open_join: true }
+    assert.equal((await update(member, settings)).status, 403)
+    assert.equal((await update(admin, { ...settings, name: ' '.repeat(5) })).status, 400)
+    assert.equal((await update(admin, settings)).status, 200)
+
+    const newcomer = await api.signIn('newcomer')
+    const join = () => api.request(`${groupPath}/join`, { method: 'POST', cookie: newcomer.cookie })
+    await api.database.query('UPDATE groups SET max_members = 3 WHERE group_id = $1', [groupId])
+    assert.equal((await join()).status, 409)
+    await api.database.query('UPDATE groups SET max_members = 4 WHERE group_id = $1', [groupId])
+    const joined = await join()
+    assert.equal(joined.status, 200)
+    assert.deepEqual(joined.data, { is_member: true, join_requested: false, member_count: 4 })
+    assert.deepEqual((await join()).data, joined.data)
+
+    const detail = await api.request(groupPath, { cookie: newcomer.cookie })
+    assert.equal(detail.status, 200)
+    assert.equal(detail.data.group.name, settings.name)
+    assert.equal(detail.data.group.description, settings.description)
+  })
+
+  test('an admin can leave and the group stays discoverable until its last member leaves', async () => {
+    const search = () => api.request('/api/groups?q=Film+club', { cookie: admin.cookie })
+    assert.equal((await remove(`members/${admin.id}`, admin)).status, 200)
+    const detail = await api.request(groupPath, { cookie: member.cookie })
+    assert.equal(detail.status, 200)
+    assert.equal(detail.data.group.is_admin, true)
+    assert.deepEqual((await search()).data.groups.map(group => group.id), [groupId])
+    assert.equal((await remove(`members/${secondMember.id}`, secondMember)).status, 200)
+    assert.equal((await remove(`members/${member.id}`, member)).status, 200)
+
+    assert.deepEqual((await search()).data.groups, [])
+    assert.equal((await chat(admin)).status, 404)
+    assert.equal((await api.request(`${groupPath}/join`, { method: 'POST', cookie: admin.cookie })).status, 404)
+    const { rows } = await api.database.query(
+      'SELECT message_text FROM group_messages WHERE group_id = $1',
+      [groupId],
+    )
+    assert.deepEqual(rows, [{ message_text: message }])
   })
 })

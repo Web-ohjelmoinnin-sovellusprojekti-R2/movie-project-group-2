@@ -12,7 +12,6 @@ import EditList from "./pages/Lists/EditList";
 import NewList from "./pages/Lists/NewList";
 import Groups from './pages/Groups/Groups';
 import GroupsPage from './pages/Groups/GroupsPage';
-import { initialGroups } from './pages/Groups/initialGroups';
 import MovieOwnPage from './pages/movieOwnPage/movieOwnPage.jsx';
 import PersonOwnPage from './pages/personOwnPage/personOwnPage.jsx';
 import CrtAccount from "./pages/CrtAccount/CrtAccount"
@@ -28,7 +27,6 @@ function App() {
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [groups, setGroups] = useState(initialGroups)
   const page = 1;
 
   const fetchData = async () => {
@@ -78,8 +76,8 @@ function App() {
             <Route path="/lists/new" element={<NewList />} />
             <Route path="/lists/:id" element={<ListDetails />} />
             <Route path="/lists/:id/edit" element={<EditList />} />
-            <Route path="/groups" element={<Groups groups={groups} setGroups={setGroups} />} />
-            <Route path="/groups/:id" element={<GroupsPage groups={groups} setGroups={setGroups} />} />
+            <Route path="/groups" element={<Groups />} />
+            <Route path="/groups/:id" element={<GroupsPage />} />
             <Route path="/profile" element={<UserPage />} />
             <Route path="/reviews" element={<Reviews />} />
             <Route path="/Reviews/:id" element={<Reviews />} />

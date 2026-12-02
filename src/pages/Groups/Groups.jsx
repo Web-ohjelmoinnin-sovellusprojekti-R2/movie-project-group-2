@@ -1,214 +1,133 @@
-import React, { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import "./Groups.css"
+import { api } from '../../api'
+import { GroupForm, GroupsTabs } from './GroupControls'
+import './Groups.css'
 
-const MAX_MEMBERS = 100
+const emptyForm = { name: '', description: '', open_join: false }
 
-const tabs = [
-  { id: 'mine', label: 'Ryhmäsi' },
-  { id: 'create', label: 'Luo ryhmä' },
-  { id: 'search', label: 'Etsi' },
-]
-
-const emptyForm = { name: '', description: '', openJoin: false }
-
-export function GroupsTabs({ active, group }) {
-  return (
-    <div className="groups-topnav">
-      {group && (
-        <Link
-          to={`/groups/${group.id}`}
-          className="groups-topnav-group active"
-          aria-current="page"
-          title={group.name}
-        >
-          {group.name}
-        </Link>
-      )}
-
-      {tabs.map(({ id, label }) => (
-        <Link
-          key={id}
-          to={`/groups?tab=${id}`}
-          className={active === id ? 'active' : ''}
-          aria-current={active === id ? 'page' : undefined}
-        >
-          {label}
-        </Link>
-      ))}
-    </div>
-  )
-}
-
-export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions }) {
-  return (
-    <form className="groups-form" onSubmit={onSubmit}>
-      <h2>{title}</h2>
-
-      <div className="groups-form-top">
-        <div className="groups-form-name">
-          <label htmlFor={`${idPrefix}-name`}>Nimi</label>
-          <input
-            id={`${idPrefix}-name`}
-            type="text"
-            className="groups-field"
-            value={values.name}
-            onChange={(event) => onChange('name', event.target.value)}
-            maxLength={50}
-            required
-          />
-        </div>
-
-        <div className="groups-form-actions">{actions}</div>
-      </div>
-
-      <label htmlFor={`${idPrefix}-description`}>Kuvaus</label>
-      <textarea
-        id={`${idPrefix}-description`}
-        className="groups-field groups-textarea"
-        value={values.description}
-        onChange={(event) => onChange('description', event.target.value)}
-        maxLength={500}
-      />
-
-      <div className="groups-form-bottom">
-        <span>Lisää jäseniä</span>
-
-        <label className="groups-setting">
-          <span>Salli muiden liittyä ilman hyväksyntää</span>
-          <input
-            type="checkbox"
-            checked={values.openJoin}
-            onChange={(event) => onChange('openJoin', event.target.checked)}
-          />
-        </label>
-      </div>
-    </form>
-  )
-}
-
-export default function Groups({ groups, setGroups }) {
+export default function Groups() {
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
-  const tab = tabs.some(({ id }) => id === tabParam) ? tabParam : 'mine'
-  const searchedText = searchParams.get('q')
+  const tab = ['create', 'search'].includes(tabParam) ? tabParam : 'mine'
+  const searchedText = searchParams.get('q')?.trim() || ''
+  const path = tab === 'mine' ? '/groups' : tab === 'search' && searchedText
+    ? `/groups?q=${encodeURIComponent(searchedText)}`
+    : null
 
   const [newGroup, setNewGroup] = useState(emptyForm)
-  const [query, setQuery] = useState(searchedText ?? '')
+  const [query, setQuery] = useState(null)
+  const [refreshVersion, setRefreshVersion] = useState(0)
+  const [loadResult, setLoadResult] = useState(null)
+  const [creating, setCreating] = useState(false)
+  const [joining, setJoining] = useState(null)
+  const [actionError, setActionError] = useState(null)
 
-  const myGroups = groups.filter(group => group.is_member)
-  const results = searchedText === null
-    ? null
-    : groups.filter(group =>
-        group.name.toLowerCase().includes(searchedText.toLowerCase())
-      )
+  useEffect(() => {
+    if (!path) return
+    const controller = new AbortController()
+    api(path, { signal: controller.signal })
+      .then(({ groups }) => {
+        if (!controller.signal.aborted) setLoadResult({ path, groups })
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setLoadResult({ path, error: error.message })
+      })
+    return () => controller.abort()
+  }, [path, refreshVersion])
 
-  // Ryhmän luominen
-  const handleCreate = (event) => {
+  async function handleCreate(event) {
     event.preventDefault()
-
-    const name = newGroup.name.trim()
-    if (name === '') {
-      return
+    if (creating) return
+    setCreating(true)
+    setActionError(null)
+    try {
+      await api('/groups', { method: 'POST', body: JSON.stringify(newGroup) })
+      setLoadResult(null)
+      setNewGroup(emptyForm)
+      setRefreshVersion(current => current + 1)
+      setSearchParams({ tab: 'mine' })
+    } catch (error) {
+      setActionError({ tab: 'create', message: error.message })
+    } finally {
+      setCreating(false)
     }
-
-    setGroups(current => [
-      ...current,
-      {
-        id: Date.now(),
-        name,
-        description: newGroup.description.trim(),
-        open_join: newGroup.openJoin,
-        member_count: 1,
-        is_member: true,
-        is_owner: true,
-        messages: [],
-      }
-    ])
-    setNewGroup(emptyForm)
-    setSearchParams({ tab: 'mine' })
   }
 
-  // Ryhmän haku nimellä
-  const handleSearch = (event) => {
+  function handleSearch(event) {
     event.preventDefault()
+    setActionError(null)
+    const text = (query ?? searchedText).trim()
+    setSearchParams(text ? { tab: 'search', q: text } : { tab: 'search' })
+    if (text === searchedText) setRefreshVersion(current => current + 1)
+    setQuery(null)
+  }
 
-    const text = query.trim()
-    if (text === '') {
-      return
+  async function handleJoin(id) {
+    if (joining !== null) return
+    setJoining(id)
+    setActionError(null)
+    try {
+      const membership = await api(`/groups/${id}/join`, { method: 'POST' })
+      setLoadResult(current => current?.path === path && current.groups
+        ? { ...current, groups: current.groups.map(group => group.id === id ? { ...group, ...membership } : group) }
+        : current)
+    } catch (error) {
+      setActionError({ tab: 'search', message: error.message })
+    } finally {
+      setJoining(null)
     }
-
-    setSearchParams({ tab: 'search', q: text })
   }
 
-  const handleJoin = (id) => {
-    setGroups(current => current.map(group =>
-      group.id === id
-        ? { ...group, is_member: true, member_count: group.member_count + 1 }
-        : group
-    ))
-  }
-
-  const renderCard = (group) => {
+  function renderCard(group) {
     const content = (
       <>
         <div className="group-card-info">
           <div className="group-card-name" title={group.name}>{group.name}</div>
-          <div className="group-card-members">{group.member_count}/{MAX_MEMBERS} Jäsentä</div>
+          <div className="group-card-members">{group.member_count}/{group.max_members} Jäsentä</div>
         </div>
-
         <div className="group-card-description">
           {group.description || <em>Ei kuvausta.</em>}
         </div>
       </>
     )
 
-    if (group.is_member) {
-      return (
-        <li key={group.id}>
+    return (
+      <li key={group.id}>
+        {group.is_member ? (
           <Link to={`/groups/${group.id}`} className="group-card group-card-link">
             {content}
           </Link>
-        </li>
-      )
-    }
-
-    return (
-      <li key={group.id}>
-        <div className="group-card">
-          {content}
-          <button
-            type="button"
-            className="group-card-button"
-            onClick={() => handleJoin(group.id)}
-          >
-            Liity
-          </button>
-        </div>
+        ) : (
+          <div className="group-card">
+            {content}
+            {group.join_requested && !group.open_join ? (
+              <span className="group-card-status">Odottaa hyväksyntää</span>
+            ) : (
+              <button
+                type="button"
+                className="group-card-button"
+                disabled={joining !== null || group.member_count >= group.max_members}
+                onClick={() => handleJoin(group.id)}
+              >
+                {group.member_count >= group.max_members ? 'Täynnä' : group.open_join ? 'Liity' : 'Pyydä liittymistä'}
+              </button>
+            )}
+          </div>
+        )}
       </li>
     )
   }
+
+  const result = loadResult?.path === path ? loadResult : null
 
   return (
     <div className="groups-page">
       <GroupsTabs active={tab} />
 
       <div className="groups-content">
-        {/* RYHMÄSI: ilman ryhmiä näkyy aina oletusteksti */}
-        {tab === 'mine' && (
-          myGroups.length === 0 ? (
-            <p className="groups-empty">
-              Et ole vielä missään ryhmässä.{' '}
-              <Link className="groups-link" to="/groups?tab=search">Liity?</Link>
-            </p>
-          ) : (
-            <ul className="groups-cards">
-              {myGroups.map(renderCard)}
-            </ul>
-          )
-        )}
+        {actionError?.tab === tab && <p className="groups-empty" role="alert">{actionError.message}</p>}
 
-        {/* LUO RYHMÄ */}
         {tab === 'create' && (
           <GroupForm
             idPrefix="create"
@@ -219,38 +138,38 @@ export default function Groups({ groups, setGroups }) {
             }
             onSubmit={handleCreate}
             actions={
-              <button type="submit" className="groups-primary">
-                Luo ryhmä
-              </button>
+              <button type="submit" className="groups-primary" disabled={creating}>Luo ryhmä</button>
             }
           />
         )}
 
-        {/* ETSI */}
         {tab === 'search' && (
-          <>
-            <form className="groups-search" onSubmit={handleSearch}>
-              <input
-                type="text"
-                className="groups-field"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Hae ryhmää nimellä..."
-                aria-label="Hae ryhmää nimellä"
-              />
-              <button type="submit" className="groups-primary">Hae</button>
-            </form>
+          <form className="groups-search" onSubmit={handleSearch}>
+            <input
+              type="text"
+              className="groups-field"
+              value={query ?? searchedText}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Hae ryhmää nimellä..."
+              aria-label="Hae ryhmää nimellä"
+              maxLength={100}
+            />
+            <button type="submit" className="groups-primary">Hae</button>
+          </form>
+        )}
 
-            {results !== null && (
-              results.length === 0 ? (
-                <p className="groups-empty">Ei hakutuloksia.</p>
-              ) : (
-                <ul className="groups-cards">
-                  {results.map(renderCard)}
-                </ul>
-              )
-            )}
-          </>
+        {path && !result && <p className="groups-empty" role="status">Ladataan ryhmiä…</p>}
+        {result?.error && <p className="groups-empty" role="alert">{result.error}</p>}
+        {result?.groups?.length > 0 && <ul className="groups-cards">{result.groups.map(renderCard)}</ul>}
+        {result?.groups?.length === 0 && (
+          <p className="groups-empty">
+            {tab === 'mine' ? (
+              <>
+                Et ole vielä missään ryhmässä.{' '}
+                <Link className="groups-link" to="/groups?tab=search">Liity?</Link>
+              </>
+            ) : 'Ei hakutuloksia.'}
+          </p>
         )}
       </div>
     </div>
