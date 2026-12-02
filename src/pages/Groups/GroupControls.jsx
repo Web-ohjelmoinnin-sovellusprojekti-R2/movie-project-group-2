@@ -7,29 +7,43 @@ export function GroupsTabs({ active, group }) {
     { id: 'search', label: 'Etsi' },
   ]
 
+  let groupTab = null
+  if (group) {
+    groupTab = (
+      <Link
+        to={`/groups/${group.id}`}
+        className="groups-topnav-group active"
+        aria-current="page"
+        title={group.name}
+      >
+        {group.name}
+      </Link>
+    )
+  }
+
   return (
     <div className="groups-topnav">
-      {group && (
-        <Link
-          to={`/groups/${group.id}`}
-          className="groups-topnav-group active"
-          aria-current="page"
-          title={group.name}
-        >
-          {group.name}
-        </Link>
-      )}
+      {groupTab}
 
-      {tabs.map(({ id, label }) => (
-        <Link
-          key={id}
-          to={`/groups?tab=${id}`}
-          className={active === id ? 'active' : ''}
-          aria-current={active === id ? 'page' : undefined}
-        >
-          {label}
-        </Link>
-      ))}
+      {tabs.map(({ id, label }) => {
+        let className = ''
+        let currentPage
+        if (active === id) {
+          className = 'active'
+          currentPage = 'page'
+        }
+
+        return (
+          <Link
+            key={id}
+            to={`/groups?tab=${id}`}
+            className={className}
+            aria-current={currentPage}
+          >
+            {label}
+          </Link>
+        )
+      })}
     </div>
   )
 }

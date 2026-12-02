@@ -41,7 +41,10 @@ function fail(status, message) {
 }
 
 function requireAdmin(membership) {
-  if (membership?.role !== 'admin') fail(403, 'Toiminto vaatii ryhmän ylläpitäjän oikeudet.')
+  if (membership) {
+    if (membership.role === 'admin') return
+  }
+  fail(403, 'Toiminto vaatii ryhmän ylläpitäjän oikeudet.')
 }
 
 // Serialize writes for the same group so permissions and capacity stay consistent.
@@ -247,7 +250,8 @@ router.delete('/:groupId/members/:userId', async (req, res) => {
          ORDER BY (role = 'admin') DESC NULLS LAST, joined_at, user_id LIMIT 1`,
         [req.groupId],
       )
-      if (remaining && remaining.role !== 'admin') {
+      if (!remaining) return
+      if (remaining.role !== 'admin') {
         await client.query(
           "UPDATE group_members SET role = 'admin' WHERE group_id = $1 AND user_id = $2",
           [req.groupId, remaining.user_id],

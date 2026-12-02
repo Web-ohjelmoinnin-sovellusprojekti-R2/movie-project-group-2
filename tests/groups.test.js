@@ -33,7 +33,9 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     )
     messageId = rows[0].group_message_id
   })
-  after(() => api?.close())
+  after(() => {
+    if (api) return api.close()
+  })
 
   function chat(user) {
     return api.request(`${groupPath}/messages`, { cookie: user.cookie })
@@ -92,7 +94,10 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     assert.equal((await api.request(path)).status, 401)
 
     const mine = await api.request('/api/groups', { cookie: admin.cookie })
-    assert.ok(mine.data.groups.some(group => group.name === 'Weekend cinema' && group.is_admin))
+    assert.ok(mine.data.groups.some(group => {
+      if (group.name !== 'Weekend cinema') return false
+      return group.is_admin
+    }))
     const search = await api.request('/api/groups?q=weekend', { cookie: member.cookie })
     assert.equal(search.status, 200)
     assert.equal(search.data.groups[0].is_member, false)
