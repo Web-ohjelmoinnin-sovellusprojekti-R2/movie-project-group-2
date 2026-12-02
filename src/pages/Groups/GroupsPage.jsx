@@ -114,7 +114,7 @@ function GroupDetails({ id }) {
         {group && (editing && group.is_admin ? (
           <GroupForm
             idPrefix="edit"
-            title="Ryhmän muokkaus"
+            title="Muokkaa ryhmää"
             values={editValues}
             onChange={(field, value) =>
               setEditValues(current => ({ ...current, [field]: value }))
@@ -132,6 +132,34 @@ function GroupDetails({ id }) {
         ) : (
           <div className="grouppage">
             <section className="grouppage-column">
+              <div className="grouppage-header">
+                <div className="grouppage-image" aria-hidden="true">Ei kuvaa</div>
+                <div className="grouppage-controls">
+                  {group.is_admin && (
+                    <button
+                      type="button"
+                      className="groups-primary grouppage-edit"
+                      disabled={busy}
+                      onClick={() => setEditValues({
+                        name: group.name,
+                        description: group.description,
+                        open_join: group.open_join,
+                      })}
+                    >
+                      Muokkaa ryhmää
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="groups-danger grouppage-edit"
+                    disabled={busy}
+                    onClick={() => removeMember({ id: user.user_id })}
+                  >
+                    Poistu ryhmästä
+                  </button>
+                </div>
+              </div>
+
               <h1 className="grouppage-heading grouppage-title" title={group.name}>
                 {group.name}
               </h1>
@@ -139,29 +167,6 @@ function GroupDetails({ id }) {
               <div className="grouppage-box" tabIndex={0}>
                 {group.description || <em>Ei kuvausta.</em>}
               </div>
-
-              {group.is_admin && (
-                <button
-                  type="button"
-                  className="groups-primary grouppage-edit"
-                  disabled={busy}
-                  onClick={() => setEditValues({
-                    name: group.name,
-                    description: group.description,
-                    open_join: group.open_join,
-                  })}
-                >
-                  Muokkaa ryhmää
-                </button>
-              )}
-              <button
-                type="button"
-                className="groups-danger grouppage-edit"
-                disabled={busy}
-                onClick={() => removeMember({ id: user.user_id })}
-              >
-                Poistu ryhmästä
-              </button>
             </section>
 
             <section className="grouppage-column">
@@ -231,7 +236,8 @@ function GroupDetails({ id }) {
                 <ul className="grouppage-items">
                   {group.members.map(member => (
                     <li key={member.id}>
-                      {member.nickname}{member.role === 'admin' && <small> · Ylläpitäjä</small>}
+                      {member.nickname}{member.id === user.user_id && ' (Minä)'}
+                      {member.role === 'admin' && <small> · Ylläpitäjä</small>}
                       {group.is_admin && member.id !== user.user_id && (
                         <button
                           type="button"
@@ -247,6 +253,7 @@ function GroupDetails({ id }) {
                   ))}
                 </ul>
               </div>
+              <div className="group-card-members">{group.member_count}/{group.max_members} Jäsentä</div>
 
               {group.join_requests.length > 0 && (
                 <>
@@ -271,7 +278,7 @@ function GroupDetails({ id }) {
                 </>
               )}
 
-              <h2 className="grouppage-heading grouppage-heading-second">Listat</h2>
+              <h2 className="grouppage-heading grouppage-heading-second">Ryhmän listat</h2>
               <div className="grouppage-box" tabIndex={0}>
                 {group.lists.length > 0 ? (
                   <ul className="grouppage-items">
@@ -280,9 +287,49 @@ function GroupDetails({ id }) {
                 ) : <em>Ei listoja.</em>}
               </div>
             </section>
+
+            <GroupMemberLists members={group.members} />
           </div>
         ))}
       </div>
     </div>
+  )
+}
+
+function GroupMemberLists({ members }) {
+  const [result, setResult] = useState(null)
+
+  useEffect(() => {
+    const request = new AbortController()
+    api('/lists', { signal: request.signal })
+      .then(({ ownLists, communityLists }) => {
+        if (!request.signal.aborted) setResult({ lists: [...ownLists, ...communityLists] })
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setResult({ error: 'Listojen lataaminen epäonnistui.' })
+      })
+    return () => request.abort()
+  }, [])
+
+  const memberIds = new Set(members.map(member => member.id))
+  const lists = result?.lists?.filter(list => memberIds.has(list.user_id)) ?? []
+
+  return (
+    <section className="grouppage-lists">
+      <h2 className="grouppage-heading">Ryhmän jäsenten listat</h2>
+      <div className="grouppage-box">
+        {!result && <p role="status">Ladataan listoja…</p>}
+        {result?.error && <p role="alert">{result.error}</p>}
+        {result?.lists && (lists.length === 0 ? <em>Ei vielä listoja.</em> : (
+          <ul className="grouppage-items">
+            {lists.map(list => (
+              <li key={list.list_id}>
+                <Link to={`/lists/${list.list_id}`} className="groups-link">{list.title}</Link>
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+    </section>
   )
 }

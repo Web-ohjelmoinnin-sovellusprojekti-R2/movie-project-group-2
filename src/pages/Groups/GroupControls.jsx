@@ -39,8 +39,11 @@ export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions
     <form className="groups-form" onSubmit={onSubmit}>
       <h2>{title}</h2>
 
-      <div className="groups-form-top">
-        <div className="groups-form-name">
+      <div className="groups-form-columns">
+        <div className="groups-form-left">
+          <span className="groups-form-label">Ryhmäkuvake</span>
+          <div className="groups-form-image">Ei kuvaa</div>
+
           <label htmlFor={`${idPrefix}-name`}>Nimi</label>
           <input
             id={`${idPrefix}-name`}
@@ -51,29 +54,47 @@ export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions
             maxLength={50}
             required
           />
+
+          <label htmlFor={`${idPrefix}-description`}>Kuvaus</label>
+          <textarea
+            id={`${idPrefix}-description`}
+            className="groups-field groups-textarea"
+            value={values.description}
+            onChange={(event) => onChange('description', event.target.value)}
+            maxLength={500}
+          />
         </div>
 
-        <div className="groups-form-actions">{actions}</div>
-      </div>
-
-      <label htmlFor={`${idPrefix}-description`}>Kuvaus</label>
-      <textarea
-        id={`${idPrefix}-description`}
-        className="groups-field groups-textarea"
-        value={values.description}
-        onChange={(event) => onChange('description', event.target.value)}
-        maxLength={500}
-      />
-
-      <div className="groups-form-bottom">
-        <label className="groups-setting">
-          <span>Salli muiden liittyä ilman hyväksyntää</span>
+        <div className="groups-member-search">
+          <label htmlFor={`${idPrefix}-members`}>Lisää jäseniä</label>
           <input
-            type="checkbox"
-            checked={values.open_join}
-            onChange={(event) => onChange('open_join', event.target.checked)}
+            id={`${idPrefix}-members`}
+            type="text"
+            className="groups-field"
+            placeholder="Hae käyttäjää..."
+            disabled
           />
-        </label>
+        </div>
+
+        <div className="groups-form-right">
+          <div className="groups-form-actions">{actions}</div>
+
+          <div className="groups-settings">
+            <label className="groups-setting groups-setting-disabled">
+              <span>Etsittävissä</span>
+              <input type="checkbox" checked disabled />
+            </label>
+
+            <label className="groups-setting">
+              <span>Salli muiden liittyä ilman hyväksyntää</span>
+              <input
+                type="checkbox"
+                checked={values.open_join}
+                onChange={(event) => onChange('open_join', event.target.checked)}
+              />
+            </label>
+          </div>
+        </div>
       </div>
     </form>
   )

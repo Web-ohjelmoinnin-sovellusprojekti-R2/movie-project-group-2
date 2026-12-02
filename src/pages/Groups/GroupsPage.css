@@ -12,6 +12,44 @@
   min-width: 0;
 }
 
+.grouppage-header {
+  margin-top: 42px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.grouppage-image {
+  overflow: hidden;
+  width: 120px;
+  height: 120px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background-color: #a6a6a6;
+  border-radius: 4px;
+
+  color: white;
+  font-size: 14px;
+  text-align: center;
+}
+
+.grouppage-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grouppage-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .grouppage-heading {
   display: flex;
   align-items: flex-end;
@@ -90,7 +128,7 @@
   align-self: flex-start;
   width: 140px;
   height: 38px;
-  margin-top: 20px;
+  margin-top: 0;
 }
 
 .grouppage-chat {
@@ -185,4 +223,9 @@
   .grouppage-chat {
     height: 400px;
   }
+}
+
+.grouppage-lists {
+  grid-column: 1 / -1;
+  margin-top: 32px;
 }
