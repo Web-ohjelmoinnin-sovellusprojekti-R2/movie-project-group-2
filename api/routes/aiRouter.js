@@ -126,11 +126,13 @@ router.post('/assistant', apiLimiter, async (req,res, next) => {
     const { mode, message, language, history } = parsedBody.data
 
     try {
-    if (mode === 'taste') {
-      const userId = await getAuthenticatedUserId(req)
-      if (!userId) {
-        return res.status(401).json({ error: { message: 'Kirjaudu sisään käyttääksesi tätä toimintoa' } })
-      }
+      let tasteContext = ''
+
+      if (mode === 'taste') {
+        const userId = await getAuthenticatedUserId(req)
+        if (!userId) {
+          return res.status(401).json({ error: { message: 'Kirjaudu sisään käyttääksesi tätä toimintoa' } })
+        }
 
       const logsResult = await pool.query(
         `SELECT ml.movie_id, ml.rating, ml.review_text, ml.is_rewatch, mc.title, mc.release_year FROM movie_logs ml
@@ -149,6 +151,24 @@ router.post('/assistant', apiLimiter, async (req,res, next) => {
         })
       }
     }
+
+    const logs = await Promise.all(
+      logsResult.rows.map(async (row) => {
+      if(row.title){
+        return row
+      }
+      else{
+        const tmdb = await fetchMovieTitleFromTmdb(row.movie_id, process.env.TMDB_READ_TOKEN)
+      if (tmdb && tmdb.title) {
+        row.title = tmdb.title
+        row.release_year = tmdb.release_year
+      } else {
+        row.title = 'Movie #' + row.movie_id
+      }
+      return row
+      }
+      })
+    )
 
     const response = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent',
