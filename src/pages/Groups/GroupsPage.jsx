@@ -158,6 +158,14 @@ function GroupDetails({ id }) {
               setEditValues(current => ({ ...current, [field]: value }))
             }
             onSubmit={handleSave}
+            memberSearch={
+              <MemberSearch
+                groupId={group.id}
+                members={group.members}
+                busy={busy}
+                onAdd={userId => changeGroup(`/members/${userId}`, { method: 'PUT' })}
+              />
+            }
             actions={
               <>
                 <button type="button" className="groups-danger" disabled={busy} onClick={() => setEditValues(null)}>
@@ -414,5 +422,70 @@ function GroupDetails({ id }) {
         {renderContent()}
       </div>
     </div>
+  )
+}
+
+function MemberSearch({ groupId, members, busy, onAdd }) {
+  const [query, setQuery] = useState('')
+  const [result, setResult] = useState(null)
+  const [searching, setSearching] = useState(false)
+
+  async function search() {
+    const text = query.trim()
+    if (busy || searching || !text) return
+
+    setSearching(true)
+    setResult(null)
+    try {
+      setResult(await api(
+        `/groups/${groupId}/member-candidates?q=${encodeURIComponent(text)}`,
+      ))
+    } catch (error) {
+      setResult({ error: error.message })
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  const candidates = result?.users?.filter(candidate =>
+    !members.some(member => member.id === candidate.id),
+  )
+
+  return (
+    <fieldset disabled={busy || searching}>
+      <label htmlFor="edit-members">Lisää jäseniä</label>
+      <input
+        id="edit-members"
+        className="groups-field"
+        value={query}
+        maxLength={100}
+        placeholder="Hae käyttäjää..."
+        onChange={event => {
+          setQuery(event.target.value)
+          setResult(null)
+        }}
+        onKeyDown={event => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            search()
+          }
+        }}
+      />
+      <button type="button" disabled={!query.trim()} onClick={search}>Hae</button>
+
+      {searching && <p role="status">Haetaan käyttäjiä…</p>}
+      {result?.error && <p role="alert">{result.error}</p>}
+      {candidates?.length === 0 && <p role="status">Ei hakutuloksia.</p>}
+
+      <ul>
+        {candidates?.map(candidate => (
+          <li key={candidate.id}>
+            <Avatar nickname={candidate.nickname} avatarUrl={candidate.avatar_url} />
+            {candidate.nickname}
+            <button type="button" onClick={() => onAdd(candidate.id)}>Lisää</button>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
   )
 }

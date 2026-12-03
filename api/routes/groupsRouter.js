@@ -214,6 +214,31 @@ router.post('/:groupId/join', async (req, res) => {
   res.json(membershipStatus)
 })
 
+router.get('/:groupId/member-candidates', async (req, res) => {
+  const { rows: [membership] } = await pool.query(
+    'SELECT role FROM group_members WHERE group_id = $1 AND user_id = $2',
+    [req.groupId, req.user.user_id],
+  )
+  requireAdmin(membership)
+
+  const search = searchSchema.safeParse(req.query.q)
+  if (!search.success) fail(400, 'Anna 1–100 merkin hakusana.')
+
+  const { rows: users } = await pool.query(
+    `SELECT u.user_id AS id, u.nickname, u.avatar_url
+     FROM users AS u
+     WHERE strpos(lower(u.nickname), lower($2)) > 0
+       AND NOT EXISTS (
+         SELECT 1 FROM group_members AS existing
+         WHERE existing.group_id = $1 AND existing.user_id = u.user_id
+       )
+     ORDER BY lower(u.nickname), u.user_id
+     LIMIT 20`,
+    [req.groupId, search.data],
+  )
+  res.json({ users })
+})
+
 router.route('/:groupId/join-requests/:userId')
   .put(resolveJoinRequest)
   .delete(resolveJoinRequest)
@@ -234,6 +259,41 @@ async function resolveJoinRequest(req, res) {
   })
   res.json({ message: 'Liittymispyyntö käsiteltiin.' })
 }
+
+router.put('/:groupId/members/:userId', async (req, res) => {
+  const params = [req.groupId, req.userId]
+
+  await changeGroup(req, async (client, group, membership) => {
+    requireAdmin(membership)
+
+    const { rowCount: userCount } = await client.query(
+      'SELECT user_id FROM users WHERE user_id = $1 FOR KEY SHARE',
+      [req.userId],
+    )
+    if (!userCount) fail(404, 'Käyttäjää ei löytynyt.')
+
+    const { rowCount: existingCount } = await client.query(
+      'SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2',
+      params,
+    )
+    if (!existingCount) {
+      if (await countMembers(client, req.groupId) >= group.max_members) {
+        fail(409, 'Ryhmä on täynnä.')
+      }
+      await client.query(
+        'INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)',
+        params,
+      )
+    }
+
+    await client.query(
+      'DELETE FROM group_join_requests WHERE group_id = $1 AND user_id = $2',
+      params,
+    )
+  })
+
+  res.json({ message: 'Jäsen lisättiin ryhmään.' })
+})
 
 router.delete('/:groupId/members/:userId', async (req, res) => {
   await changeGroup(req, async (client, _group, membership) => {

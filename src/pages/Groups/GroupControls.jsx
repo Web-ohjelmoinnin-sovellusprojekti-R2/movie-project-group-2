@@ -48,7 +48,7 @@ export function GroupsTabs({ active, group }) {
   )
 }
 
-export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions }) {
+export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions, memberSearch }) {
   return (
     <form className="groups-form" onSubmit={onSubmit}>
       <h2>{title}</h2>
@@ -77,14 +77,7 @@ export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions
         </div>
 
         <div className="groups-member-search">
-          <label htmlFor={`${idPrefix}-members`}>Lisää jäseniä</label>
-          <input
-            id={`${idPrefix}-members`}
-            type="text"
-            className="groups-field"
-            placeholder="Hae käyttäjää..."
-            disabled
-          />
+          {memberSearch ?? <p>Luo ryhmä ensin, niin voit lisätä jäseniä.</p>}
         </div>
 
         <div className="groups-form-right">

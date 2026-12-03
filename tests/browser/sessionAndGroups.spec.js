@@ -60,6 +60,46 @@ test('a group, its settings and its chat survive page reloads', async ({ page, a
   await expect(page.getByRole('log')).toContainText('See you at the cinema!')
 })
 
+test('a group admin can add someone by nickname and give them immediate room access', async ({ page, account, browser, baseURL }) => {
+  const guest = await browser.newContext({ baseURL })
+  try {
+    expect((await page.request.post('/api/auth/login', { data: account })).status()).toBe(200)
+    const credentials = { email: `${randomUUID()}@example.test`, password: 'test-password' }
+    const nickname = 'Anna Guest'
+    expect((await guest.request.post('/api/auth/register', {
+      data: { nickname, ...credentials },
+    })).status()).toBe(201)
+    expect((await guest.request.post('/api/auth/login', { data: credentials })).status()).toBe(200)
+
+    const roomName = 'Private nickname room'
+    const created = await page.request.post('/api/groups', { data: { name: roomName } })
+    expect(created.status()).toBe(201)
+    const { group } = await created.json()
+    expect((await guest.request.get(`/api/groups/${group.id}`)).status()).toBe(404)
+
+    await page.goto(`/groups/${group.id}`)
+    await page.getByRole('button', { name: 'Muokkaa ryhmää' }).click()
+    const search = page.getByRole('textbox', { name: 'Lisää jäseniä' })
+    await search.fill('aNN')
+    await search.press('Enter')
+    const add = page.getByRole('listitem').filter({ hasText: nickname })
+      .getByRole('button', { name: 'Lisää', exact: true })
+    await add.click()
+    await expect(add).toHaveCount(0)
+    await page.getByRole('button', { name: 'Hylkää muutokset' }).click()
+    await expect(page.getByRole('button', { name: `Poista ryhmästä ${nickname}` })).toBeVisible()
+
+    const guestPage = await guest.newPage()
+    await guestPage.goto('/groups')
+    await guestPage.getByRole('link', { name: new RegExp(roomName) }).click()
+    await guestPage.getByRole('textbox', { name: 'Kirjoita viesti' }).fill('Hello from Anna!')
+    await guestPage.getByRole('button', { name: 'Lähetä' }).click()
+    await expect(guestPage.getByRole('log')).toContainText('Hello from Anna!')
+  } finally {
+    await guest.close()
+  }
+})
+
 test('group chat shows a profile picture or initials beside each sender name', async ({ page, account, browser, baseURL }) => {
   const owner = await browser.newContext({ baseURL })
   try {
