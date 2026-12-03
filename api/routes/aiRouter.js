@@ -169,6 +169,20 @@ router.post('/assistant', apiLimiter, async (req,res, next) => {
       })
     )
 
+    const lines = []
+    for (const row of logs){
+      let line = '- ' + row.title + ' — ' + row.rating + '/5'
+      if (row.release_year) {
+        line = `${line} (${row.release_year})`
+      }
+      if (row.is_rewatch) {
+        line = `${line}, rewatch`
+      }
+      lines.push(line)
+    }
+    tasteContext = lines.join('\n')
+  }
+
     const response = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent',
       {
@@ -201,7 +215,6 @@ router.post('/assistant', apiLimiter, async (req,res, next) => {
     if (!response.ok) {
         return res.status(502).json({ error: { message: 'AI-palvelu ei vastannut'}})
     }
-  }
 
     const data = await response.json()
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'
