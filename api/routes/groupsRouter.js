@@ -25,7 +25,7 @@ const groupFields = `
 const messageFeed = `ARRAY(
   SELECT to_jsonb(recent)
   FROM (
-    SELECT m.group_message_id AS id, m.user_id, u.nickname AS author,
+    SELECT m.group_message_id AS id, m.user_id, u.nickname AS author, u.avatar_url,
            m.message_text, (m.user_id = $1) AS own, m.created_at
     FROM group_messages AS m
     JOIN users AS u ON u.user_id = m.user_id
@@ -259,6 +259,11 @@ router.delete('/:groupId/members/:userId', async (req, res) => {
       }
     }
   })
+  if (req.app.locals.groupChat) {
+    req.app.locals.groupChat
+      .in(`group:${req.groupId}:user:${req.userId}`)
+      .disconnectSockets(true)
+  }
   res.json({ message: 'Jäsenyys päättyi.' })
 })
 
@@ -287,6 +292,7 @@ router.post('/:groupId/messages', async (req, res) => {
     )
     return { ...row, author: req.user.nickname, own: true }
   })
+  req.app.locals.groupChat?.to(`group:${req.groupId}`).emit('chat:changed')
   res.status(201).json({ message })
 })
 
@@ -300,6 +306,7 @@ router.delete('/:groupId/messages/:messageId', async (req, res) => {
     )
     if (!rowCount) fail(404, 'Viestiä ei löytynyt.')
   })
+  req.app.locals.groupChat?.to(`group:${req.groupId}`).emit('chat:changed')
   res.json({ message: 'Viesti poistettiin.' })
 })
 

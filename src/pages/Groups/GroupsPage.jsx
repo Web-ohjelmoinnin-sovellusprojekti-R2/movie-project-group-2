@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../../api'
 import { useAuth } from '../../AuthProvider'
+import Avatar from '../../components/Avatar/Avatar'
 import { GroupForm, GroupsTabs } from './GroupControls'
+import { io } from 'socket.io-client'
 import './Groups.css'
 import './GroupsPage.css'
 
@@ -22,6 +24,33 @@ function GroupDetails({ id }) {
   const [draft, setDraft] = useState('')
   const [editValues, setEditValues] = useState(null)
   const messagesRef = useRef(null)
+
+  const [chatVersion, setChatVersion] = useState(0)
+  const isMember = Boolean(group?.is_member)
+
+  useEffect(() => {
+    if (!isMember) return
+
+    const socket = io(import.meta.env.VITE_API_URL || 'http://localhost:3000', {
+      auth: { groupId: id },
+      transports: ['websocket'],
+      autoConnect: false,
+    })
+
+    const reloadGroup = () => setChatVersion(version => version + 1)
+
+    socket.on('chat:changed', reloadGroup)
+    socket.on('connect', reloadGroup)
+    socket.on('disconnect', reason => {
+      if (reason === 'io server disconnect') reloadGroup()
+    })
+    socket.connect()
+
+    return () => {
+      socket.disconnect()
+    }
+  }, [id, isMember])
+
   let lastMessageId
   if (group) {
     const lastMessage = group.messages.at(-1)
@@ -57,7 +86,7 @@ function GroupDetails({ id }) {
       clearInterval(timer)
       if (controller) controller.abort()
     }
-  }, [path, busy])
+  }, [path, busy, chatVersion])
 
   const editing = Boolean(editValues)
   useEffect(() => {
@@ -257,7 +286,12 @@ function GroupDetails({ id }) {
                 let authorLabel = null
                 if (previousAuthorId !== message.user_id) {
                   messageClass += ' with-author'
-                  authorLabel = <span className="grouppage-author">{authorName}</span>
+                  authorLabel = (
+                    <span className="grouppage-author">
+                      <Avatar nickname={message.author} avatarUrl={message.avatar_url} />
+                      <span>{authorName}</span>
+                    </span>
+                  )
                 }
 
                 let deleteButton = null

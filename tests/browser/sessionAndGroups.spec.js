@@ -60,6 +60,53 @@ test('a group, its settings and its chat survive page reloads', async ({ page, a
   await expect(page.getByRole('log')).toContainText('See you at the cinema!')
 })
 
+test('group chat shows a profile picture or initials beside each sender name', async ({ page, account, browser, baseURL }) => {
+  const owner = await browser.newContext({ baseURL })
+  try {
+    const credentials = { email: `${randomUUID()}@example.test`, password: 'test-password' }
+    const nickname = 'Chat host'
+    const avatarUrl = '/vite.svg'
+    expect((await owner.request.post('/api/auth/register', {
+      data: { nickname, ...credentials },
+    })).status()).toBe(201)
+    expect((await owner.request.post('/api/auth/login', { data: credentials })).status()).toBe(200)
+    expect((await owner.request.patch('/api/auth/me', {
+      data: { email: credentials.email, nickname, avatar_url: avatarUrl },
+    })).status()).toBe(200)
+
+    const created = await owner.request.post('/api/groups', { data: { name: 'Chat club', open_join: true } })
+    expect(created.status()).toBe(201)
+    const { group } = await created.json()
+    const path = `/api/groups/${group.id}`
+    for (const message of ['Hello!', 'Welcome to the group.']) {
+      expect((await owner.request.post(`${path}/messages`, { data: { message_text: message } })).status()).toBe(201)
+    }
+
+    expect((await page.request.post('/api/auth/login', { data: account })).status()).toBe(200)
+    expect((await page.request.post(`${path}/join`)).status()).toBe(200)
+    await page.goto(`/groups/${group.id}`)
+
+    const chat = page.getByRole('log')
+    const hostLabel = chat.locator('.grouppage-author', { hasText: nickname })
+    const hostImage = hostLabel.locator('img')
+    await expect(chat).toContainText('Welcome to the group.')
+    await expect(hostLabel).toHaveCount(1)
+    await expect(hostImage).toHaveAttribute('src', avatarUrl)
+    await expect.poll(() => hostImage.evaluate(image => image.naturalWidth)).toBeGreaterThan(0)
+
+    await page.getByRole('textbox', { name: 'Kirjoita viesti' }).fill('Thanks!')
+    await page.getByRole('button', { name: 'Lähetä' }).click()
+    const ownLabel = chat.locator('.grouppage-author', { hasText: 'Minä' })
+    await expect(ownLabel.getByText('MO', { exact: true })).toBeVisible()
+
+    await page.route('**/vite.svg', route => route.abort())
+    await page.reload()
+    await expect(hostLabel.getByText('CH', { exact: true })).toBeVisible()
+  } finally {
+    await owner.close()
+  }
+})
+
 test('a closed group requires approval before an applicant can enter', async ({ page, account, browser, baseURL }) => {
   const owner = await browser.newContext({ baseURL })
   try {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import axios from 'axios'
 import './movieOwnPage.css'
+import Avatar from '../../components/Avatar/Avatar'
 import { fetchMovieReviews } from '../Reviews/Reviews.jsx'
 import { useTranslation } from 'react-i18next'
 
@@ -13,31 +14,6 @@ function getCreditKey(person) {
   } else {
     return person.id
   }
-}
-
-function ReviewAvatar({ nickname, avatarUrl }) {
-  const [imageError, setImageError] = useState(false)
-
-  useEffect(() => {
-    setImageError(false)
-  }, [avatarUrl])
-
-  const initials = (nickname || '?').slice(0, 2).toUpperCase()
-
-  return (
-    <span className="movie-review-avatar">
-      {avatarUrl && !imageError ? (
-        <img
-          src={avatarUrl}
-          alt={nickname || ''}
-          className="movie-review-avatar-img"
-          onError={() => setImageError(true)}
-        />
-      ) : (
-        <span aria-hidden="true">{initials}</span>
-      )}
-    </span>
-  )
 }
 
 function PersonCard({ person, role }) {
@@ -356,7 +332,7 @@ export function MovieDetails({ movie, reviews, showCredits }) {
             {reviews.map((review) => (
             <li className="movie-reviews-box" key={review.log_id}>
               <div className="movie-review-author">
-                <ReviewAvatar nickname={review.nickname} avatarUrl={review.avatar_url} />
+                <Avatar nickname={review.nickname} avatarUrl={review.avatar_url} alt={review.nickname || ''} />
                 <p className="movie-review-text"> {review.nickname}   {review.created_at?.split('T')[0]} </p>
               </div>
               <p className="movie-review-text">{review.review_text}</p>
