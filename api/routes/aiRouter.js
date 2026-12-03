@@ -92,6 +92,27 @@ function buildUserPrompt(mode,message){
   }
 }
 
+async function fetchMovieTitleFromTmdb(movieId, tmdbToken){
+  if(!tmdbToken){
+    return null
+  }
+  try{
+    const fetchMovie = await fetch(`https://api.themoviedb.org/3/movie/${movieId}?language=en-US`,{
+      headers: { Authorization: `Bearer ${tmdbToken}`, Accept: 'application/json'}, signal: AbortSignal.timeout(4000),
+    })
+    if(!fetchMovie.ok){
+      return null
+    }
+    const data = await fetchMovie.json()
+    return {
+      title: data.title || data.original_title || null,
+      release_year: typeof data.release_date === 'string' && data.release_date.length >= 4 ? Number(data.release_date.slice(0,4)) : null
+    }
+  }catch{
+    return null
+  }
+}
+
 router.post('/assistant', apiLimiter, async (req,res, next) => {
     const apiKey = process.env.GEMINI_API_KEY
     if (!apiKey) {
