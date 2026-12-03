@@ -150,7 +150,6 @@ router.post('/assistant', apiLimiter, async (req,res, next) => {
           movies: [],
         })
       }
-    }
 
     const logs = await Promise.all(
       logsResult.rows.map(async (row) => {
@@ -202,6 +201,7 @@ router.post('/assistant', apiLimiter, async (req,res, next) => {
     if (!response.ok) {
         return res.status(502).json({ error: { message: 'AI-palvelu ei vastannut'}})
     }
+  }
 
     const data = await response.json()
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'
