@@ -80,7 +80,7 @@ function buildSystemInstruction(language) {
       - Only recommend real movies that actually exist.`
 }
 
-function buildUserPrompt(mode,message){
+function buildUserPrompt(mode,message, tasteContext =''){
   if(mode === 'scene') {
     return `The user is trying to recall a forgotten movie from this description/scene: "${message}". Guess the 3 most likely movies and explain in "reason" which detail matches.`
   }
@@ -88,7 +88,9 @@ function buildUserPrompt(mode,message){
     return `The user wants movie recommendations based on this mood or request: "${message}". Suggest 3-4 matching movies.`
   }
   if(mode === 'taste') {
-    return `Recommend 3-4 great movies for the user. Extra request: "${message || 'surprise me'}".`
+    if (mode === 'taste') {
+  return `Here are the user's recent movie ratings:\n${tasteContext}\nRecommend 3-4 new movies that match this taste. Do not recommend any movies already listed above. Extra request: "${message || 'none'}".`
+}
   }
 }
 
@@ -202,7 +204,7 @@ router.post('/assistant', apiLimiter, async (req,res, next) => {
           })),
           {
             role: 'user',
-            parts: [{ text: buildUserPrompt(mode, message) }],
+            parts: [{ text: buildUserPrompt(mode, message, tasteContext) }],
           },
         ],
         generationConfig: {
