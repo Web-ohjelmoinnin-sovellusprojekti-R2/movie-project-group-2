@@ -5,41 +5,70 @@ import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next';
 import "./TwoFA.css"
 import { useEffect, useState } from "react";
+ 
 
-export async default function TwoFA() {
+// const [userCode, setUserCode] = useState({email:"", code:""});
 
-  const { EmailClient } = require("@azure/communication-email");
+export async default function TwoFA({ userEmail = "" }) {
 
-  const connectionString = process.env.ACS_CONNECTION_STRING;
-  const client = new EmailClient(connectionString);
+  const [userCode, setUserCode] = useState({email: userEmail, code: ""});
+  // const [email, setEmail] = useState()
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [sending, setSending] = useState(0)
+  const [success, setSuccess] = useStete("");
+    // setUserCode(...userCode, {email: userEmail, code: testinumero});
 
-
-    const emailMessage = {
-        senderAddress: "DoNotReply@c30235fb-9ea1-498a-98d1-deb1670aa113.azurecomm.net",
-        content: {
-            subject: "Authentication code",
-            plainText: "Hello! this is your authentication code: 0000.",
-            html: `
-			<html>
-				<body>
-					<h1>
-						Hello world via email.
-					</h1>
-				</body>
-			</html>`,
-        },
-        recipients: {
-            to: [{ address: "<to_email>" }],
-        },
-        
-    };
-
-    const poller = await client.beginSend(emailMessage);
-    const result = await poller.pollUntilDone();
+    const handleSubmit = async (e) => {
 
 
+    if(sending === 1){return}
+    setLoading(true)
+    setError(null)
 
-  return (
-    <div>2FA</div>
+    try {
+      const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/2fa`, {email});
+
+      console.log(response.status)
+
+    } catch (err) {
+        setError(err.response?.data?.error?.message || err.message)
+    } finally {
+        setLoading(false)
+    }
+  }
+
+  const handleCheck = async (e) => {
+
+
+    setLoading(true)
+    setError(null)
+
+    try {
+      const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/2fa-verification`, {email, code});
+
+      console.log(response.status)
+      if(response.status===200){
+        setSuccess("Vahvistus onnistui!")
+      }
+
+    } catch (err) {
+        setError(err.response?.data?.error?.message || err.message)
+    } finally {
+        setLoading(false)
+    }
+  }
+// /api/2fa-verification
+  return(
+    <div>
+      <h1>Sähköpostin vahvistus</h1>
+      <button type="button" onClick={handleSubmit; setSending(1)}>Lähetä vahvistuskoodi</button>
+      <form onSubmit={handleCheck}>
+        <label for="quantity">Kirjoita vahvistuskoodisi sähköpostista:</label>
+        <input type="number"/>
+        <input type="submit"/>
+      </form>
+      {success}
+    </div>
   )
 }

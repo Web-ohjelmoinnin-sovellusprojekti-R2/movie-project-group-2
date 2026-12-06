@@ -8,6 +8,7 @@ import argon2 from 'argon2'
 import { z } from 'zod';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet'
+import { EmailClient } from '@azure/communication-email';
 
 import { pool } from './models/db.js'
 import testRouter from './routes/testRouter.js'
@@ -435,15 +436,7 @@ app.get('/api/profile/reviews',requireAuth, async (req, res, next) => {
       'SELECT movie_logs.log_id,movie_logs.user_id, movie_logs.movie_id, movie_logs.rating, movie_logs.review_text, movie_logs.created_at, movie_logs.is_private, users.nickname, users.avatar_url FROM movie_logs JOIN users ON movie_logs.user_id = users.user_id WHERE movie_logs.user_id = $1 ORDER BY movie_logs.log_id DESC',
       [userId]
     )
-    // const movieId = result.rows.movie_id;
-    // const resultNickname = await pool.query(
-    //    'SELECT Users.nickname FROM Movie_logs JOIN Users ON Movie_logs.user_id = Users.user_id WHERE Movie_logs.log_id = $1',
-    //   [result.log_id]
-    // )
-
-    // const url = `https://api.themoviedb.org/3/movie/${encodeURIComponent(movieId)}?language=fi`
-    
-    
+        
     const uniqueMovieIds = [...new Set(result.rows.map((r) => r.movie_id).filter(Boolean))]
     const movieMap = new Map()
 
@@ -535,7 +528,6 @@ async function fetchListMoviePreviews(movieIds) {
           poster_path: movie.poster_path,
         })
       } catch {
-        // Keep lists visible with a cover fallback if TMDB is unavailable.
       }
     }))
   }
@@ -1042,6 +1034,93 @@ app.get('/api/movie/:id', async (req, res, next) => {
 })
 
 
+//2fa
+// const [user2FA, setUser2FA] = useState({email:"", code: ""});
+
+const pendingCodes = new Map();
+const CODE_TTL_MS = 5 * 60 * 1000; 
+const connectionString = process.env.ACS_CONNECTION_STRING;
+
+app.post('/api/2fa', async (req, res) => {
+
+  const {email} = String(req.body || "").trim().toLowerCase();
+  const client = new EmailClient(connectionString);
+
+
+  if(!email){
+    return res.status(400).json({error: "Sähköpostiosoite puuttuu"})
+  }
+
+  const code = String(crypto.randomInt(100000,999999));
+
+  // setUser2FA({email: email, code: code})
+  pendingCodes.set(email, {code, expiresAt: Date.now() + CODE_TTL_MS,});
+
+  const emailMessage = {
+        senderAddress: "DoNotReply@c30235fb-9ea1-498a-98d1-deb1670aa113.azurecomm.net",
+        content: {
+            subject: "hieno testi",
+            plainText: "testataan ominaisuuksia.",
+            html: `
+			<html>
+				<body>
+					<h1>
+						Tässä on koodis: ${code}.
+					</h1>
+				</body>
+			</html>`,
+        },
+        recipients: {
+            to: [{ address: email }],
+        }, 
+    };
+
+  try {
+    const poller = await client.beginSend(emailMessage);
+    const result = await poller.pollUntilDone();    
+    return res.status(200).json({ ok: true });
+
+  } catch (err) {
+    console.log(err)
+    return res.status(500).json({ error: "Sähköpostin lähetys epäonnistui." });
+  }
+
+
+})
+
+app.post('/api/2fa-verification', async (req, res) => {
+  
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const code = String(req.body.code || "").trim();
+
+  // const get2FACode = pendingCodes.get(email);
+
+  const get2FACode = pendingCodes.get(email);
+
+  if(!get2FACode){
+    return res.status(400).json({error: "Vahvistuskoodia ei löytynyt"})
+  }
+  if(get2FACode.code === code){
+    pendingCodes.delete(email);
+    return res.status(200).json({error: "Sähköpostin vahvistus onnistui!"})
+  }
+
+  if(get2FACode.code !== code){
+    return res.status(400).json({error: "Virheellinen vahvistuskoodi"})
+  }
+
+  if (Date.now() > entry.expiresAt) {
+    pendingCodes.delete(email);
+    return res.status(400).json({error: "koodi vanhentunut"})
+  }
+
+  
+
+  // pendingCodes.delete(email);
+
+})
+
+//2fa
 
 
 app.use((req, res, next) => {
