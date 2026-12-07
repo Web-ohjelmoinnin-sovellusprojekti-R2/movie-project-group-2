@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { pool } from '../models/db.js'
 import { parseId } from '../parseId.js'
+import { fetchListMovies, loadListMoviePreviews } from '../services/tmdbListMovies.js'
 
 const router = Router()
 const groupSchema = z.object({
@@ -36,6 +37,13 @@ const messageFeed = `ARRAY(
   ORDER BY recent.id
 )`
 
+function formatListPreviews(rows, movies) {
+  return rows.map(({ preview_movie_ids, ...list }) => ({
+    ...list,
+    preview_movies: preview_movie_ids.map(id => movies.get(id)),
+  }))
+}
+
 function fail(status, message) {
   throw Object.assign(new Error(message), { status })
 }
@@ -45,6 +53,34 @@ function requireAdmin(membership) {
     if (membership.role === 'admin') return
   }
   fail(403, 'Toiminto vaatii ryhmän ylläpitäjän oikeudet.')
+}
+
+function validateListInput(body) {
+  const { title, description = '', is_private = false, movieIds = [] } = body || {}
+  const trimmedTitle = typeof title === 'string' ? title.trim() : ''
+
+  if (!trimmedTitle || trimmedTitle.length > 150) {
+    return { error: 'Listan nimen on oltava 1–150 merkkiä' }
+  }
+  if (typeof description !== 'string' || typeof is_private !== 'boolean') {
+    return { error: 'Virheellinen kuvaus tai näkyvyys' }
+  }
+  if (!Array.isArray(movieIds) || movieIds.some((id) => !Number.isInteger(id) || id <= 0 || id > 2147483647)) {
+    return { error: 'Anna kelvolliset elokuvien ID:t' }
+  }
+
+  return { title: trimmedTitle, description: description.trim(), is_private, movieIds: [...new Set(movieIds)] }
+}
+
+async function insertListItems(client, listId, movieIds) {
+  if (movieIds.length === 0) return
+
+  await client.query(
+    `INSERT INTO list_items (list_id, movie_id)
+     SELECT $1, movie_id FROM unnest($2::integer[]) AS movies(movie_id)
+     ON CONFLICT (list_id, movie_id) DO NOTHING`,
+    [listId, movieIds]
+  )
 }
 
 // Serialize writes for the same group so permissions and capacity stay consistent.
@@ -327,7 +363,157 @@ router.delete('/:groupId/members/:userId', async (req, res) => {
   res.json({ message: 'Jäsenyys päättyi.' })
 })
 
+router.get('/:groupId/lists/:listId', async (req, res) => {
+  const listId = parseId(req.params.listId)
+
+  if (listId === null) {
+    return res.status(400).json({ error: 'Virheellinen listan ID' })
+  }
+
+  const { rows: [membership] } = await pool.query(
+    'SELECT role FROM group_members WHERE group_id = $1 AND user_id = $2',
+    [req.groupId, req.user.user_id]
+  )
+
+  if (!membership) {
+    fail(404, 'Ryhmää ei löytynyt.')
+  }
+
+  const result = await pool.query(
+    `SELECT
+      lists.list_id,
+      lists.title,
+      lists.description,
+      lists.is_private,
+      users.nickname,
+      TRUE AS is_owner,
+      ARRAY(
+        SELECT movie_id
+        FROM list_items
+        WHERE list_id = lists.list_id
+        ORDER BY added_at, movie_id
+      ) AS movie_ids
+    FROM custom_lists AS lists
+    JOIN users
+      ON users.user_id = lists.user_id
+    WHERE lists.list_id = $1
+      AND lists.group_id = $2
+      AND lists.type = 'group_list'`,
+    [listId, req.groupId]
+  )
+
+  if (result.rows.length === 0) {
+    return res.status(404).json({ error: 'Listaa ei löytynyt.' })
+  }
+
+  const { movie_ids, ...list } = result.rows[0]
+
+  const movies = await fetchListMovies(movie_ids)
+
+  res.json({
+    list: {
+      ...list,
+      movies: movie_ids.map(id => movies.get(id))
+    }
+  })
+})
+
+router.put('/:groupId/lists/:listId', async (req, res) => {
+  const listId = parseId(req.params.listId)
+
+  if (listId === null) {
+    return res.status(400).json({ error: 'Virheellinen listan ID' })
+  }
+
+  const input = validateListInput(req.body)
+
+  if (input.error) {
+    return res.status(400).json({ error: input.error })
+  }
+
+  const list = await changeGroup(
+    req,
+    async (client, _group, membership) => {
+      requireAdmin(membership)
+
+      const result = await client.query(
+        `UPDATE custom_lists
+         SET title = $3,
+             description = $4,
+             is_private = $5
+         WHERE list_id = $1
+           AND group_id = $2
+           AND type = 'group_list'
+         RETURNING
+           list_id,
+           user_id,
+           group_id,
+           title,
+           description,
+           is_private`,
+        [
+          listId,
+          req.groupId,
+          input.title,
+          input.description,
+          input.is_private
+        ]
+      )
+
+      const list = result.rows[0]
+
+      if (!list) {
+        fail(404, 'Listaa ei löytynyt.')
+      }
+
+      await client.query(
+        `DELETE FROM list_items
+         WHERE list_id = $1
+         AND NOT (movie_id = ANY($2::integer[]))`,
+        [listId, input.movieIds]
+      )
+
+      await insertListItems(
+        client,
+        listId,
+        input.movieIds
+      )
+
+      return list
+    }
+  )
+
+  res.json({ list })
+})
+
+router.delete('/:groupId/lists/:listId', async (req, res) => {
+  const listId = parseId(req.params.listId)
+
+  if (listId === null) {
+    return res.status(400).json({ error: 'Virheellinen listan ID' })
+  }
+
+  await changeGroup(req, async (client, _group, membership) => {
+    requireAdmin(membership)
+
+    const result = await client.query(
+      `DELETE FROM custom_lists
+       WHERE list_id = $1
+         AND group_id = $2
+         AND type = 'group_list'`,
+      [listId, req.groupId]
+    )
+
+    if (!result.rowCount) {
+      fail(404, 'Listaa ei löytynyt.')
+    }
+  })
+
+  res.json({ message: 'Lista poistettu.' })
+})
+
 router.get('/:groupId/messages', async (req, res) => {
+
   const { rows: [result] } = await pool.query(
     `SELECT ${messageFeed} AS messages
      FROM groups AS g
@@ -338,6 +524,112 @@ router.get('/:groupId/messages', async (req, res) => {
   if (!result) fail(404, 'Ryhmää ei löytynyt.')
   res.json(result.messages)
 })
+
+/**/ 
+router.get('/:groupId/lists', async (req, res) => {
+  const { rows: [membership] } = await pool.query(
+    'SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2',
+    [req.groupId, req.user.user_id]
+  )
+
+  if (!membership) {
+    fail(404, 'Ryhmää ei löytynyt.')
+  }
+
+  const result = await pool.query(
+    `SELECT
+      lists.list_id,
+      lists.user_id,
+      lists.group_id,
+      lists.title,
+      lists.description,
+      lists.is_private,
+      users.nickname,
+      (
+        SELECT COUNT(*)::integer
+        FROM list_items
+        WHERE list_id = lists.list_id
+      ) AS movie_count,
+      ARRAY(
+        SELECT movie_id
+        FROM list_items
+        WHERE list_id = lists.list_id
+        ORDER BY added_at, movie_id
+        LIMIT 3
+      ) AS preview_movie_ids
+    FROM custom_lists AS lists
+    JOIN users
+      ON users.user_id = lists.user_id
+    WHERE lists.group_id = $1
+      AND lists.type = 'group_list'
+    ORDER BY lists.list_id DESC`,
+    [req.groupId]
+  )
+
+  const movieIds = new Set(
+    result.rows.flatMap(list => list.preview_movie_ids)
+  )
+
+  const movies = await loadListMoviePreviews([...movieIds])
+
+  const lists = formatListPreviews(result.rows, movies)
+
+  res.json({ lists })
+})
+/**/
+
+
+router.post('/:groupId/lists', async (req, res) => {
+  const input = validateListInput(req.body)
+
+  if (input.error) {
+    return res.status(400).json({ error: input.error })
+  }
+
+  const list = await changeGroup(req, async (client, _group, membership) => {
+    requireAdmin(membership)
+
+    const result = await client.query(
+      `INSERT INTO custom_lists (
+        user_id,
+        group_id,
+        title,
+        description,
+        is_private,
+        type
+      )
+      VALUES ($1, $2, $3, $4, $5, 'group_list')
+      RETURNING
+        list_id,
+        user_id,
+        group_id,
+        title,
+        description,
+        is_private`,
+      [
+        req.user.user_id,
+        req.groupId,
+        input.title,
+        input.description,
+        input.is_private
+      ]
+    )
+
+    const list = result.rows[0]
+
+    await insertListItems(
+      client,
+      list.list_id,
+      input.movieIds
+    )
+
+    return list
+  })
+
+  res.status(201).json({ list })
+})
+
+
 
 router.post('/:groupId/messages', async (req, res) => {
   const input = messageSchema.safeParse(req.body)

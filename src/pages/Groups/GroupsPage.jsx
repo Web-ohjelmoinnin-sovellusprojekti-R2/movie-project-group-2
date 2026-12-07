@@ -7,6 +7,8 @@ import { GroupForm, GroupsTabs } from './GroupControls'
 import { io } from 'socket.io-client'
 import './Groups.css'
 import './GroupsPage.css'
+import { ListCard } from '../Lists/Lists'
+import '../Lists/Lists.css'
 
 export default function GroupsPage() {
   const { id } = useParams()
@@ -18,12 +20,14 @@ function GroupDetails({ id }) {
   const navigate = useNavigate()
   const path = `/groups/${id}`
   const [group, setGroup] = useState(null)
+  const [groupLists, setGroupLists] = useState([])
   const [loadError, setLoadError] = useState('')
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState('')
   const [editValues, setEditValues] = useState(null)
   const messagesRef = useRef(null)
+ 
 
   const [chatVersion, setChatVersion] = useState(0)
   const isMember = Boolean(group?.is_member)
@@ -93,6 +97,18 @@ function GroupDetails({ id }) {
     const element = messagesRef.current
     if (element) element.scrollTop = element.scrollHeight
   }, [lastMessageId, editing])
+
+  useEffect(() => {
+    if (!group) return
+
+    api(`/groups/${group.id}/lists`)
+      .then(data => {
+        setGroupLists(data.lists || [])
+      })
+      .catch(() => {
+        setGroupLists([])
+      })
+  }, [group?.id])
 
   async function changeGroup(endpoint, options, onSuccess) {
     if (busy) return
@@ -234,10 +250,18 @@ function GroupDetails({ id }) {
     }
 
     let lists = <em>Ei listoja.</em>
-    if (group.lists.length > 0) {
+
+    if (groupLists.length > 0) {
       lists = (
-        <ul className="grouppage-items">
-          {group.lists.map(list => <li key={list.id}>{list.title}</li>)}
+        <ul className="lists-grid">
+          {groupLists.map(list => (
+            <ListCard
+              key={list.list_id}
+              list={list}
+              isOwn
+              linkTo={`/groups/${group.id}/lists/${list.list_id}`}
+            />
+          ))}
         </ul>
       )
     }
@@ -395,9 +419,22 @@ function GroupDetails({ id }) {
         </section>
 
         <section className="grouppage-lists">
-          <h2 className="grouppage-heading">Ryhmän listat</h2>
-          <div className="grouppage-box" tabIndex={0}>{lists}</div>
-        </section>
+
+  <div className="grouppage-heading-row">
+    <h2 className="grouppage-heading">Ryhmän listat</h2>
+
+    {group.is_admin && (
+      <Link to={`/groups/${group.id}/lists/new`}
+        className="lists-create-button"> Luo lista
+      </Link>
+    )}
+  </div>
+
+  <div className="grouppage-box" tabIndex={0}>
+    {lists}
+  </div>
+
+</section>
       </div>
     )
   }

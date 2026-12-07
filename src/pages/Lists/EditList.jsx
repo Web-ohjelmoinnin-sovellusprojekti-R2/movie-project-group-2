@@ -4,9 +4,10 @@ import NewList from './NewList';
 import { useListDetails } from './useListDetails';
 
 export default function EditList() {
-  const { id } = useParams();
+  const { id, groupId } = useParams();
+  const path = groupId ? `/groups/${groupId}/lists/${id}` : undefined;
   const { t, i18n } = useTranslation();
-  const result = useListDetails(id);
+  const result = useListDetails(id, path);
 
   let status;
   if (!result) {
@@ -23,7 +24,7 @@ export default function EditList() {
     <div className="lists-page new-list-page" lang={i18n.resolvedLanguage || 'fi'}>
       <h1>{t('newList.editTitle')}</h1>
       {status}
-      <Link to="/lists">← {t('lists.backToLists')}</Link>
+      <Link to={groupId ? `/groups/${groupId}` : '/lists'}>← {t('lists.backToLists')}</Link>
     </div>
   );
 }

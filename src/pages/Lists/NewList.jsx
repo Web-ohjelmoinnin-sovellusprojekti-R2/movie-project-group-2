@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import axios from 'axios';
-import { useNavigate } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
 import ListPoster from './ListPoster';
 import './Lists.css';
 import './NewList.css';
+
 
 function MovieDetails({ movie }) {
   const { t } = useTranslation();
@@ -31,10 +32,12 @@ function MovieDetails({ movie }) {
 }
 
 export default function NewList({ list }) {
+  const { groupId } = useParams();
+  const isGroupList = Boolean(groupId);
   const { t, i18n } = useTranslation();
   const tmdbLang = i18n.resolvedLanguage === 'en' ? 'en-US' : 'fi-FI';
   const navigate = useNavigate();
-  const listPath = list ? `/lists/${list.list_id}` : '/lists';
+  const listPath = list ? ( isGroupList ? `/groups/${groupId}/lists/${list.list_id}` : `/lists/${list.list_id}`) : ( isGroupList ? `/groups/${groupId}/lists` : '/lists' );
   const saveMethod = list ? 'PUT' : 'POST';
 
   const [title, setTitle] = useState(list?.title ?? '');
@@ -62,6 +65,7 @@ export default function NewList({ list }) {
     setPendingAction('save');
     setSaveError(null);
     try {
+      console.log('listPath:', listPath)
       await api(listPath, {
         method: saveMethod,
         body: JSON.stringify({
@@ -86,7 +90,7 @@ export default function NewList({ list }) {
     setSaveError(null);
     try {
       await api(listPath, { method: 'DELETE' });
-      navigate('/lists', { replace: true });
+      navigate(groupId ? `/groups/${groupId}` : '/lists', { replace: true });
     } catch (err) {
       setSaveError(err.message);
     } finally {

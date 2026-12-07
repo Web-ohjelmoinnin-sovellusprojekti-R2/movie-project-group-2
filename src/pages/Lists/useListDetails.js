@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { api } from '../../api';
 
-export function useListDetails(id) {
+//export function useListDetails(id) {
+export function useListDetails(id, path) {
   const [result, setResult] = useState(null);
 
   useLayoutEffect(() => {
@@ -10,7 +11,8 @@ export function useListDetails(id) {
 
   useEffect(() => {
     const controller = new AbortController();
-    api(`/lists/${encodeURIComponent(id)}`, { signal: controller.signal })
+//api(`/lists/${encodeURIComponent(id)}`, { signal: controller.signal })
+    api(path || `/lists/${encodeURIComponent(id)}`, { signal: controller.signal })
       .then(({ list }) => {
         if (!controller.signal.aborted) {
           setResult({ id, list });

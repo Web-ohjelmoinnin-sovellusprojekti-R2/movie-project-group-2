@@ -78,6 +78,9 @@ function App() {
             <Route path="/lists/:id/edit" element={<EditList />} />
             <Route path="/groups" element={<Groups />} />
             <Route path="/groups/:id" element={<GroupsPage />} />
+            <Route path="/groups/:groupId/lists/new" element={<NewList />} />
+            <Route path="/groups/:groupId/lists/:id" element={<ListDetails />} />
+            <Route path="/groups/:groupId/lists/:id/edit" element={<EditList />} />
             <Route path="/profile" element={<UserPage />} />
             <Route path="/reviews" element={<Reviews />} />
             <Route path="/Reviews/:id" element={<Reviews />} />
