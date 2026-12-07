@@ -26,10 +26,11 @@ const messageFeed = `ARRAY(
   SELECT to_jsonb(recent)
   FROM (
     SELECT m.group_message_id AS id, m.user_id, u.nickname AS author, u.avatar_url,
-           m.message_text, (m.user_id = $1) AS own, m.created_at
+           m.message_text, m.is_system, (m.user_id IS NOT DISTINCT FROM $1) AS own, m.created_at
     FROM group_messages AS m
-    JOIN users AS u ON u.user_id = m.user_id
+    LEFT JOIN users AS u ON u.user_id = m.user_id
     WHERE m.group_id = g.group_id AND m.is_deleted IS NOT TRUE
+      AND (m.is_system OR u.user_id IS NOT NULL)
     ORDER BY m.group_message_id DESC
     LIMIT 100
   ) AS recent
@@ -55,7 +56,8 @@ async function changeGroup(req, change) {
   try {
     await client.query('BEGIN')
     const { rows: [group] } = await client.query(
-      `SELECT is_private IS FALSE AS open_join, COALESCE(max_members, 100) AS max_members
+      `SELECT group_name AS name, description,
+              is_private IS FALSE AS open_join, COALESCE(max_members, 100) AS max_members
        FROM groups WHERE group_id = $1 FOR UPDATE`,
       [groupId],
     )
@@ -73,6 +75,17 @@ async function changeGroup(req, change) {
   } finally {
     client.release()
   }
+}
+
+function addChatNotice(client, groupId, text) {
+  return client.query(
+    'INSERT INTO group_messages (group_id, message_text, is_system) VALUES ($1, $2, TRUE)',
+    [groupId, text],
+  )
+}
+
+function notifyChatChanged(req) {
+  req.app.locals.groupChat?.to(`group:${req.groupId}`).emit('chat:changed')
 }
 
 async function countMembers(client, groupId) {
@@ -181,13 +194,25 @@ router.put('/:groupId', async (req, res) => {
   const input = groupSchema.safeParse(req.body)
   if (!input.success) fail(400, 'Anna ryhmälle 1–50 merkin nimi ja enintään 500 merkin kuvaus.')
   const { name, description, open_join } = input.data
-  await changeGroup(req, async (client, _group, membership) => {
+  const { nickname } = req.user
+  const chatChanged = await changeGroup(req, async (client, group, membership) => {
     requireAdmin(membership)
     await client.query(
       'UPDATE groups SET group_name = $2, description = $3, is_private = $4 WHERE group_id = $1',
       [req.groupId, name, description, !open_join],
     )
+
+    const nameChanged = group.name !== name
+    const descriptionChanged = (group.description ?? '') !== description
+    if (nameChanged) {
+      await addChatNotice(client, req.groupId, `${nickname} vaihtoi ryhmän nimeksi ”${name}”.`)
+    }
+    if (descriptionChanged) {
+      await addChatNotice(client, req.groupId, `${nickname} muutti ryhmän kuvausta.`)
+    }
+    return nameChanged || descriptionChanged
   })
+  if (chatChanged) notifyChatChanged(req)
   res.json({ message: 'Ryhmän muutokset tallennettiin.' })
 })
 
@@ -244,33 +269,38 @@ router.route('/:groupId/join-requests/:userId')
   .delete(resolveJoinRequest)
 
 async function resolveJoinRequest(req, res) {
+  const approved = req.method === 'PUT'
   await changeGroup(req, async (client, group, membership) => {
     requireAdmin(membership)
     const params = [req.groupId, req.userId]
-    const { rowCount } = await client.query(
-      'DELETE FROM group_join_requests WHERE group_id = $1 AND user_id = $2',
+    const { rows: [applicant] } = await client.query(
+      `DELETE FROM group_join_requests AS requests USING users AS u
+       WHERE requests.group_id = $1 AND requests.user_id = $2 AND u.user_id = requests.user_id
+       RETURNING u.nickname`,
       params,
     )
-    if (!rowCount) fail(404, 'Liittymispyyntöä ei löytynyt.')
-    if (req.method === 'PUT') {
+    if (!applicant) fail(404, 'Liittymispyyntöä ei löytynyt.')
+    if (approved) {
       if (await countMembers(client, req.groupId) >= group.max_members) fail(409, 'Ryhmä on täynnä.')
       await client.query('INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)', params)
+      await addChatNotice(client, req.groupId, `${req.user.nickname} hyväksyi käyttäjän ${applicant.nickname} liittymispyynnön.`)
     }
   })
+  if (approved) notifyChatChanged(req)
   res.json({ message: 'Liittymispyyntö käsiteltiin.' })
 }
 
 router.put('/:groupId/members/:userId', async (req, res) => {
   const params = [req.groupId, req.userId]
 
-  await changeGroup(req, async (client, group, membership) => {
+  const added = await changeGroup(req, async (client, group, membership) => {
     requireAdmin(membership)
 
-    const { rowCount: userCount } = await client.query(
-      'SELECT user_id FROM users WHERE user_id = $1 FOR KEY SHARE',
+    const { rows: [candidate] } = await client.query(
+      'SELECT nickname FROM users WHERE user_id = $1 FOR KEY SHARE',
       [req.userId],
     )
-    if (!userCount) fail(404, 'Käyttäjää ei löytynyt.')
+    if (!candidate) fail(404, 'Käyttäjää ei löytynyt.')
 
     const { rowCount: existingCount } = await client.query(
       'SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2',
@@ -284,26 +314,35 @@ router.put('/:groupId/members/:userId', async (req, res) => {
         'INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)',
         params,
       )
+      await addChatNotice(client, req.groupId, `${req.user.nickname} lisäsi käyttäjän ${candidate.nickname} ryhmään.`)
     }
 
     await client.query(
       'DELETE FROM group_join_requests WHERE group_id = $1 AND user_id = $2',
       params,
     )
+    return !existingCount
   })
 
+  if (added) notifyChatChanged(req)
   res.json({ message: 'Jäsen lisättiin ryhmään.' })
 })
 
 router.delete('/:groupId/members/:userId', async (req, res) => {
+  const removingOtherMember = req.userId !== req.user.user_id
   await changeGroup(req, async (client, _group, membership) => {
     if (!membership) fail(404, 'Ryhmää ei löytynyt.')
-    if (req.userId !== req.user.user_id) requireAdmin(membership)
+    if (removingOtherMember) requireAdmin(membership)
     const { rows: [removed] } = await client.query(
-      'DELETE FROM group_members WHERE group_id = $1 AND user_id = $2 RETURNING role',
+      `DELETE FROM group_members AS members USING users AS u
+       WHERE members.group_id = $1 AND members.user_id = $2 AND u.user_id = members.user_id
+       RETURNING members.role, u.nickname`,
       [req.groupId, req.userId],
     )
     if (!removed) fail(404, 'Jäsentä ei löytynyt.')
+    if (removingOtherMember) {
+      await addChatNotice(client, req.groupId, `${req.user.nickname} poisti käyttäjän ${removed.nickname} ryhmästä.`)
+    }
     if (removed.role === 'admin') {
       const { rows: [remaining] } = await client.query(
         `SELECT user_id, role FROM group_members WHERE group_id = $1
@@ -324,6 +363,7 @@ router.delete('/:groupId/members/:userId', async (req, res) => {
       .in(`group:${req.groupId}:user:${req.userId}`)
       .disconnectSockets(true)
   }
+  if (removingOtherMember) notifyChatChanged(req)
   res.json({ message: 'Jäsenyys päättyi.' })
 })
 
@@ -347,12 +387,12 @@ router.post('/:groupId/messages', async (req, res) => {
     const { rows: [row] } = await client.query(
       `INSERT INTO group_messages (group_id, user_id, message_text)
        VALUES ($1, $2, $3)
-       RETURNING group_message_id AS id, user_id, message_text, created_at`,
+       RETURNING group_message_id AS id, user_id, message_text, is_system, created_at`,
       [req.groupId, req.user.user_id, input.data.message_text],
     )
     return { ...row, author: req.user.nickname, own: true }
   })
-  req.app.locals.groupChat?.to(`group:${req.groupId}`).emit('chat:changed')
+  notifyChatChanged(req)
   res.status(201).json({ message })
 })
 
@@ -361,12 +401,12 @@ router.delete('/:groupId/messages/:messageId', async (req, res) => {
     requireAdmin(membership)
     const { rowCount } = await client.query(
       `UPDATE group_messages SET is_deleted = TRUE
-       WHERE group_id = $1 AND group_message_id = $2 AND is_deleted IS NOT TRUE`,
+       WHERE group_id = $1 AND group_message_id = $2 AND is_deleted IS NOT TRUE AND NOT is_system`,
       [req.groupId, req.messageId],
     )
     if (!rowCount) fail(404, 'Viestiä ei löytynyt.')
   })
-  req.app.locals.groupChat?.to(`group:${req.groupId}`).emit('chat:changed')
+  notifyChatChanged(req)
   res.json({ message: 'Viesti poistettiin.' })
 })
 

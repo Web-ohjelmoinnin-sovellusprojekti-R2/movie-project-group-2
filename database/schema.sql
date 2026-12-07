@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS group_messages (
     reply_to_message_id INT REFERENCES group_messages(group_message_id) ON DELETE SET NULL
 );
 
+ALTER TABLE group_messages ADD COLUMN IF NOT EXISTS is_system BOOLEAN NOT NULL DEFAULT FALSE;
+
 CREATE INDEX IF NOT EXISTS idx_group_messages_feed
     ON group_messages (group_id, group_message_id) WHERE is_deleted IS NOT TRUE;
 

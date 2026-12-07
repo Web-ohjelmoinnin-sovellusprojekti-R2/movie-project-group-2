@@ -278,12 +278,11 @@ function GroupDetails({ id }) {
               aria-label="Ryhmän viestit"
             >
               {group.messages.map((message, index) => {
-                const previousMessage = group.messages[index - 1]
-                let previousAuthorId
-                if (previousMessage) {
-                  previousAuthorId = previousMessage.user_id
+                if (message.is_system) {
+                  return <p key={message.id} className="grouppage-notice">{message.message_text}</p>
                 }
 
+                const previousAuthorId = group.messages[index - 1]?.user_id
                 let messageClass = 'grouppage-message other'
                 let authorName = message.author
                 if (message.own) {
