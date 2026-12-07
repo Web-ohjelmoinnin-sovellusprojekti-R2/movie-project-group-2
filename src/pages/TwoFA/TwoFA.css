@@ -1,0 +1,117 @@
+
+.twofa-container {
+  max-width: 460px;
+  margin: 60px auto;
+  padding: 28px;
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-sizing: border-box;
+}
+
+.twofa-container h1 {
+  margin: 0;
+  color: #333;
+  font-size: 24px;
+  text-align: center;
+}
+
+.twofa-send-btn {
+  padding: 10px 22px;
+  background-color: #e9ecef;
+  color: #333;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: bold;
+  transition: background-color 0.2s ease;
+  width: 100%;
+}
+
+.twofa-send-btn:hover:not(:disabled) {
+  background-color: #dde2e6;
+}
+
+.twofa-send-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.twofa-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: white;
+}
+
+.twofa-form label {
+  font-size: 14px;
+  color: white;
+  font-weight: bold;
+}
+
+.twofa-form input[type="text"] {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 16px;
+  color: white;
+  box-sizing: border-box;
+  letter-spacing: 2px;
+  text-align: center;
+}
+
+.twofa-form input[type="text"]:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
+}
+
+.twofa-form input[type="submit"] {
+  padding: 10px 22px;
+  background-color: #007bff;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+  transition: background-color 0.2s ease;
+}
+
+.twofa-form input[type="submit"]:hover:not(:disabled) {
+  background-color: #0056b3;
+}
+
+.twofa-form input[type="submit"]:disabled {
+  background-color: #6c757d;
+  cursor: not-allowed;
+}
+
+.twofa-error {
+  color: rgb(218, 1, 1);
+  font-size: 14px;
+  text-align: center;
+  margin: 0;
+}
+
+.twofa-success {
+  color: #198754;
+  font-size: 14px;
+  font-weight: bold;
+  text-align: center;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .twofa-container {
+    margin: 24px 16px;
+    padding: 20px;
+  }
+}

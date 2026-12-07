@@ -5,24 +5,29 @@ import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next';
 import "./TwoFA.css"
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
+import { useLocation } from "react-router"
+
  
 
 // const [userCode, setUserCode] = useState({email:"", code:""});
 
-export async default function TwoFA({ userEmail = "" }) {
+export default function TwoFA({ userEmail = "" }) {
 
-  const [userCode, setUserCode] = useState({email: userEmail, code: ""});
-  // const [email, setEmail] = useState()
-  const [loading, setLoading] = useState(true)
+  const {state} = useLocation();
+  const [userCode, setUserCode] = useState("");
+  const [email, setEmail] = useState(state?.email)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [sending, setSending] = useState(0)
-  const [success, setSuccess] = useStete("");
+  const [success, setSuccess] = useState("");
+  const navigate = useNavigate();
     // setUserCode(...userCode, {email: userEmail, code: testinumero});
 
     const handleSubmit = async (e) => {
 
 
-    if(sending === 1){return}
+    // if(sending === 1){return}
     setLoading(true)
     setError(null)
 
@@ -39,17 +44,23 @@ export async default function TwoFA({ userEmail = "" }) {
   }
 
   const handleCheck = async (e) => {
-
+    e.preventDefault()
 
     setLoading(true)
     setError(null)
 
     try {
-      const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/2fa-verification`, {email, code});
+      const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/2fa-verification`, {email, userCode});
 
       console.log(response.status)
       if(response.status===200){
         setSuccess("Vahvistus onnistui!")
+
+        navigate('/login', {
+        state: {
+          message: 'register.registered'
+          }
+        });
       }
 
     } catch (err) {
@@ -60,12 +71,12 @@ export async default function TwoFA({ userEmail = "" }) {
   }
 // /api/2fa-verification
   return(
-    <div>
+    <div className="twofa-container">
       <h1>Sähköpostin vahvistus</h1>
-      <button type="button" onClick={handleSubmit; setSending(1)}>Lähetä vahvistuskoodi</button>
-      <form onSubmit={handleCheck}>
-        <label for="quantity">Kirjoita vahvistuskoodisi sähköpostista:</label>
-        <input type="number"/>
+      <button type="button" className="twofa-send-btn" onClick={() => {handleSubmit(); setSending(1);}}>Lähetä vahvistuskoodi</button>
+      <form onSubmit={handleCheck} className="twofa-form">
+        <label>Kirjoita vahvistuskoodisi sähköpostista:</label>
+        <input type="text" onChange={(e) => {setUserCode(e.target.value)}}/>
         <input type="submit"/>
       </form>
       {success}

@@ -1043,7 +1043,8 @@ const connectionString = process.env.ACS_CONNECTION_STRING;
 
 app.post('/api/2fa', async (req, res) => {
 
-  const {email} = String(req.body || "").trim().toLowerCase();
+  const rawEmail = req.body?.email;
+  const email = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
   const client = new EmailClient(connectionString);
 
 
@@ -1091,12 +1092,12 @@ app.post('/api/2fa', async (req, res) => {
 app.post('/api/2fa-verification', async (req, res) => {
   
   const email = String(req.body.email || "").trim().toLowerCase();
-  const code = String(req.body.code || "").trim();
+  const code = String(req.body.userCode || "").trim();
 
   // const get2FACode = pendingCodes.get(email);
 
   const get2FACode = pendingCodes.get(email);
-
+  
   if(!get2FACode){
     return res.status(400).json({error: "Vahvistuskoodia ei löytynyt"})
   }
@@ -1109,7 +1110,7 @@ app.post('/api/2fa-verification', async (req, res) => {
     return res.status(400).json({error: "Virheellinen vahvistuskoodi"})
   }
 
-  if (Date.now() > entry.expiresAt) {
+  if (Date.now() > get2FACode.expiresAt) {
     pendingCodes.delete(email);
     return res.status(400).json({error: "koodi vanhentunut"})
   }

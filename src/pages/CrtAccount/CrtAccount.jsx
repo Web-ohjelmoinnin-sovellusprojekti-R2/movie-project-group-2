@@ -35,12 +35,17 @@ export default function CrtAccount() {
         method: 'POST',
         body: JSON.stringify({ email, nickname, password })
       });
-
-      navigate('/login', {
+    
+      navigate('/TwoFA', {
         state: {
-          message: 'register.registered'
+          email: email
         }
       });
+      // navigate('/login', {
+      //   state: {
+      //     message: 'register.registered'
+      //   }
+      // });
     } catch (err) {
       setError(err.message);
     }
