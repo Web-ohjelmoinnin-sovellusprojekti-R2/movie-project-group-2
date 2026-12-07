@@ -275,7 +275,18 @@ router.post('/assistant', apiLimiter, async (req,res, next) => {
       }
     })
 
-    res.json({reply,movies})
+    const tmdbLang = language === 'en' ? 'en-US' : 'fi-FI'
+    const foundMovies = await Promise.all(movies.map((m) => searchTmdbMovie(m,tmdbLang, process.env.TMDB_READ_TOKEN)))
+    const finalMovies = []
+    const seenIds = new Set()
+    for (const item of foundMovies){
+      if (item && !seenIds.has(item.id)){
+        seenIds.add(item.id)
+        finalMovies.push(item)
+      }
+    }
+
+    res.json({reply,movies: finalMovies})
     }catch (err) {
         if(err.name === 'TimeoutError'){
           return res.status(504).json({error : { message: 'AI-palvelu ei vastannut ajoissa.'}})
