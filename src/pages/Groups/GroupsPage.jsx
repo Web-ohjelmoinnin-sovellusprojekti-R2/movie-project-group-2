@@ -453,24 +453,26 @@ function MemberSearch({ groupId, members, busy, onAdd }) {
   return (
     <fieldset disabled={busy || searching}>
       <label htmlFor="edit-members">Lisää jäseniä</label>
-      <input
-        id="edit-members"
-        className="groups-field"
-        value={query}
-        maxLength={100}
-        placeholder="Hae käyttäjää..."
-        onChange={event => {
-          setQuery(event.target.value)
-          setResult(null)
-        }}
-        onKeyDown={event => {
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            search()
-          }
-        }}
-      />
-      <button type="button" disabled={!query.trim()} onClick={search}>Hae</button>
+      <div className="groups-member-search-row">
+        <input
+          id="edit-members"
+          className="groups-field"
+          value={query}
+          maxLength={100}
+          placeholder="Hae käyttäjää..."
+          onChange={event => {
+            setQuery(event.target.value)
+            setResult(null)
+          }}
+          onKeyDown={event => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              search()
+            }
+          }}
+        />
+        <button type="button" disabled={!query.trim()} onClick={search}>Hae</button>
+      </div>
 
       {searching && <p role="status">Haetaan käyttäjiä…</p>}
       {result?.error && <p role="alert">{result.error}</p>}
