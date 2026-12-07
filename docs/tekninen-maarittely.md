@@ -1,129 +1,348 @@
-# Tekninen määrittely
+# Tekninen määrittely 
 
-## 1. Järjestelmän yleiskuvaus ja arkittehtuuri
-
-### Teknologiapino
-* **Frontend:** React, Vite, CSS (`Azure Static Web Apps`)
-* **Backend:** Node.js, Express REST API
-* **Tietokanta:** PostgreSQL (`Azure Database for PostgreSQL Flexible Server`)
-* **Ulkoiset rajapinnat:** The Movie Database (TMDB)
-* **Kehitysympäristö:** Docker
-* **CI/CD:** GitHub Actions
-
-### Arkkitehtuurikaavio
-
-```mermaid
-flowchart LR
-    User([Käyttäjä]) --> FE["Frontend<br/>React"]
-    FE -->|REST API / JSON| BE[Backend<br/>Node.js & Express]
-    BE -->|SQL| DB[(PostgreSQL)]
-    BE -->|HTTPS| TMDB[TMDB API]
-```
-
-## 2. Käyttöliittymän reitit
-
-- **Julkiset reitit:**
-  - `/` – Etusivu 
-  - `/films` – Elokuvat
-  - `/login` – Kirjautumissivu
-  - `/register` – Rekisteröitymissivu
-- **Suojatut reitit:**
-  - `/lists` – Käyttäjän omat elokuvalistat
-  - `/groups` – Käyttäjäryhmät
-
-## 3. ER Diagram
-```mermaid
----
-config:
-  layout: dagre
-  er:
-    rankSpacing: 140
----
-erDiagram
-    Users{
-        int user_id PK
-        string nickname 
-        string avatar_url
-        string email UK 
-        string password_hash
-        timestamp created_at 
-    }   
-
-    Groups{
-        int group_id PK
-        string group_name
-        boolean is_private
-        int max_members
-        int createdby FK
-        timestamp created_at
-    }
-
-    Group_Members{
-        int group_id PK,FK
-        int user_id
-        string role
-        timestamp joined_at 
-    }
-
-    Group_Messages{
-        int group_message_id PK
-        int group_id FK
-        int user_id FK
-        text message_text
-        timestamp created_at
-        boolean is_deleted
-        int reply_to_message_id FK
-    }
-
-    Movie_logs{
-        int log_id PK
-        int user_id FK
-        int movie_id FK
-        date watch_date
-        decimal rating
-        text review_text 
-        boolean is_rewatch 
-        boolean is_private
-        timestamp created_at
-    }
-
-    Custom_Lists{
-        int list_id PK
-        int user_id FK
-        int group_id FK
-        string title
-        text description
-        boolean is_private
-        string type
-        timestamp created_at
-    }
-
-    List_Items{
-        int list_id PK,FK
-        int movie_id FK
-        timestamp added_at
-    }
  
 
-    Movie_Cache{
-        int movie_id PK
-        string title
-        string poster_path
-        int release_year
-        timestamp cached_at
-    }
-    
-    Revoked_Tokens{
-        string jti PK
-        timestamptz expires_at
-    }
+## 1. Järjestelmän yleiskuvaus ja arkkitehtuuri 
 
-    Users ||--o{ Group_Members : ""
-    Groups ||--o{ Group_Members : ""
-    Groups ||--o{ Group_Messages : ""
-    Users ||--o{ Group_Messages : ""
-    Users ||--o{ Movie_logs : ""
-    Users ||--o{ Custom_Lists : ""
-    Groups ||--o{ Custom_Lists : ""
-    Custom_Lists ||--o{ List_Items : ""
-```
+ 
+
+### Teknologiapino 
+
+* **Frontend:** React, Vite, CSS (`Azure Static Web Apps`), Bootstrap 
+
+* **Backend:** Node.js, Express REST API, Axios, Socket.io, Azure App Service, Azure Email Communication Service, Azure communication service 
+
+* **Tietokanta:** PostgreSQL (`Azure Database for PostgreSQL Flexible Server`) 
+
+* **Ulkoiset rajapinnat:** The Movie Database (TMDB), Google Gemini API 
+
+* **Kehitysympäristö:** Docker 
+
+* **CI/CD:** GitHub Actions 
+
+* **Kielituki:** i18next, react-i18next(Suomi, Englanti) 
+
+* **Tietoturva:** Zod, Helmet, JWT, Argon2, cookie-parser, express-rate-limit 
+
+* **Testaus:** node:test, node:assert/strict, Playwright, PGlite 
+
+ 
+
+ 
+
+### Arkkitehtuurikaavio 
+
+ 
+
+```mermaid 
+
+flowchart LR 
+
+    User([Käyttäjä]) --> FE["Frontend<br/>React"] 
+
+    FE -->|REST API / JSON| BE[Backend<br/>Node.js & Express] 
+
+    BE -->|SQL| DB[(PostgreSQL)] 
+
+    BE -->|HTTPS| TMDB[TMDB API]          
+
+    BE -->|HTTPS| Gemini[Google Gemini API]			 
+
+``` 
+
+ 
+
+## 2. Käyttöliittymän reitit 
+
+ 
+
+- **Julkiset reitit:** 
+
+  - `/` – Etusivu  
+
+  - `/films` – Elokuvat 
+
+  - `/login` – Kirjautumissivu 
+
+  - `/register` – Rekisteröitymissivu 
+
+  - `/movieOwnPage/:id` – Elokuvan oma sivu 
+
+  - `/movieOwnPage/:id/cast` – Elokuvan näyttelijät ja työryhmä 
+
+  - `/personOwnPage/:id` – Nättelijän oma sivu 
+
+  - `/personOwnPage/:id/movies` – Nättelijän omat elokuvan roolit 
+
+  - `/lists` – Elokuvan listat 
+
+  - `/lists/:id` – Elokuvalistan tiedot, julkiset kaikille, yksityiset vain omistajalle 
+
+  - `/TwoFA` – Sähköposti varmennus 
+
+ 
+
+- **Suojatut reitit:** 
+
+  - `/lists/new` – Uuden elokuvalistan luonti 
+
+  - `/lists/:id/edit` – Elokuvalistan muokkaus 
+
+  - `/groups` – Käyttäjäryhmät 
+
+  - `/profile` – Profiili 
+
+  - `/reviews` – Arvostelun tekeminen 
+
+  - `/reviews/:id` – Arvostelun tekeminen tietystä elokuvasta 
+
+  - `/reviewsButton` – Arvosteltavan elokuvan haku työkalu 
+
+ 
+
+ 
+
+ 
+
+ 
+
+## 3. ER Diagram 
+
+```mermaid 
+
+--- 
+
+config: 
+
+  layout: dagre 
+
+  er: 
+
+    rankSpacing: 140 
+
+--- 
+
+erDiagram 
+
+    Users{ 
+
+        int user_id PK 
+
+        string nickname  
+
+        string avatar_url 
+
+        string email UK  
+
+        boolean is_verified 
+
+        string password_hash 
+
+        timestamp created_at  
+
+    }    
+
+ 
+
+    Groups{ 
+
+        int group_id PK 
+
+        string group_name 
+
+        boolean is_private 
+
+        int max_members 
+
+        int createdby FK 
+
+        timestamp created_at 
+
+    } 
+
+ 
+
+    Group_Members{ 
+
+        int group_id PK,FK 
+
+        int user_id PK,FK 
+
+        string role 
+
+        timestamp joined_at  
+
+    } 
+
+ 
+
+    Group_Messages{ 
+
+        int group_message_id PK 
+
+        int group_id FK 
+
+        int user_id FK 
+
+        text message_text 
+
+        timestamp created_at 
+
+        boolean is_deleted 
+
+        int reply_to_message_id FK 
+
+    } 
+
+ 
+
+    Movie_logs{ 
+
+        int log_id PK 
+
+        int user_id FK 
+
+        int movie_id 
+
+        date watch_date 
+
+        decimal rating 
+
+        text review_text  
+
+        boolean is_rewatch  
+
+        boolean is_private 
+
+        timestamp created_at 
+
+    } 
+
+ 
+
+    Custom_Lists{ 
+
+        int list_id PK 
+
+        int user_id FK 
+
+        int group_id FK 
+
+        string title 
+
+        text description 
+
+        boolean is_private 
+
+        string type 
+
+        timestamp created_at 
+
+    } 
+
+ 
+
+    List_Items{ 
+
+        int list_id PK,FK 
+
+        int movie_id 
+
+        timestamp added_at 
+
+    } 
+
+  
+
+ 
+
+    Movie_Cache{ 
+
+        int movie_id PK 
+
+        string title 
+
+        string poster_path 
+
+        int release_year 
+
+        timestamp cached_at 
+
+    } 
+
+     
+
+    Revoked_Tokens{ 
+
+        string jti PK 
+
+        timestamptz expires_at 
+
+    } 
+
+ 
+
+    Users ||--o{ Group_Members : "" 
+
+    Groups ||--o{ Group_Members : "" 
+
+    Groups ||--o{ Group_Messages : "" 
+
+    Users ||--o{ Group_Messages : "" 
+
+    Users ||--o{ Movie_logs : "" 
+
+    Users ||--o{ Custom_Lists : "" 
+
+    Groups ||--o{ Custom_Lists : "" 
+
+    Custom_Lists ||--o{ List_Items : "" 
+
+``` 
+
+ 
+
+## 4. Tietoturva 
+
+* **Tunnistautuminen:** Salasanat Argon2; istunto HttpOnly, Secure, SameSite. JWT HS256, 30 min. Uloskirjautuessa revoked_tokens. 
+
+* **Validointi ja SQL:** Kaikki syötteet Zod-kirjastolla ja SQL-kyselyt ovat parametrisoituja ($1, $2). 
+
+* **Suojausotsakkeet ja rajat:** Helmet, CSP, HSTS, X-Content-Type-Options, Cache-Control: no-store. Rajattu CORS ja express-rate-limit. 
+
+* **Tietokanta:** Sovellus käyttää vähimpien oikeuksien käyttäjää (movie_app) pääkäyttäjän sijaan. Azuren automaattiset varmuuskopiot ovat käytössä. 
+
+* **Salaisuudet:** Avaimet ja salasanat pidetään vain .env-tiedostossa ja Azuren ympäristömuuttujissa. Gitissä .env.example 
+
+ 
+
+ 
+
+## 5. REST API-rajapinta 
+
+ 
+
+| Metodi | Polku | Kuvaus | Vaatii kirjautumisen | 
+| --- | --- | --- | --- | 
+| `GET` | `/api/health` | Palvelimen ja tietokannan tilan tarkistus | Ei | 
+| `POST` | `/api/auth/register` | Uuden käyttäjän rekisteröinti | Ei | 
+| `POST` | `/api/auth/login` | Sisäänkirjautuminen ja istuntoevästeen luonti | Ei | 
+| `POST` | `/api/auth/logout` | Uloskirjautuminen ja tokenin mitätöinti | Ei | 
+| `GET` / `PATCH` | `/api/auth/me` | Oman profiilin haku ja päivitys | Kyllä | 
+| `GET` | `/api/movies/popular` | Suosituimmat elokuvat (TMDB) | Ei | 
+| `GET` | `/api/movies/:id` | Elokuvan tarkemmat tiedot ja näyttelijät (TMDB) | Ei | 
+| `GET` | `/api/people/:id` | Näyttelijän/ohjaajan tiedot ja filmografia (TMDB) | Ei | 
+| `GET` | `/api/search` | Elokuvahaku hakusanalla (TMDB) | Ei | 
+| `GET` | `/api/discover/movie` | Elokuvien suodatus genren, vuoden ja järjestyksen mukaan | Ei | 
+| `GET` | `/api/reviews/recent` | Viimeisimmät julkiset arvostelut | Ei | 
+| `GET` | `/api/:id/reviews` | Elokuvan arvostelut | Ei | 
+| `POST` | `/api/review` | Uuden arvostelun lisääminen | Kyllä | 
+| `GET` | `/api/lists/recent` | Viimeisimmät julkiset listat | Ei | 
+| `GET` / `POST` | `/api/lists` | Omat ja julkiset listat / uuden listan luonti | Kyllä | 
+| `GET` / `PUT` / `DELETE` | `/api/lists/:id` | Listan katselu, muokkaus ja poisto | Kyllä | 
+| `GET` / `POST` | `/api/watchlist` | Katselulistan haku ja elokuvan lisäys | Kyllä | 
+| `POST` | `/api/ai/assistant` | AI-elokuva-avustaja (`scene`, `mood`, `taste`) | Vain `taste` | 
+
+ 
+
+ 
