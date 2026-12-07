@@ -69,6 +69,32 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     const removed = await remove(target, admin)
     assert.ok([200, 204].includes(removed.status), `remove member returned ${removed.status}`)
     assert.ok([403, 404].includes((await chat(member)).status))
+    const remainingChat = await chat(secondMember)
+    assert.deepEqual(remainingChat.data.map(row => row.message_text), [
+      message,
+      'host poisti käyttäjän guest-member ryhmästä.',
+    ])
+    assert.equal(remainingChat.data[1].is_system, true)
+  })
+
+  test('adding a member records one notice even when the request is retried', async () => {
+    const newcomer = await api.signIn('invited-member')
+    const add = user => api.request(`${groupPath}/members/${newcomer.id}`, {
+      method: 'PUT', cookie: user.cookie,
+    })
+    assert.equal((await add(member)).status, 403)
+    assert.equal((await add(admin)).status, 200)
+    assert.equal((await add(admin)).status, 200)
+
+    const response = await chat(newcomer)
+    assert.equal(response.status, 200)
+    assert.deepEqual(response.data.map(row => [row.message_text, row.is_system]), [
+      [message, false],
+      ['host lisäsi käyttäjän invited-member ryhmään.', true],
+    ])
+    const notice = response.data[1]
+    assert.equal(notice.own, false)
+    assert.equal((await remove(`messages/${notice.id}`, admin)).status, 404)
   })
 
   test('only an admin can moderate another member’s message', async () => {
@@ -125,8 +151,10 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     assert.equal((await send('Hello!')).status, 201)
     const group = (await api.request(path, { cookie: member.cookie })).data.group
     assert.equal(group.members.length, 2)
-    assert.equal(group.messages[0].message_text, 'Hello!')
-    assert.equal(group.messages[0].own, true)
+    assert.deepEqual(group.messages.map(row => [row.message_text, row.is_system, row.own]), [
+      ['host hyväksyi käyttäjän guest-member liittymispyynnön.', true, false],
+      ['Hello!', false, true],
+    ])
     assert.deepEqual(group.join_requests, [])
   })
 
@@ -135,6 +163,7 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     const settings = { name: 'New name', description: 'Updated', open_join: true }
     assert.equal((await update(member, settings)).status, 403)
     assert.equal((await update(admin, { ...settings, name: ' '.repeat(5) })).status, 400)
+    assert.equal((await update(admin, settings)).status, 200)
     assert.equal((await update(admin, settings)).status, 200)
 
     const newcomer = await api.signIn('newcomer')
@@ -151,6 +180,11 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     assert.equal(detail.status, 200)
     assert.equal(detail.data.group.name, settings.name)
     assert.equal(detail.data.group.description, settings.description)
+    assert.deepEqual(detail.data.group.messages.map(row => [row.message_text, row.is_system]), [
+      [message, false],
+      ['host vaihtoi ryhmän nimeksi ”New name”.', true],
+      ['host muutti ryhmän kuvausta.', true],
+    ])
   })
 
   test('an admin can leave and the group stays discoverable until its last member leaves', async () => {

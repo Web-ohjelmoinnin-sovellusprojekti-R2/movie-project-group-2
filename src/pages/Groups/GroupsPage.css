@@ -179,6 +179,20 @@
   color: #333;
 }
 
+.grouppage-notice {
+  align-self: center;
+  max-width: 90%;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background-color: #dcdcdc;
+  color: #404040;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .grouppage-chat-form {
   display: flex;
   gap: 8px;

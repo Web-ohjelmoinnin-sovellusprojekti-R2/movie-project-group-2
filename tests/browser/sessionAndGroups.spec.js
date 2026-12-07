@@ -49,6 +49,7 @@ test('a group, its settings and its chat survive page reloads', async ({ page, a
   await expect(page.getByRole('heading', { name: 'Muokkaa ryhmää' })).toBeVisible()
   await expect(iconLabel).toHaveCount(0)
   await expect(iconPlaceholder).toHaveCount(0)
+  await page.getByRole('textbox', { name: 'Nimi' }).fill('Friday cinema club')
   await page.getByRole('textbox', { name: 'Kuvaus' }).fill('We meet on Fridays.')
   await page.getByRole('button', { name: 'Tallenna muutokset' }).click()
   await expect(page.getByText('We meet on Fridays.')).toBeVisible()
@@ -57,7 +58,14 @@ test('a group, its settings and its chat survive page reloads', async ({ page, a
   await expect(page.getByRole('log')).toContainText('See you at the cinema!')
   await page.reload()
   await expect(page.getByText('We meet on Fridays.')).toBeVisible()
-  await expect(page.getByRole('log')).toContainText('See you at the cinema!')
+  const chat = page.getByRole('log')
+  const notices = chat.locator('.grouppage-notice')
+  await expect(notices).toHaveText([
+    /vaihtoi ryhmän nimeksi ”Friday cinema club”\./,
+    /muutti ryhmän kuvausta\./,
+  ])
+  await expect(chat).toContainText('See you at the cinema!')
+  await expect(chat.getByRole('button', { name: /Poista viesti/ })).toHaveCount(1)
 })
 
 test('a group admin can add someone by nickname and give them immediate room access', async ({ page, account, browser, baseURL }) => {
@@ -87,7 +95,8 @@ test('a group admin can add someone by nickname and give them immediate room acc
     await add.click()
     await expect(add).toHaveCount(0)
     await page.getByRole('button', { name: 'Hylkää muutokset' }).click()
-    await expect(page.getByRole('button', { name: `Poista ryhmästä ${nickname}` })).toBeVisible()
+    const remove = page.getByRole('button', { name: `Poista ryhmästä ${nickname}` })
+    await expect(remove).toBeVisible()
 
     const guestPage = await guest.newPage()
     await guestPage.goto('/groups')
@@ -95,6 +104,11 @@ test('a group admin can add someone by nickname and give them immediate room acc
     await guestPage.getByRole('textbox', { name: 'Kirjoita viesti' }).fill('Hello from Anna!')
     await guestPage.getByRole('button', { name: 'Lähetä' }).click()
     await expect(guestPage.getByRole('log')).toContainText('Hello from Anna!')
+    await expect(guestPage.getByRole('log')).toContainText(`lisäsi käyttäjän ${nickname} ryhmään.`)
+
+    page.once('dialog', dialog => dialog.accept())
+    await remove.click()
+    await expect(page.getByRole('log')).toContainText(`poisti käyttäjän ${nickname} ryhmästä.`)
   } finally {
     await guest.close()
   }

@@ -302,12 +302,11 @@ function GroupDetails({ id }) {
               aria-label="Ryhmän viestit"
             >
               {group.messages.map((message, index) => {
-                const previousMessage = group.messages[index - 1]
-                let previousAuthorId
-                if (previousMessage) {
-                  previousAuthorId = previousMessage.user_id
+                if (message.is_system) {
+                  return <p key={message.id} className="grouppage-notice">{message.message_text}</p>
                 }
 
+                const previousAuthorId = group.messages[index - 1]?.user_id
                 let messageClass = 'grouppage-message other'
                 let authorName = message.author
                 if (message.own) {
@@ -491,24 +490,26 @@ function MemberSearch({ groupId, members, busy, onAdd }) {
   return (
     <fieldset disabled={busy || searching}>
       <label htmlFor="edit-members">Lisää jäseniä</label>
-      <input
-        id="edit-members"
-        className="groups-field"
-        value={query}
-        maxLength={100}
-        placeholder="Hae käyttäjää..."
-        onChange={event => {
-          setQuery(event.target.value)
-          setResult(null)
-        }}
-        onKeyDown={event => {
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            search()
-          }
-        }}
-      />
-      <button type="button" disabled={!query.trim()} onClick={search}>Hae</button>
+      <div className="groups-member-search-row">
+        <input
+          id="edit-members"
+          className="groups-field"
+          value={query}
+          maxLength={100}
+          placeholder="Hae käyttäjää..."
+          onChange={event => {
+            setQuery(event.target.value)
+            setResult(null)
+          }}
+          onKeyDown={event => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              search()
+            }
+          }}
+        />
+        <button type="button" disabled={!query.trim()} onClick={search}>Hae</button>
+      </div>
 
       {searching && <p role="status">Haetaan käyttäjiä…</p>}
       {result?.error && <p role="alert">{result.error}</p>}
