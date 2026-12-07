@@ -119,13 +119,18 @@ async function readSession(token) {
   }
 }
 
-async function requireAuth(req, res, next) {
-  const { user, error } = await readSession(req.cookies[cookieName])
-  if (error) return res.status(401).json({ error })
+function sessionAuth({ optional = false } = {}) {
+  return async (req, res, next) => {
+    const { user, error } = await readSession(req.cookies[cookieName])
+    if (error && !optional) return res.status(401).json({ error })
 
-  req.user = user
-  next()
+    if (user) req.user = user
+    next()
+  }
 }
+
+const requireAuth = sessionAuth()
+const optionalAuth = sessionAuth({ optional: true })
 
 app.use('/', testRouter)
 
@@ -578,7 +583,9 @@ app.get('/api/lists/recent', async (req, res, next) => {
   }
 })
 
-app.get('/api/lists', requireAuth, async (req, res, next) => {
+app.get('/api/lists', optionalAuth, async (req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  const viewerId = req.user?.user_id ?? null
   const movieId = parseId(req.query.movieId)
   if (req.query.movieId !== undefined && movieId === null) {
     return res.status(400).json({ error: 'Virheellinen elokuvan ID' })
@@ -596,12 +603,15 @@ app.get('/api/lists', requireAuth, async (req, res, next) => {
        FROM custom_lists AS lists
        JOIN users ON users.user_id = lists.user_id
        WHERE lists.group_id IS NULL
-         AND (lists.user_id = $1 OR lists.is_private = false)
+         AND (lists.user_id = $1 OR (
+           lists.is_private IS FALSE
+           AND ($1::integer IS NOT NULL OR lists.type = 'custom' OR lists.type IS NULL)
+         ))
          AND ($2::integer IS NULL OR EXISTS (
            SELECT 1 FROM list_items WHERE list_id = lists.list_id AND movie_id = $2
          ))
        ORDER BY lists.list_id DESC`,
-      [req.user.user_id, movieId]
+      [viewerId, movieId]
     )
     const movieIds = new Set(result.rows.flatMap((list) => list.preview_movie_ids))
     if (movieId !== null) movieIds.add(movieId)
@@ -609,8 +619,8 @@ app.get('/api/lists', requireAuth, async (req, res, next) => {
     const lists = formatListPreviews(result.rows, movies)
 
     res.json({
-      ownLists: lists.filter((list) => list.user_id === req.user.user_id),
-      communityLists: lists.filter((list) => list.user_id !== req.user.user_id),
+      ownLists: lists.filter((list) => list.user_id === viewerId),
+      communityLists: lists.filter((list) => list.user_id !== viewerId),
       ...(movieId === null ? {} : { movie: movies.get(movieId) }),
     })
   } catch (err) {
@@ -618,7 +628,9 @@ app.get('/api/lists', requireAuth, async (req, res, next) => {
   }
 })
 
-app.get('/api/lists/:id', requireAuth, async (req, res, next) => {
+app.get('/api/lists/:id', optionalAuth, async (req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  const viewerId = req.user?.user_id ?? null
   const listId = parseId(req.params.id)
   if (listId === null) {
     return res.status(400).json({ error: 'Virheellinen listan ID' })
@@ -627,7 +639,7 @@ app.get('/api/lists/:id', requireAuth, async (req, res, next) => {
   try {
     const result = await pool.query(
       `SELECT lists.list_id, lists.title, lists.description, lists.is_private, users.nickname,
-              lists.user_id = $2 AS is_owner,
+              COALESCE(lists.user_id = $2, false) AS is_owner,
               ARRAY(
                 SELECT movie_id FROM list_items WHERE list_id = lists.list_id
                 ORDER BY added_at, movie_id
@@ -636,8 +648,11 @@ app.get('/api/lists/:id', requireAuth, async (req, res, next) => {
        JOIN users ON users.user_id = lists.user_id
        WHERE lists.list_id = $1
          AND lists.group_id IS NULL
-         AND (lists.user_id = $2 OR lists.is_private = false)`,
-      [listId, req.user.user_id]
+         AND (lists.user_id = $2 OR (
+           lists.is_private IS FALSE
+           AND ($2::integer IS NOT NULL OR lists.type = 'custom' OR lists.type IS NULL)
+         ))`,
+      [listId, viewerId]
     )
 
     if (result.rows.length === 0) {

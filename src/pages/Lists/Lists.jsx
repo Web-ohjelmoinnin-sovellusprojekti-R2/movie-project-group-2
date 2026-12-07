@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
+import { useAuth } from '../../AuthProvider';
 import ListPoster from './ListPoster';
 import './Lists.css';
 import './ListDetails.css';
@@ -103,26 +104,31 @@ export function RecentLists() {
 
 export default function Lists() {
   const { t, i18n } = useTranslation();
+  const { user, loading: authLoading } = useAuth();
   const result = useLists();
   const { ownLists = [], communityLists = [] } = result?.data ?? {};
   const loading = result === null;
   const error = result?.error;
+  let ownListsHeading = 'lists.ownLists';
+  if (!authLoading && !user) {
+    ownListsHeading = 'lists.signInToViewOwnLists';
+  } else if (user && !loading && !error && ownLists.length === 0) {
+    ownListsHeading = 'lists.noOwnLists';
+  }
 
   return (
     <div className="lists-page" lang={i18n.resolvedLanguage || 'fi'}>
       <section className="lists-own" aria-labelledby="lists-own-title">
         <div className="lists-empty-state">
-          <h1 id="lists-own-title">
-            {!loading && !error && ownLists.length === 0 ? t('lists.noOwnLists') : t('lists.ownLists')}
-          </h1>
-          <Link to="/lists/new" className="lists-create-button">
-            {t('lists.createOwnList')}
-          </Link>
+          <h1 id="lists-own-title">{t(ownListsHeading)}</h1>
+          {!authLoading && (
+            <Link to={user ? '/lists/new' : '/register'} className="lists-create-button">
+              {t('lists.createOwnList')}
+            </Link>
+          )}
         </div>
 
-        {loading && <p role="status">{t('lists.loading')}</p>}
-        {error && <p role="alert">{error}</p>}
-        {ownLists.length > 0 && (
+        {user && ownLists.length > 0 && (
           <ul className="lists-grid">
             {ownLists.map((list) => (
               <ListCard key={list.list_id} list={list} isOwn />
@@ -133,6 +139,8 @@ export default function Lists() {
 
       <section className="lists-community" aria-labelledby="lists-community-title">
         <h2 id="lists-community-title">{t('lists.communityLists')}</h2>
+        {loading && <p role="status">{t('lists.loading')}</p>}
+        {error && <p role="alert">{error}</p>}
 
         {!loading && !error && communityLists.length === 0 && (
           <p>{t('lists.noCommunityLists')}</p>

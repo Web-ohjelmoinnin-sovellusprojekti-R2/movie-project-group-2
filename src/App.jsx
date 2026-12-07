@@ -61,6 +61,8 @@ function App() {
           <Route path="/login" element={<SignIn />} />
           <Route path="/register" element={<CrtAccount />} />
           <Route path="/lists" element={<Lists />} />
+          <Route path="/lists/:id" element={<ListDetails />} />
+          <Route path="/movieownpage/:id/lists" element={<MovieLists />} />
           <Route
             path="/movieownpage/:id"
             element={<MovieOwnPage />}
@@ -71,10 +73,7 @@ function App() {
 
     
           <Route element = {<ProtectedRoute />}>
-            <Route path="/movieownpage/:id/lists" element={<MovieLists />} />
-            <Route path="/lists" element={<Lists />} />
             <Route path="/lists/new" element={<NewList />} />
-            <Route path="/lists/:id" element={<ListDetails />} />
             <Route path="/lists/:id/edit" element={<EditList />} />
             <Route path="/groups" element={<Groups />} />
             <Route path="/groups/:id" element={<GroupsPage />} />
