@@ -174,7 +174,7 @@ useEffect(() => {
 
       <div>
         {/* rating: {rating} review: {review} id:{id} */}
-      <button className="cancel" onClick={() => navigate(-1)}>Peruuta</button>
+      <button className="cancel" onClick={() => navigate('/films')}>Peruuta</button>
 
       <button type="submit">{t('reviews.submit')}
 
