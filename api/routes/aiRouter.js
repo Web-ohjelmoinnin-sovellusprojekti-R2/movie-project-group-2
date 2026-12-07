@@ -180,12 +180,12 @@ router.post('/assistant', apiLimiter, async (req,res, next) => {
         }
 
       const logsResult = await pool.query(
-        `SELECT ml.movie_id, ml.rating, ml.review_text, ml.is_rewatch, mc.title, mc.release_year FROM movie_logs ml
-         LEFT JOIN movie_cache mc ON mc.movie_id = ml.movie_id
-         WHERE ml.user_id = $1
-         ORDER BY ml.created_at DESC, ml.log_id DESC LIMIT 15`,
-        [userId]
-      )
+        `SELECT movie_logs.movie_id, movie_logs.rating, movie_logs.is_rewatch,
+        movie_cache.title, movie_cache.release_year FROM movie_logs
+        LEFT JOIN movie_cache ON movie_cache.movie_id = movie_logs.movie_id
+        WHERE movie_logs.user_id = $1
+        ORDER BY movie_logs.created_at DESC
+        LIMIT 15`,[userId])
 
       if (logsResult.rows.length === 0) {
         return res.json({
