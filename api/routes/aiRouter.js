@@ -93,7 +93,7 @@ function buildUserPrompt(mode,message, tasteContext =''){
 }
   }
 }
-
+//получает айди фильма и узнает у тмбд какой именно фильм
 async function fetchMovieTitleFromTmdb(movieId, tmdbToken){
   if(!tmdbToken){
     return null
@@ -114,7 +114,7 @@ async function fetchMovieTitleFromTmdb(movieId, tmdbToken){
     return null
   }
 }
-
+//ищет фильм по ответу гемини в базе тмдб
 async function searchTmdbMovie(movie, tmdbLang, tmdbToken){
   if(!tmdbToken){
     return null
