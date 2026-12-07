@@ -129,7 +129,7 @@ useEffect(() => {
       console.log(response.status)
       if(response.status === 201 || response.status === 200){
           setReviewSuccess(true);
-          setTimeout(() => {navigate(-1);}, 1000); 
+          setTimeout(() => {navigate('/films');}, 1000); 
 
       }
       console.log('Arvostelu luotu!.');

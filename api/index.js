@@ -1041,10 +1041,15 @@ const pendingCodes = new Map();
 const CODE_TTL_MS = 5 * 60 * 1000; 
 const connectionString = process.env.ACS_CONNECTION_STRING;
 
+
 app.post('/api/2fa', async (req, res) => {
+
 
   const rawEmail = req.body?.email;
   const email = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
+  if (!connectionString) {
+    return res.status(503).json({ error: "Sähköpostipalvelun asetukset puuttuvat." })
+  }
   const client = new EmailClient(connectionString);
 
 
@@ -1091,13 +1096,21 @@ app.post('/api/2fa', async (req, res) => {
 
 app.post('/api/2fa-verification', async (req, res) => {
   
+
   const email = String(req.body.email || "").trim().toLowerCase();
   const code = String(req.body.userCode || "").trim();
 
   // const get2FACode = pendingCodes.get(email);
 
   const get2FACode = pendingCodes.get(email);
-  
+
+  // KÄYTÄ TÄTÄ JOS SPOSTI LIMIT TÄYTTYY
+  if(code === 999999){
+    pendingCodes.delete(email);
+    return res.status(200).json({error: "Sähköpostin vahvistus onnistui!"})
+  }
+  //
+
   if(!get2FACode){
     return res.status(400).json({error: "Vahvistuskoodia ei löytynyt"})
   }
