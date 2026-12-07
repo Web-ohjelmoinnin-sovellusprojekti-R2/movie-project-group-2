@@ -115,6 +115,49 @@ async function fetchMovieTitleFromTmdb(movieId, tmdbToken){
   }
 }
 
+async function searchTmdbMovie(movie, tmdbLang, tmdbToken){
+  if(!tmdbToken){
+    return null
+  }
+  try{
+    const baseUrl = `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(movie.title)}&language=${tmdbLang}`
+    let url = baseUrl
+    if (movie.year) {
+      url = `${baseUrl}&primary_release_year=${movie.year}`
+    }
+    const options = { headers: { Authorization: `Bearer ${tmdbToken}`, Accept: 'application/json'}, signal: AbortSignal.timeout(4000),}
+    const fetchSearch = await fetch(url, options)
+    if (!fetchSearch.ok){
+      return null
+    }
+    const data = await fetchSearch.json()
+    let match = data.results?.[0]
+    if(!match && movie.year){
+      const fetchSearchConfirm = await fetch(baseUrl, {
+        headers: { Authorization: `Bearer ${tmdbToken}`, Accept: 'application/json' },
+        signal: AbortSignal.timeout(4000),
+      })
+      if(fetchSearchConfirm.ok){
+        const fallData = await fetchSearchConfirm.json()
+        match = fallData.results?.[0]
+      }
+    }
+    if(!match){
+      return null
+    }
+    return {
+      id: match.id,
+      title: match.title || movie.title,
+      poster_path: match.poster_path || null,
+      release_date: match.release_date || '',
+      vote_average: match.vote_average ?? null,
+      reason: movie.reason,
+    }
+  } catch {
+    return null
+  }
+}
+
 router.post('/assistant', apiLimiter, async (req,res, next) => {
     const apiKey = process.env.GEMINI_API_KEY
     if (!apiKey) {
