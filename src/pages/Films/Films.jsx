@@ -184,7 +184,7 @@ const handleFilters = async (targetPage = 1, replace = false) => {
       </div>
 
       <div className="card films-results">
-        {loading && movies.length === 0 && <p role="status">{t('filter_films.loading')}</p>}
+        loading && movies.length === 0 && <p role="status">{t('filter_films.loading')}</p>}
 
         {error && <p role="alert">{error}</p>}
 
