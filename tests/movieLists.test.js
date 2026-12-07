@@ -206,8 +206,49 @@ describe('movie lists API', () => {
     assert.deepEqual(data[0].preview_movies.map((movie) => movie.movie_id), [42])
   })
 
-  test('requires a sign-in for lists and watchlists', async () => {
-    assert.equal((await request('/api/lists')).status, 401)
+  test('lets guests browse and open public custom lists', async () => {
+    const publicId = await createList({ title: 'Public films', movieIds: [42] })
+    const privateId = await createList({ title: 'Private films', is_private: true, movieIds: [42] })
+    await createList({ title: 'Another public list', movieIds: [43] })
+    const watchlist = await request('/api/watchlist', {
+      method: 'POST', cookie: ownerCookie, body: { movieId: 42 },
+    })
+    assert.equal(watchlist.status, 201)
+    const { rows: [wishlist] } = await database.query("SELECT list_id FROM custom_lists WHERE type = 'wishlist'")
+
+    const catalog = await request('/api/lists')
+    assert.equal(catalog.status, 200)
+    assert.equal(catalog.headers.get('cache-control'), 'no-store')
+    assert.deepEqual(catalog.data.ownLists, [])
+    assert.deepEqual(catalog.data.communityLists.map(list => list.title), ['Another public list', 'Public films'])
+
+    const filtered = await request('/api/lists?movieId=42')
+    assert.equal(filtered.status, 200)
+    assert.deepEqual(filtered.data.communityLists.map(list => list.list_id), [publicId])
+
+    const details = await request(`/api/lists/${publicId}`)
+    assert.equal(details.status, 200)
+    assert.equal(details.data.list.title, 'Public films')
+    assert.equal(details.data.list.is_owner, false)
+    assert.deepEqual(details.data.list.movies.map(movie => movie.movie_id), [42])
+    assert.equal((await request(`/api/lists/${wishlist.list_id}`)).status, 404)
+
+    const privatePath = `/api/lists/${privateId}`
+    assert.equal((await request(privatePath)).status, 404)
+    assert.equal((await request(privatePath, { cookie: 'auth=invalid' })).status, 404)
+    const privateList = await request(privatePath, { cookie: ownerCookie })
+    assert.equal(privateList.status, 200)
+    assert.equal(privateList.data.list.is_owner, true)
+  })
+
+  test('requires a sign-in to change lists or access a watchlist', async () => {
+    const listId = await createList({ title: 'Public films' })
+    const path = `/api/lists/${listId}`
+    const body = { title: 'Guest list' }
+
+    assert.equal((await request('/api/lists', { method: 'POST', body })).status, 401)
+    assert.equal((await request(path, { method: 'PUT', body })).status, 401)
+    assert.equal((await request(path, { method: 'DELETE' })).status, 401)
     assert.equal((await request('/api/watchlist')).status, 401)
   })
 })
