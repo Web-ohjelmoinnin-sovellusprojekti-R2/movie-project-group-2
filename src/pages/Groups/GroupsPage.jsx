@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { api } from '../../api'
 import { useAuth } from '../../AuthProvider'
 import Avatar from '../../components/Avatar/Avatar'
@@ -10,12 +11,30 @@ import './GroupsPage.css'
 import { ListCard } from '../Lists/Lists'
 import '../Lists/Lists.css'
 
+// Chat history stores system notices as Finnish text.
+const noticePatterns = {
+  renamed: /^(?<actor>.+?) vaihtoi ryhmän nimeksi ”(?<name>.+)”\.$/s,
+  descriptionChanged: /^(?<actor>.+) muutti ryhmän kuvausta\.$/s,
+  requestApproved: /^(?<actor>.+?) hyväksyi käyttäjän (?<member>.+) liittymispyynnön\.$/s,
+  memberAdded: /^(?<actor>.+?) lisäsi käyttäjän (?<member>.+) ryhmään\.$/s,
+  memberRemoved: /^(?<actor>.+?) poisti käyttäjän (?<member>.+) ryhmästä\.$/s,
+}
+
+function translateNotice(text, t) {
+  for (const [type, pattern] of Object.entries(noticePatterns)) {
+    const match = text.match(pattern)
+    if (match) return t(`groups.notices.${type}`, { ...match.groups, defaultValue: text })
+  }
+  return text
+}
+
 export default function GroupsPage() {
   const { id } = useParams()
   return <GroupDetails key={id} id={id} />
 }
 
 function GroupDetails({ id }) {
+  const { t } = useTranslation()
   const { user } = useAuth()
   const navigate = useNavigate()
   const path = `/groups/${id}`
@@ -142,13 +161,13 @@ function GroupDetails({ id }) {
     let onSuccess
     if (leaving) {
       if (group.members.length === 1) {
-        prompt = 'Olet ryhmän viimeinen jäsen. Ryhmä poistuu hausta, jos lähdet. Haluatko jatkaa?'
+        prompt = t('groups.confirmLeaveLastMember')
       } else {
-        prompt = 'Haluatko poistua ryhmästä?'
+        prompt = t('groups.confirmLeave')
       }
       onSuccess = () => navigate('/groups')
     } else {
-      prompt = `Poistetaanko ${member.nickname} ryhmästä?`
+      prompt = t('groups.confirmRemoveMember', { name: member.nickname })
     }
 
     if (!window.confirm(prompt)) return
@@ -162,12 +181,12 @@ function GroupDetails({ id }) {
           const isCurrentUser = member.id === user.user_id
           let selfLabel = null
           if (isCurrentUser) {
-            selfLabel = ' (Minä)'
+            selfLabel = ` (${t('groups.you')})`
           }
 
           let adminLabel = null
           if (member.role === 'admin') {
-            adminLabel = <small> · Ylläpitäjä</small>
+            adminLabel = <small> · {t('groups.admin')}</small>
           }
 
           let action = null
@@ -177,11 +196,11 @@ function GroupDetails({ id }) {
                 <button
                   type="button"
                   className="grouppage-action grouppage-promote"
-                  aria-label={`Tee ylläpitäjäksi ${member.nickname}`}
+                  aria-label={t('groups.promoteMemberLabel', { name: member.nickname })}
                   disabled={busy}
                   onClick={() => changeGroup(`/members/${member.id}/admin`, { method: 'PUT' })}
                 >
-                  Tee ylläpitäjäksi
+                  {t('groups.promote')}
                 </button>
               )
             } else {
@@ -189,11 +208,11 @@ function GroupDetails({ id }) {
                 <button
                   type="button"
                   className="grouppage-action"
-                  aria-label={`Poista ryhmästä ${member.nickname}`}
+                  aria-label={t('groups.removeMemberLabel', { name: member.nickname })}
                   disabled={busy}
                   onClick={() => removeMember(member)}
                 >
-                  Poista
+                  {t('groups.remove')}
                 </button>
               )
             }
@@ -214,9 +233,9 @@ function GroupDetails({ id }) {
   function renderContent() {
     if (!group) {
       if (loadError) {
-        return <Link className="groups-link" to="/groups">Takaisin ryhmiin</Link>
+        return <Link className="groups-link" to="/groups">{t('groups.backToGroups')}</Link>
       }
-      return <p className="groups-empty" role="status">Ladataan ryhmää…</p>
+      return <p className="groups-empty" role="status">{t('groups.loadingGroup')}</p>
     }
 
     if (editing) {
@@ -224,7 +243,7 @@ function GroupDetails({ id }) {
         return (
           <GroupForm
             idPrefix="edit"
-            title="Muokkaa ryhmää"
+            title={t('groups.edit')}
             values={editValues}
             onChange={(field, value) =>
               setEditValues(current => ({ ...current, [field]: value }))
@@ -239,7 +258,9 @@ function GroupDetails({ id }) {
                   onAdd={userId => changeGroup(`/members/${userId}`, { method: 'PUT' })}
                 />
                 <section aria-labelledby="edit-members-heading">
-                  <h3 id="edit-members-heading">Jäsenet ({group.member_count}/{group.max_members})</h3>
+                  <h3 id="edit-members-heading">
+                    {t('groups.membersWithCapacity', { current: group.member_count, max: group.max_members })}
+                  </h3>
                   <div className="grouppage-box" tabIndex={0}>
                     {renderMembers({ canPromote: true })}
                   </div>
@@ -249,9 +270,9 @@ function GroupDetails({ id }) {
             actions={
               <>
                 <button type="button" className="groups-danger" disabled={busy} onClick={() => setEditValues(null)}>
-                  Hylkää muutokset
+                  {t('groups.discardChanges')}
                 </button>
-                <button type="submit" className="groups-primary" disabled={busy}>Tallenna muutokset</button>
+                <button type="submit" className="groups-primary" disabled={busy}>{t('groups.saveChanges')}</button>
               </>
             }
           />
@@ -261,7 +282,7 @@ function GroupDetails({ id }) {
 
     let description = group.description
     if (!description) {
-      description = <em>Ei kuvausta.</em>
+      description = <em>{t('groups.noDescription')}</em>
     }
 
     let editButton = null
@@ -277,7 +298,7 @@ function GroupDetails({ id }) {
             open_join: group.open_join,
           })}
         >
-          Muokkaa ryhmää
+          {t('groups.edit')}
         </button>
       )
     }
@@ -291,7 +312,7 @@ function GroupDetails({ id }) {
     if (group.join_requests.length > 0) {
       joinRequests = (
         <>
-          <h2 className="grouppage-heading grouppage-heading-second">Liittymispyynnöt</h2>
+          <h2 className="grouppage-heading grouppage-heading-second">{t('groups.joinRequests')}</h2>
           <ul className="grouppage-box grouppage-items grouppage-requests">
             {group.join_requests.map(request => (
               <li key={request.id}>
@@ -299,11 +320,11 @@ function GroupDetails({ id }) {
                 <div>
                   <button type="button" className="grouppage-action" disabled={busy}
                     onClick={() => changeGroup(`/join-requests/${request.id}`, { method: 'PUT' })}>
-                    Hyväksy
+                    {t('groups.approve')}
                   </button>
                   <button type="button" className="grouppage-action" disabled={busy}
                     onClick={() => changeGroup(`/join-requests/${request.id}`, { method: 'DELETE' })}>
-                    Hylkää
+                    {t('groups.decline')}
                   </button>
                 </div>
               </li>
@@ -313,7 +334,7 @@ function GroupDetails({ id }) {
       )
     }
 
-    let lists = <em>Ei listoja.</em>
+    let lists = <em>{t('groups.noLists')}</em>
 
     if (groupLists.length > 0) {
       lists = (
@@ -349,13 +370,13 @@ function GroupDetails({ id }) {
               disabled={busy}
               onClick={() => removeMember({ id: user.user_id })}
             >
-              Poistu ryhmästä
+              {t('groups.leave')}
             </button>
           </div>
         </section>
 
         <section className="grouppage-column">
-          <h2 className="grouppage-heading">Ryhmä chat</h2>
+          <h2 className="grouppage-heading">{t('groups.chat')}</h2>
 
           <div className="grouppage-chat">
             <div
@@ -363,11 +384,13 @@ function GroupDetails({ id }) {
               ref={messagesRef}
               tabIndex={0}
               role="log"
-              aria-label="Ryhmän viestit"
+              aria-label={t('groups.messagesLabel')}
             >
               {group.messages.map((message, index) => {
                 if (message.is_system) {
-                  return <p key={message.id} className="grouppage-notice">{message.message_text}</p>
+                  return (
+                    <p key={message.id} className="grouppage-notice">{translateNotice(message.message_text, t)}</p>
+                  )
                 }
 
                 const previousAuthorId = group.messages[index - 1]?.user_id
@@ -375,7 +398,7 @@ function GroupDetails({ id }) {
                 let authorName = message.author
                 if (message.own) {
                   messageClass = 'grouppage-message own'
-                  authorName = 'Minä'
+                  authorName = t('groups.you')
                 }
 
                 let authorLabel = null
@@ -395,15 +418,15 @@ function GroupDetails({ id }) {
                     <button
                       type="button"
                       className="grouppage-action"
-                      aria-label={`Poista viesti käyttäjältä ${message.author}`}
+                      aria-label={t('groups.deleteMessageLabel', { name: message.author })}
                       disabled={busy}
                       onClick={() => {
-                        if (window.confirm('Poistetaanko viesti?')) {
+                        if (window.confirm(t('groups.confirmDeleteMessage'))) {
                           changeGroup(`/messages/${message.id}`, { method: 'DELETE' })
                         }
                       }}
                     >
-                      Poista viesti
+                      {t('groups.deleteMessage')}
                     </button>
                   )
                 }
@@ -424,54 +447,60 @@ function GroupDetails({ id }) {
                 className="groups-field"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder="Kirjoita viesti..."
-                aria-label="Kirjoita viesti"
+                placeholder={t('groups.messagePlaceholder')}
+                aria-label={t('groups.messageLabel')}
                 maxLength={500}
                 readOnly={busy}
               />
-              <button type="submit" className="groups-primary" disabled={sendDisabled}>Lähetä</button>
+              <button type="submit" className="groups-primary" disabled={sendDisabled}>{t('groups.send')}</button>
             </form>
           </div>
         </section>
 
         <section className="grouppage-column">
-          <h2 className="grouppage-heading">Jäsenet</h2>
+          <h2 className="grouppage-heading">{t('groups.members')}</h2>
           <div className="grouppage-box" tabIndex={0}>
             {renderMembers()}
           </div>
-          <div className="group-card-members">{group.member_count}/{group.max_members} Jäsentä</div>
+          <div className="group-card-members">
+            {t('groups.memberCount', { current: group.member_count, max: group.max_members })}
+          </div>
           {joinRequests}
         </section>
 
         <section className="grouppage-lists">
-
-  <div className="grouppage-heading-row">
-    <h2 className="grouppage-heading">Ryhmän listat</h2>
-
-    {group.is_admin && (
-      <Link to={`/groups/${group.id}/lists/new`}
-        className="lists-create-button"> Luo lista
-      </Link>
-    )}
-  </div>
-
-  <div className="grouppage-box" tabIndex={0}>
-    {lists}
-  </div>
-
-</section>
+          <div className="grouppage-heading-row">
+            <h2 className="grouppage-heading">{t('groups.lists')}</h2>
+            {group.is_admin && (
+              <Link to={`/groups/${group.id}/lists/new`} className="lists-create-button">
+                {t('groups.createList')}
+              </Link>
+            )}
+          </div>
+          <div className="grouppage-box" tabIndex={0}>
+            {lists}
+          </div>
+        </section>
       </div>
     )
   }
 
   let loadAlert = null
   if (loadError) {
-    loadAlert = <p className="groups-empty" role="alert">{loadError}</p>
+    loadAlert = (
+      <p className="groups-empty" role="alert">
+        {t([`groups.errors.${loadError}`, 'groups.errors.requestFailed'])}
+      </p>
+    )
   }
 
   let actionAlert = null
   if (actionError) {
-    actionAlert = <p className="groups-empty" role="alert">{actionError}</p>
+    actionAlert = (
+      <p className="groups-empty" role="alert">
+        {t([`groups.errors.${actionError}`, 'groups.errors.requestFailed'])}
+      </p>
+    )
   }
 
   return (
@@ -488,6 +517,7 @@ function GroupDetails({ id }) {
 }
 
 function MemberSearch({ groupId, members, busy, onAdd }) {
+  const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [result, setResult] = useState(null)
   const [searching, setSearching] = useState(false)
@@ -515,14 +545,14 @@ function MemberSearch({ groupId, members, busy, onAdd }) {
 
   return (
     <fieldset disabled={busy || searching}>
-      <label htmlFor="edit-members">Lisää jäseniä</label>
+      <label htmlFor="edit-members">{t('groups.addMembers')}</label>
       <div className="groups-member-search-row">
         <input
           id="edit-members"
           className="groups-field"
           value={query}
           maxLength={100}
-          placeholder="Hae käyttäjää..."
+          placeholder={t('groups.memberSearchPlaceholder')}
           onChange={event => {
             setQuery(event.target.value)
             setResult(null)
@@ -534,19 +564,21 @@ function MemberSearch({ groupId, members, busy, onAdd }) {
             }
           }}
         />
-        <button type="button" disabled={!query.trim()} onClick={search}>Hae</button>
+        <button type="button" disabled={!query.trim()} onClick={search}>{t('groups.search')}</button>
       </div>
 
-      {searching && <p role="status">Haetaan käyttäjiä…</p>}
-      {result?.error && <p role="alert">{result.error}</p>}
-      {candidates?.length === 0 && <p role="status">Ei hakutuloksia.</p>}
+      {searching && <p role="status">{t('groups.searchingMembers')}</p>}
+      {result?.error && (
+        <p role="alert">{t([`groups.errors.${result.error}`, 'groups.errors.requestFailed'])}</p>
+      )}
+      {candidates?.length === 0 && <p role="status">{t('groups.noResults')}</p>}
 
       <ul>
         {candidates?.map(candidate => (
           <li key={candidate.id}>
             <Avatar nickname={candidate.nickname} avatarUrl={candidate.avatar_url} />
             {candidate.nickname}
-            <button type="button" onClick={() => onAdd(candidate.id)}>Lisää</button>
+            <button type="button" onClick={() => onAdd(candidate.id)}>{t('groups.add')}</button>
           </li>
         ))}
       </ul>

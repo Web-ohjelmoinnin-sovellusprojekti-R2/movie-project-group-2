@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { Trans, useTranslation } from 'react-i18next'
 import { api } from '../../api'
 import { GroupForm, GroupsTabs } from './GroupControls'
 import './Groups.css'
@@ -7,6 +8,7 @@ import './Groups.css'
 const emptyForm = { name: '', description: '', open_join: false }
 
 export default function Groups() {
+  const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
   let tab = 'mine'
@@ -121,14 +123,16 @@ export default function Groups() {
   function renderCard(group) {
     let description = group.description
     if (!description) {
-      description = <em>Ei kuvausta.</em>
+      description = <em>{t('groups.noDescription')}</em>
     }
 
     const content = (
       <>
         <div className="group-card-info">
           <div className="group-card-name" title={group.name}>{group.name}</div>
-          <div className="group-card-members">{group.member_count}/{group.max_members} Jäsentä</div>
+          <div className="group-card-members">
+            {t('groups.memberCount', { current: group.member_count, max: group.max_members })}
+          </div>
         </div>
         <div className="group-card-description">
           {description}
@@ -153,15 +157,15 @@ export default function Groups() {
 
     let joinAction
     if (requestPending) {
-      joinAction = <span className="group-card-status">Odottaa hyväksyntää</span>
+      joinAction = <span className="group-card-status">{t('groups.pendingApproval')}</span>
     } else {
-      let label = 'Pyydä liittymistä'
+      let label = t('groups.requestToJoin')
       let disabled = joining !== null
       if (group.member_count >= group.max_members) {
-        label = 'Täynnä'
+        label = t('groups.full')
         disabled = true
       } else if (group.open_join) {
-        label = 'Liity'
+        label = t('groups.join')
       }
 
       joinAction = (
@@ -195,12 +199,16 @@ export default function Groups() {
     }
 
     if (!result) {
-      if (path) return <p className="groups-empty" role="status">Ladataan ryhmiä…</p>
+      if (path) return <p className="groups-empty" role="status">{t('groups.loadingGroups')}</p>
       return null
     }
 
     if (result.error) {
-      return <p className="groups-empty" role="alert">{result.error}</p>
+      return (
+        <p className="groups-empty" role="alert">
+          {t([`groups.errors.${result.error}`, 'groups.errors.requestFailed'])}
+        </p>
+      )
     }
 
     if (!result.groups) return null
@@ -211,21 +219,27 @@ export default function Groups() {
     if (tab === 'mine') {
       return (
         <p className="groups-empty">
-          Et ole vielä missään ryhmässä.{' '}
-          <Link className="groups-link" to="/groups?tab=search">Liity?</Link>
+          <Trans
+            i18nKey="groups.noMemberships"
+            components={{ searchLink: <Link className="groups-link" to="/groups?tab=search" /> }}
+          />
         </p>
       )
     }
     if (!searchedText) {
-      return <p className="groups-empty">Ei ryhmiä saatavilla.</p>
+      return <p className="groups-empty">{t('groups.noGroups')}</p>
     }
-    return <p className="groups-empty">Ei hakutuloksia.</p>
+    return <p className="groups-empty">{t('groups.noResults')}</p>
   }
 
   let actionAlert = null
   if (actionError) {
     if (actionError.tab === tab) {
-      actionAlert = <p className="groups-empty" role="alert">{actionError.message}</p>
+      actionAlert = (
+        <p className="groups-empty" role="alert">
+          {t([`groups.errors.${actionError.message}`, 'groups.errors.requestFailed'])}
+        </p>
+      )
     }
   }
 
@@ -234,14 +248,14 @@ export default function Groups() {
     tabContent = (
       <GroupForm
         idPrefix="create"
-        title="Ryhmän luonti"
+        title={t('groups.createTitle')}
         values={newGroup}
         onChange={(field, value) =>
           setNewGroup(current => ({ ...current, [field]: value }))
         }
         onSubmit={handleCreate}
         actions={
-          <button type="submit" className="groups-primary" disabled={creating}>Luo ryhmä</button>
+          <button type="submit" className="groups-primary" disabled={creating}>{t('groups.tabs.create')}</button>
         }
       />
     )
@@ -253,11 +267,11 @@ export default function Groups() {
           className="groups-field"
           value={searchText}
           onChange={handleQueryChange}
-          placeholder="Hae ryhmää nimellä..."
-          aria-label="Hae ryhmää nimellä"
+          placeholder={t('groups.searchPlaceholder')}
+          aria-label={t('groups.searchLabel')}
           maxLength={100}
         />
-        <button type="submit" className="groups-primary">Hae</button>
+        <button type="submit" className="groups-primary">{t('groups.search')}</button>
       </form>
     )
   }

@@ -1,11 +1,9 @@
 import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
 
 export function GroupsTabs({ active, group }) {
-  const tabs = [
-    { id: 'mine', label: 'Ryhmäsi' },
-    { id: 'create', label: 'Luo ryhmä' },
-    { id: 'search', label: 'Etsi' },
-  ]
+  const { t } = useTranslation()
+  const tabs = ['mine', 'create', 'search']
 
   let groupTab = null
   if (group) {
@@ -25,7 +23,7 @@ export function GroupsTabs({ active, group }) {
     <div className="groups-topnav">
       {groupTab}
 
-      {tabs.map(({ id, label }) => {
+      {tabs.map(id => {
         let className = ''
         let currentPage
         if (active === id) {
@@ -40,7 +38,7 @@ export function GroupsTabs({ active, group }) {
             className={className}
             aria-current={currentPage}
           >
-            {label}
+            {t(`groups.tabs.${id}`)}
           </Link>
         )
       })}
@@ -49,7 +47,8 @@ export function GroupsTabs({ active, group }) {
 }
 
 export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions, memberPanel }) {
-  let memberColumn = <p>Luo ryhmä ensin, niin voit lisätä jäseniä.</p>
+  const { t } = useTranslation()
+  let memberColumn = <p>{t('groups.createBeforeAddingMembers')}</p>
   if (memberPanel) {
     memberColumn = memberPanel
   }
@@ -60,7 +59,7 @@ export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions
 
       <div className="groups-form-columns">
         <div className="groups-form-left">
-          <label htmlFor={`${idPrefix}-name`}>Nimi</label>
+          <label htmlFor={`${idPrefix}-name`}>{t('groups.name')}</label>
           <input
             id={`${idPrefix}-name`}
             type="text"
@@ -71,7 +70,7 @@ export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions
             required
           />
 
-          <label htmlFor={`${idPrefix}-description`}>Kuvaus</label>
+          <label htmlFor={`${idPrefix}-description`}>{t('groups.description')}</label>
           <textarea
             id={`${idPrefix}-description`}
             className="groups-field groups-textarea"
@@ -89,7 +88,7 @@ export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions
           <div className="groups-form-actions">{actions}</div>
 
           <label className="groups-setting">
-            <span>Salli muiden liittyä ilman hyväksyntää</span>
+            <span>{t('groups.allowOpenJoin')}</span>
             <input
               type="checkbox"
               checked={values.open_join}
