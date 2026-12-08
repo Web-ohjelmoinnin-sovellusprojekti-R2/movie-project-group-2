@@ -155,6 +155,62 @@ function GroupDetails({ id }) {
     changeGroup(`/members/${member.id}`, { method: 'DELETE' }, onSuccess)
   }
 
+  function renderMembers({ canPromote = false } = {}) {
+    return (
+      <ul className="grouppage-items">
+        {group.members.map(member => {
+          const isCurrentUser = member.id === user.user_id
+          let selfLabel = null
+          if (isCurrentUser) {
+            selfLabel = ' (Minä)'
+          }
+
+          let adminLabel = null
+          if (member.role === 'admin') {
+            adminLabel = <small> · Ylläpitäjä</small>
+          }
+
+          let action = null
+          if (group.is_admin && !isCurrentUser && member.role !== 'admin') {
+            if (canPromote) {
+              action = (
+                <button
+                  type="button"
+                  className="grouppage-action grouppage-promote"
+                  aria-label={`Tee ylläpitäjäksi ${member.nickname}`}
+                  disabled={busy}
+                  onClick={() => changeGroup(`/members/${member.id}/admin`, { method: 'PUT' })}
+                >
+                  Tee ylläpitäjäksi
+                </button>
+              )
+            } else {
+              action = (
+                <button
+                  type="button"
+                  className="grouppage-action"
+                  aria-label={`Poista ryhmästä ${member.nickname}`}
+                  disabled={busy}
+                  onClick={() => removeMember(member)}
+                >
+                  Poista
+                </button>
+              )
+            }
+          }
+
+          return (
+            <li key={member.id}>
+              {member.nickname}{selfLabel}
+              {adminLabel}
+              {action}
+            </li>
+          )
+        })}
+      </ul>
+    )
+  }
+
   function renderContent() {
     if (!group) {
       if (loadError) {
@@ -174,13 +230,21 @@ function GroupDetails({ id }) {
               setEditValues(current => ({ ...current, [field]: value }))
             }
             onSubmit={handleSave}
-            memberSearch={
-              <MemberSearch
-                groupId={group.id}
-                members={group.members}
-                busy={busy}
-                onAdd={userId => changeGroup(`/members/${userId}`, { method: 'PUT' })}
-              />
+            memberPanel={
+              <div className="grouppage-edit-members">
+                <MemberSearch
+                  groupId={group.id}
+                  members={group.members}
+                  busy={busy}
+                  onAdd={userId => changeGroup(`/members/${userId}`, { method: 'PUT' })}
+                />
+                <section aria-labelledby="edit-members-heading">
+                  <h3 id="edit-members-heading">Jäsenet ({group.member_count}/{group.max_members})</h3>
+                  <div className="grouppage-box" tabIndex={0}>
+                    {renderMembers({ canPromote: true })}
+                  </div>
+                </section>
+              </div>
             }
             actions={
               <>
@@ -373,45 +437,7 @@ function GroupDetails({ id }) {
         <section className="grouppage-column">
           <h2 className="grouppage-heading">Jäsenet</h2>
           <div className="grouppage-box" tabIndex={0}>
-            <ul className="grouppage-items">
-              {group.members.map(member => {
-                const isCurrentUser = member.id === user.user_id
-                let selfLabel = null
-                if (isCurrentUser) {
-                  selfLabel = ' (Minä)'
-                }
-
-                let adminLabel = null
-                if (member.role === 'admin') {
-                  adminLabel = <small> · Ylläpitäjä</small>
-                }
-
-                let removeButton = null
-                if (group.is_admin) {
-                  if (!isCurrentUser) {
-                    removeButton = (
-                      <button
-                        type="button"
-                        className="grouppage-action"
-                        aria-label={`Poista ryhmästä ${member.nickname}`}
-                        disabled={busy}
-                        onClick={() => removeMember(member)}
-                      >
-                        Poista
-                      </button>
-                    )
-                  }
-                }
-
-                return (
-                  <li key={member.id}>
-                    {member.nickname}{selfLabel}
-                    {adminLabel}
-                    {removeButton}
-                  </li>
-                )
-              })}
-            </ul>
+            {renderMembers()}
           </div>
           <div className="group-card-members">{group.member_count}/{group.max_members} Jäsentä</div>
           {joinRequests}

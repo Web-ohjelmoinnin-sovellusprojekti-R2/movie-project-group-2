@@ -107,6 +107,34 @@
   overflow-wrap: anywhere;
 }
 
+.grouppage-edit-members {
+  margin-right: 12px;
+}
+
+.grouppage-edit-members h3 {
+  margin: 16px 0 6px;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.grouppage-edit-members .grouppage-box {
+  height: auto;
+  max-height: 240px;
+}
+
+.grouppage-promote {
+  margin-inline-start: 6px;
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  text-decoration: none;
+}
+
+.grouppage-promote:hover:not(:disabled) {
+  background-color: white;
+  cursor: pointer;
+}
+
 .grouppage-chat {
   display: flex;
   flex-direction: column;

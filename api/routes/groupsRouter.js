@@ -56,6 +56,14 @@ function requireAdmin(membership) {
   fail(403, 'Toiminto vaatii ryhmän ylläpitäjän oikeudet.')
 }
 
+async function findMembership(database, groupId, userId) {
+  const { rows: [membership] } = await database.query(
+    'SELECT role FROM group_members WHERE group_id = $1 AND user_id = $2',
+    [groupId, userId],
+  )
+  return membership
+}
+
 function validateListInput(body) {
   const { title, description = '', is_private = false, movieIds = [] } = body || {}
   const trimmedTitle = typeof title === 'string' ? title.trim() : ''
@@ -98,10 +106,7 @@ async function changeGroup(req, change) {
       [groupId],
     )
     if (!group) fail(404, 'Ryhmää ei löytynyt.')
-    const { rows: [membership] } = await client.query(
-      'SELECT role FROM group_members WHERE group_id = $1 AND user_id = $2',
-      [groupId, userId],
-    )
+    const membership = await findMembership(client, groupId, userId)
     const result = await change(client, group, membership)
     await client.query('COMMIT')
     return result
@@ -364,11 +369,33 @@ router.put('/:groupId/members/:userId', async (req, res) => {
   res.json({ message: 'Jäsen lisättiin ryhmään.' })
 })
 
+router.put('/:groupId/members/:userId/admin', async (req, res) => {
+  const promoted = await changeGroup(req, async (client, _group, membership) => {
+    requireAdmin(membership)
+    const target = await findMembership(client, req.groupId, req.userId)
+    if (!target) fail(404, 'Jäsentä ei löytynyt.')
+    if (target.role === 'admin') return false
+
+    await client.query(
+      "UPDATE group_members SET role = 'admin' WHERE group_id = $1 AND user_id = $2",
+      [req.groupId, req.userId],
+    )
+    return true
+  })
+  if (promoted) notifyChatChanged(req)
+  res.json({ message: 'Jäsenestä tehtiin ylläpitäjä.' })
+})
+
 router.delete('/:groupId/members/:userId', async (req, res) => {
   const removingOtherMember = req.userId !== req.user.user_id
   await changeGroup(req, async (client, _group, membership) => {
     if (!membership) fail(404, 'Ryhmää ei löytynyt.')
-    if (removingOtherMember) requireAdmin(membership)
+    if (removingOtherMember) {
+      requireAdmin(membership)
+      const target = await findMembership(client, req.groupId, req.userId)
+      if (!target) fail(404, 'Jäsentä ei löytynyt.')
+      if (target.role === 'admin') fail(403, 'Ylläpitäjä voi poistua ryhmästä vain itse.')
+    }
     const { rows: [removed] } = await client.query(
       `DELETE FROM group_members AS members USING users AS u
        WHERE members.group_id = $1 AND members.user_id = $2 AND u.user_id = members.user_id

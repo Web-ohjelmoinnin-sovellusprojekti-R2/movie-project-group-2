@@ -48,7 +48,12 @@ export function GroupsTabs({ active, group }) {
   )
 }
 
-export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions, memberSearch }) {
+export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions, memberPanel }) {
+  let memberColumn = <p>Luo ryhmä ensin, niin voit lisätä jäseniä.</p>
+  if (memberPanel) {
+    memberColumn = memberPanel
+  }
+
   return (
     <form className="groups-form" onSubmit={onSubmit}>
       <h2>{title}</h2>
@@ -77,7 +82,7 @@ export function GroupForm({ idPrefix, title, values, onChange, onSubmit, actions
         </div>
 
         <div className="groups-member-search">
-          {memberSearch ?? <p>Luo ryhmä ensin, niin voit lisätä jäseniä.</p>}
+          {memberColumn}
         </div>
 
         <div className="groups-form-right">

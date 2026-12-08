@@ -97,6 +97,44 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     assert.equal((await remove(`messages/${notice.id}`, admin)).status, 404)
   })
 
+  test('only an admin can promote an existing member of their group', async () => {
+    const otherGroupId = await seedPrivateGroup(api.database, secondMember, member)
+    const promote = (actor, targetId) => api.request(`${groupPath}/members/${targetId}/admin`, {
+      method: 'PUT', cookie: actor.cookie,
+    })
+
+    assert.equal((await promote(member, member.id)).status, 403)
+    assert.equal((await promote(admin, 2147483647)).status, 404)
+    assert.equal((await promote(admin, member.id)).status, 200)
+    assert.equal((await promote(admin, member.id)).status, 200)
+
+    const detail = await api.request(groupPath, { cookie: member.cookie })
+    assert.equal(detail.data.group.is_admin, true)
+    assert.equal(detail.data.group.member_count, 3)
+    const adminIds = detail.data.group.members.filter(user => user.role === 'admin').map(user => user.id)
+    assert.deepEqual(new Set(adminIds), new Set([member.id, admin.id]))
+
+    const otherGroup = await api.request(`/api/groups/${otherGroupId}`, { cookie: member.cookie })
+    assert.equal(otherGroup.data.group.is_admin, false)
+  })
+
+  test('admins can remove regular members and can only leave as admins themselves', async () => {
+    const promote = await api.request(`${groupPath}/members/${member.id}/admin`, {
+      method: 'PUT', cookie: admin.cookie,
+    })
+    assert.equal(promote.status, 200)
+    assert.equal((await remove(`members/${member.id}`, admin)).status, 403)
+    assert.equal((await remove(`members/${admin.id}`, member)).status, 403)
+    await assertCanReadChat(admin)
+    await assertCanReadChat(member)
+
+    assert.equal((await remove(`members/${secondMember.id}`, member)).status, 200)
+    assert.equal((await chat(secondMember)).status, 404)
+    assert.equal((await remove(`members/${member.id}`, member)).status, 200)
+    assert.equal((await chat(member)).status, 404)
+    await assertCanReadChat(admin)
+  })
+
   test('only an admin can moderate another member’s message', async () => {
     await assertCanReadChat(secondMember)
     const resource = `messages/${messageId}`

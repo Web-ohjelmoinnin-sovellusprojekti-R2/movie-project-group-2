@@ -136,6 +136,7 @@ test('a group admin can add someone by nickname and give them immediate room acc
 
     await page.goto(`/groups/${group.id}`)
     await page.getByRole('button', { name: 'Muokkaa ryhmää' }).click()
+    await expect(page.getByRole('heading', { name: 'Jäsenet (1/100)' })).toBeVisible()
     const search = page.getByRole('textbox', { name: 'Lisää jäseniä' })
     await search.fill('aNN')
     await search.press('Enter')
@@ -143,6 +144,8 @@ test('a group admin can add someone by nickname and give them immediate room acc
       .getByRole('button', { name: 'Lisää', exact: true })
     await add.click()
     await expect(add).toHaveCount(0)
+    const members = page.getByRole('region', { name: 'Jäsenet (2/100)' })
+    await expect(members.getByRole('listitem').filter({ hasText: nickname })).toBeVisible()
     await page.getByRole('button', { name: 'Hylkää muutokset' }).click()
     const remove = page.getByRole('button', { name: `Poista ryhmästä ${nickname}` })
     await expect(remove).toBeVisible()
@@ -210,7 +213,7 @@ test('group chat shows a profile picture or initials beside each sender name', a
   }
 })
 
-test('a closed group requires approval before an applicant can enter', async ({ page, account, browser, baseURL }) => {
+test('a closed group approves applicants and promotes members from the edit form', async ({ page, account, browser, baseURL }) => {
   const owner = await browser.newContext({ baseURL })
   try {
     const credentials = { email: `${randomUUID()}@example.test`, password: 'test-password' }
@@ -242,6 +245,29 @@ test('a closed group requires approval before an applicant can enter', async ({ 
     await page.getByRole('link', { name: /Members-only cinema/ }).click()
     await expect(page.getByRole('heading', { name: 'Members-only cinema' })).toBeVisible()
     await expect(page.getByRole('log')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Muokkaa ryhmää' })).toHaveCount(0)
+
+    await adminPage.getByRole('button', { name: 'Muokkaa ryhmää' }).click()
+    const members = adminPage.getByRole('region', { name: 'Jäsenet (2/100)' })
+    await expect(members.getByRole('listitem')).toHaveCount(2)
+    await expect(members.getByRole('listitem').filter({ hasText: 'Group admin' })).toContainText('Ylläpitäjä')
+
+    const description = adminPage.getByRole('textbox', { name: 'Kuvaus' })
+    await description.fill('Unsaved group description')
+    const memberRow = members.getByRole('listitem').filter({ hasText: 'Movie fan' })
+    const promote = memberRow.getByRole('button', { name: 'Tee ylläpitäjäksi Movie fan' })
+    await promote.click()
+    await expect(memberRow).toContainText('· Ylläpitäjä')
+    await expect(promote).toHaveCount(0)
+    await expect(description).toHaveValue('Unsaved group description')
+
+    await adminPage.getByRole('button', { name: 'Hylkää muutokset' }).click()
+    const promotedMember = adminPage.getByRole('listitem').filter({ hasText: 'Movie fan' })
+    await expect(promotedMember).toContainText('Ylläpitäjä')
+    await expect(promotedMember.getByRole('button', { name: /Poista ryhmästä/ })).toHaveCount(0)
+
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Muokkaa ryhmää' })).toBeVisible()
   } finally {
     await owner.close()
   }
