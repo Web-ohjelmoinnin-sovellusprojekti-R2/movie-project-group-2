@@ -10,7 +10,8 @@ const groupSchema = z.object({
   description: z.string().trim().max(500).default(''),
   open_join: z.boolean().default(false),
 }).strict()
-const searchSchema = z.string().trim().min(1).max(100)
+const groupSearchSchema = z.string().trim().max(100)
+const searchSchema = groupSearchSchema.min(1)
 const messageSchema = z.object({
   message_text: z.string().trim().min(1).max(500),
 }).strict()
@@ -165,18 +166,22 @@ router.get('/', async (req, res) => {
     return res.json({ groups: rows })
   }
 
-  const search = searchSchema.safeParse(req.query.q)
-  if (!search.success) fail(400, 'Anna 1–100 merkin hakusana.')
+  const search = groupSearchSchema.safeParse(req.query.q)
+  if (!search.success) fail(400, 'Anna enintään 100 merkin hakusana.')
+  let limit = null
+  if (search.data) {
+    limit = 50
+  }
   const { rows } = await pool.query(
     `SELECT ${groupFields}, (pending.user_id IS NOT NULL) AS join_requested
      FROM groups AS g
      LEFT JOIN group_members AS viewer ON viewer.group_id = g.group_id AND viewer.user_id = $1
      LEFT JOIN group_join_requests AS pending ON pending.group_id = g.group_id AND pending.user_id = $1
-     WHERE strpos(lower(g.group_name), lower($2)) > 0
+     WHERE ($2 = '' OR strpos(lower(g.group_name), lower($2)) > 0)
        AND EXISTS (SELECT 1 FROM group_members WHERE group_id = g.group_id)
      ORDER BY lower(g.group_name), g.group_id
-     LIMIT 50`,
-    [userId, search.data],
+     LIMIT $3`,
+    [userId, search.data, limit],
   )
   res.json({ groups: rows })
 })

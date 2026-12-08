@@ -24,9 +24,7 @@ export default function Groups() {
   if (tab === 'mine') {
     path = '/groups'
   } else if (tab === 'search') {
-    if (searchedText) {
-      path = `/groups?q=${encodeURIComponent(searchedText)}`
-    }
+    path = `/groups?q=${encodeURIComponent(searchedText)}`
   }
 
   const [newGroup, setNewGroup] = useState(emptyForm)
@@ -84,6 +82,16 @@ export default function Groups() {
     }
     if (text === searchedText) setRefreshVersion(current => current + 1)
     setQuery(null)
+  }
+
+  function handleQueryChange(event) {
+    const text = event.target.value
+    if (!text.trim() && searchedText) {
+      setQuery(null)
+      setSearchParams({ tab: 'search' }, { replace: true })
+    } else {
+      setQuery(text)
+    }
   }
 
   async function handleJoin(id) {
@@ -208,6 +216,9 @@ export default function Groups() {
         </p>
       )
     }
+    if (!searchedText) {
+      return <p className="groups-empty">Ei ryhmiä saatavilla.</p>
+    }
     return <p className="groups-empty">Ei hakutuloksia.</p>
   }
 
@@ -241,7 +252,7 @@ export default function Groups() {
           type="text"
           className="groups-field"
           value={searchText}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={handleQueryChange}
           placeholder="Hae ryhmää nimellä..."
           aria-label="Hae ryhmää nimellä"
           maxLength={100}

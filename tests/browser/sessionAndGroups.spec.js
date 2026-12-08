@@ -253,12 +253,28 @@ test('a closed group approves applicants and promotes members from the edit form
     const created = await owner.request.post('/api/groups', { data: { name: 'Members-only cinema' } })
     expect(created.status()).toBe(201)
     const { group } = await created.json()
+    expect((await owner.request.post('/api/groups', {
+      data: { name: 'Open film club', open_join: true },
+    })).status()).toBe(201)
 
     expect((await page.request.post('/api/auth/login', { data: account })).status()).toBe(200)
-    await page.goto('/groups?tab=search')
-    await page.getByRole('textbox', { name: 'Hae ryhmää nimellä' }).fill('members-only')
-    await page.getByRole('button', { name: 'Hae', exact: true }).click()
-    const joinRequest = page.getByRole('button', { name: 'Pyydä liittymistä' })
+    await page.goto('/groups')
+    await page.getByRole('link', { name: 'Etsi' }).click()
+    const closedGroup = page.getByRole('listitem').filter({ hasText: 'Members-only cinema' })
+    const openGroup = page.getByRole('listitem').filter({ hasText: 'Open film club' })
+    await expect(closedGroup).toBeVisible()
+    await expect(openGroup.getByRole('button', { name: 'Liity', exact: true })).toBeVisible()
+
+    const groupSearch = page.getByRole('textbox', { name: 'Hae ryhmää nimellä' })
+    const searchButton = page.getByRole('button', { name: 'Hae', exact: true })
+    await groupSearch.fill('members-only')
+    await searchButton.click()
+    await expect(closedGroup).toBeVisible()
+    await expect(openGroup).toHaveCount(0)
+    await groupSearch.clear()
+    await expect(openGroup).toBeVisible()
+
+    const joinRequest = closedGroup.getByRole('button', { name: 'Pyydä liittymistä' })
     await expect(joinRequest).toBeVisible()
     await expect(page.getByText('Ei kuvaa', { exact: true })).toHaveCount(0)
     await joinRequest.click()
@@ -270,7 +286,7 @@ test('a closed group approves applicants and promotes members from the edit form
     await adminPage.getByRole('button', { name: 'Hyväksy' }).click()
     await expect(adminPage.getByRole('heading', { name: 'Liittymispyynnöt' })).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Hae', exact: true }).click()
+    await searchButton.click()
     await page.getByRole('link', { name: /Members-only cinema/ }).click()
     await expect(page.getByRole('heading', { name: 'Members-only cinema' })).toBeVisible()
     await expect(page.getByRole('log')).toBeVisible()

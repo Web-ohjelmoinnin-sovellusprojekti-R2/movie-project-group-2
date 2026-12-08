@@ -148,6 +148,40 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     assert.ok(response.data.every(row => row.message_text !== message))
   })
 
+  test('group discovery lists all active groups while name search stays filtered', async () => {
+    await api.database.query(
+      `WITH new_groups AS (
+         INSERT INTO groups (group_name, is_private, createdby)
+         SELECT 'Screening ' || number, FALSE, $1 FROM generate_series(1, 51) AS number
+         RETURNING group_id
+       )
+       INSERT INTO group_members (group_id, user_id, role)
+       SELECT group_id, $1, 'admin' FROM new_groups`,
+      [admin.id],
+    )
+    await api.database.query(
+      'INSERT INTO groups (group_name, is_private, createdby) VALUES ($1, FALSE, $2)',
+      ['Empty group', admin.id],
+    )
+
+    const browse = await api.request('/api/groups?q=', { cookie: member.cookie })
+    assert.equal(browse.status, 200)
+    assert.equal(browse.data.groups.length, 52)
+    const memberGroup = browse.data.groups.find(group => group.id === groupId)
+    assert.equal(memberGroup.is_member, true)
+    assert.equal(memberGroup.open_join, false)
+    assert.ok(browse.data.groups.some(group => group.name === 'Screening 51' && group.open_join))
+    assert.ok(browse.data.groups.every(group => group.name !== 'Empty group'))
+
+    const search = await api.request('/api/groups?q=sCrEeNiNg+51', { cookie: member.cookie })
+    assert.equal(search.status, 200)
+    assert.deepEqual(search.data.groups.map(group => group.name), ['Screening 51'])
+
+    const mine = await api.request('/api/groups', { cookie: member.cookie })
+    assert.equal(mine.status, 200)
+    assert.deepEqual(mine.data.groups.map(group => group.id), [groupId])
+  })
+
   test('a private group requires approval before an applicant can see members or chat', async () => {
     const created = await api.request('/api/groups', {
       method: 'POST', cookie: admin.cookie,
