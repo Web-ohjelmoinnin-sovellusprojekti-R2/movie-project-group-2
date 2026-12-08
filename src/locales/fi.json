@@ -196,6 +196,8 @@
     "posterAlt": "{{title}} - juliste",
     "noPoster": "Ei julistetta",
     "title": "Uusi Lista",
+    "groupTitle": "Uusi lista ryhmälle {{groupName}}",
+    "groupLoading": "Ladataan ryhmää…",
     "editTitle": "Muokkaa listaa",
     "listName": "Listan nimi",
     "listNamePlaceholder": "Anna listalle nimi",

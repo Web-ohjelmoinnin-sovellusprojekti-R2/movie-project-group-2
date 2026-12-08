@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -33,12 +33,67 @@ function MovieDetails({ movie }) {
 
 export default function NewList({ list }) {
   const { groupId } = useParams();
-  const isGroupList = Boolean(groupId);
+  if (groupId && !list) {
+    return <NewGroupList key={groupId} groupId={groupId} />;
+  }
+  return <ListForm groupId={groupId} list={list} />;
+}
+
+function NewGroupList({ groupId }) {
+  const { t, i18n } = useTranslation();
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api(`/groups/${encodeURIComponent(groupId)}`, { signal: controller.signal })
+      .then(({ group }) => {
+        if (!controller.signal.aborted) {
+          setResult({ group });
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setResult({ error: error.message });
+        }
+      });
+    return () => controller.abort();
+  }, [groupId]);
+
+  if (result?.group) {
+    return <ListForm groupId={groupId} groupName={result.group.name} />;
+  }
+
+  return (
+    <div className="lists-page new-list-page" lang={i18n.resolvedLanguage || 'fi'}>
+      {result?.error && <p role="alert">{result.error}</p>}
+      {!result && <p role="status">{t('newList.groupLoading')}</p>}
+    </div>
+  );
+}
+
+function ListForm({ list, groupId, groupName }) {
+  const isNewGroupList = Boolean(groupId) && !list;
   const { t, i18n } = useTranslation();
   const tmdbLang = i18n.resolvedLanguage === 'en' ? 'en-US' : 'fi-FI';
   const navigate = useNavigate();
-  const listPath = list ? ( isGroupList ? `/groups/${groupId}/lists/${list.list_id}` : `/lists/${list.list_id}`) : ( isGroupList ? `/groups/${groupId}/lists` : '/lists' );
-  const saveMethod = list ? 'PUT' : 'POST';
+  let listPath = '/lists';
+  let returnPath = listPath;
+  let saveMethod = 'POST';
+  let heading = t('newList.title');
+
+  if (groupId) {
+    returnPath = `/groups/${groupId}`;
+    listPath = `${returnPath}/lists`;
+  }
+
+  if (list) {
+    listPath = `${listPath}/${list.list_id}`;
+    returnPath = listPath;
+    saveMethod = 'PUT';
+    heading = t('newList.editTitle');
+  } else if (isNewGroupList) {
+    heading = t('newList.groupTitle', { groupName });
+  }
 
   const [title, setTitle] = useState(list?.title ?? '');
   const [description, setDescription] = useState(list?.description ?? '');
@@ -65,17 +120,19 @@ export default function NewList({ list }) {
     setPendingAction('save');
     setSaveError(null);
     try {
-      console.log('listPath:', listPath)
+      const input = {
+        title: title.trim(),
+        description,
+        movieIds: selectedMovies.map((movie) => movie.id),
+      };
+      if (!isNewGroupList) {
+        input.is_private = visibility === 'private';
+      }
       await api(listPath, {
         method: saveMethod,
-        body: JSON.stringify({
-          title: title.trim(),
-          description,
-          is_private: visibility === 'private',
-          movieIds: selectedMovies.map((movie) => movie.id),
-        }),
+        body: JSON.stringify(input),
       });
-      navigate(listPath, { replace: Boolean(list) });
+      navigate(returnPath, { replace: Boolean(list) });
     } catch (err) {
       setSaveError(err.message);
     } finally {
@@ -142,7 +199,7 @@ export default function NewList({ list }) {
 
   return (
     <div className="lists-page new-list-page" lang={i18n.resolvedLanguage || 'fi'}>
-      <h1>{t(list ? 'newList.editTitle' : 'newList.title')}</h1>
+      <h1>{heading}</h1>
 
       <div className="new-list-details">
         <div className="new-list-settings">
@@ -161,19 +218,21 @@ export default function NewList({ list }) {
             />
           </div>
 
-          <div className="new-list-field">
-            <label htmlFor="new-list-visibility">{t('newList.visibility')}</label>
-            <select
-              id="new-list-visibility"
-              name="visibility"
-              value={visibility}
-              onChange={(event) => setVisibility(event.target.value)}
-              disabled={busy}
-            >
-              <option value="public">{t('newList.public')}</option>
-              <option value="private">{t('newList.private')}</option>
-            </select>
-          </div>
+          {!isNewGroupList && (
+            <div className="new-list-field">
+              <label htmlFor="new-list-visibility">{t('newList.visibility')}</label>
+              <select
+                id="new-list-visibility"
+                name="visibility"
+                value={visibility}
+                onChange={(event) => setVisibility(event.target.value)}
+                disabled={busy}
+              >
+                <option value="public">{t('newList.public')}</option>
+                <option value="private">{t('newList.private')}</option>
+              </select>
+            </div>
+          )}
         </div>
 
         <div className="new-list-field new-list-description">
@@ -252,7 +311,7 @@ export default function NewList({ list }) {
           <button
             type="button"
             className="new-list-button new-list-button-secondary"
-            onClick={() => navigate(listPath, { replace: Boolean(list) })}
+            onClick={() => navigate(returnPath, { replace: Boolean(list) })}
             disabled={busy}
           >
             {t('newList.cancel')}

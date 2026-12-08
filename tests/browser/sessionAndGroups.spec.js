@@ -48,6 +48,35 @@ test('a guest can browse and open public lists', async ({ page, request, account
   await createListLink.click()
   await expect(page).toHaveURL(/\/lists\/new$/)
   await expect(page.getByRole('heading', { name: 'New List' })).toBeVisible()
+  await expect(page.getByLabel('Who can view')).toBeVisible()
+})
+
+test('a group admin creates a list without choosing visibility', async ({ page, account }) => {
+  expect((await page.request.post('/api/auth/login', { data: account })).status()).toBe(200)
+  const groupName = 'Friday & friends'
+  const created = await page.request.post('/api/groups', { data: { name: groupName } })
+  expect(created.status()).toBe(201)
+  const { group } = await created.json()
+  const groupPath = `/groups/${group.id}`
+
+  await page.goto(groupPath)
+  const createList = page.getByRole('link', { name: 'Luo lista', exact: true })
+  await createList.click()
+  const heading = page.getByRole('heading', { name: `New list for a ${groupName} group`, exact: true })
+  await expect(heading).toBeVisible()
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(page).toHaveURL(groupPath)
+
+  await createList.click()
+  await page.reload()
+  await expect(heading).toBeVisible()
+  await expect(page.getByLabel('Who can view')).toHaveCount(0)
+
+  const listName = 'Friday picks'
+  await page.getByLabel('List name').fill(listName)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page).toHaveURL(groupPath)
+  await expect(page.getByRole('link', { name: listName })).toBeVisible()
 })
 
 test('a guest returns to the original list form after login and loses access on logout', async ({ page, account }) => {

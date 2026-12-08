@@ -196,6 +196,8 @@
     "posterAlt": "{{title}} - poster",
     "noPoster": "No poster",
     "title": "New List",
+    "groupTitle": "New list for a {{groupName}} group",
+    "groupLoading": "Loading group…",
     "editTitle": "Edit List",
     "listName": "List name",
     "listNamePlaceholder": "Enter a name for the list",
