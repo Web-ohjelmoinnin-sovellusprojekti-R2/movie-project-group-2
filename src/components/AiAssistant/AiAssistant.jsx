@@ -1,18 +1,68 @@
 import './AiAssistant.css'
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { useAuth } from '../../AuthProvider'
+import { useState } from 'react'
+import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import {api} from '../../api'
+import { api } from '../../api'
+import { useAuth } from '../../AuthProvider';
+
+function AiMovieCard({ movie, onClose , showWatchList, isSaved, onAddWatchList}) {
+    let poster = <div className='ai-movie-no-poster'>No poster</div>
+    if (movie.poster_path) {
+        poster = (
+            <img
+                src={`https://image.tmdb.org/t/p/w200${movie.poster_path}`}
+                alt={movie.title}
+                className='ai-movie-poster'
+            />
+        )
+    }
+
+    let year = ''
+    if (movie.release_date) {
+        year = ` (${movie.release_date.slice(0, 4)})`
+    }
+
+    let rating = ''
+    if (movie.vote_average > 0) {
+        rating = ` ★ ${movie.vote_average.toFixed(1)}`
+    }
+
+    let watchText = '+ WatchList'
+    if(isSaved){
+        watchText = 'Added ✓'
+    }
+
+    return (
+        <div className='ai-movie-card'>
+            <Link to={`/movieownpage/${movie.id}`} className='ai-movie-link' onClick={onClose}>
+                {poster}
+                <div className='ai-movie-info'>
+                    <strong>{movie.title}</strong>
+                    <span>{year}{rating}</span>
+                    <p className='ai-movie-reason'>{movie.reason}</p>
+                </div>
+            </Link>
+            {showWatchList && (
+            <button type='button' className='ai-watchlist-btn' disabled={isSaved}
+                onClick={onAddWatchList}
+            >
+                {watchText}
+            </button>
+            )}
+        </div>
+    )
+}
 
 export default function AiAssistant() {
     const [isOpen, setIsOpen] = useState(false)
     const [mode, setMode] = useState('mood')
-    const {i18n, t} = useTranslation();
+    const { i18n } = useTranslation();
     const [message, setMessage] = useState([]);
     const [input, setInput] = useState('')
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('');
+    const {user} = useAuth();
+    const [savedIds, setSavedIds] = useState([])
 
     function getBtnClass(btnMode) {
         if (mode === btnMode) {
@@ -62,6 +112,18 @@ export default function AiAssistant() {
         }
     }
 
+    async function handleAddWatchList(movieId){
+        try{
+            await api('/watchlist',{
+                method: 'POST',
+                body: JSON.stringify({movieId})
+            })
+            setSavedIds([...savedIds, movieId])
+        }catch(err){
+            setError(err.message)
+        }
+    }
+
 
     return (
         <div className='ai-assistant'>
@@ -87,8 +149,23 @@ export default function AiAssistant() {
                     </div>
                 <div className='ai-messages'>
                     {message.map((msg, index) => (
-                        <div key={index} className={getMessageClass(msg.role)}>{msg.text}</div>
-                        ))}
+                        <div key={index} className='ai-msg-group'>
+                            <div className={getMessageClass(msg.role)}>{msg.text}</div>
+                            {msg.movies && msg.movies.length > 0 && (
+                                <div className='ai-movies'>
+                                    {msg.movies.map((movie) => (
+                                        <AiMovieCard
+                                            key={movie.id} movie={movie} onClose={() => setIsOpen(false)} 
+                                            showWatchList = {Boolean(user)}
+                                            isSaved = {savedIds.includes(movie.id)} 
+                                            onAddWatchList = {() => handleAddWatchList(movie.id)}
+                                            
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    ))}
                     {loading && <p className='ai-loading'>Thinking...</p>}
                     {error && <p className='ai-error'>{error}</p>}
                 </div>
