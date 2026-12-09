@@ -21,30 +21,31 @@ export default function UserPage(){
     const [ownLists, setOwnLists] = useState([]);
     const [imageError, setImageError] = useState(false)
     const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-    const isValidAvatarUrl = (value) => {
-      const trimmed = value.trim();
-      return (
-        trimmed.length <= 255 &&
-        (trimmed.startsWith('https://') ||
-          trimmed.startsWith('http://') ||
-          (trimmed.startsWith('/') && !trimmed.startsWith('//')))
-      );
-    };
+    function isValidAvatarUrl(value) {
+      const url = value.trim();
+      if (url.length > 255) return false;
+      if (url.startsWith('https://')) return true;
+      if (url.startsWith('http://')) return true;
+      if (url.startsWith('/')) return true;
+      return false;
+    }
     const [saving, setSaving] = useState(false);
     const [success, setSuccess] = useState('');
 
     useEffect(() => {
-      let active = true;
-      api('/lists')
-        .then((data) => {
-          if (active) {
-            setOwnLists(data.ownLists);
-          }
-        })
-        .catch((err) => { if (active) setError(err.message); })
-        .finally(() => { if (active) setLoading(false); });
-      return () => { active = false; }; 
-    }, [])
+      async function loadLists() {
+        try {
+          const data = await api('/lists');
+          setOwnLists(data.ownLists);
+        } catch (err) {
+          setError(err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+      loadLists();
+    }, []);
+
     const handleLogout = async () => {
       await logout();
       navigate('/login', { replace: true });
