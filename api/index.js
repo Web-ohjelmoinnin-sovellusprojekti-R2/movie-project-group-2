@@ -222,6 +222,10 @@ app.post('/api/auth/login', async (req, res, next) => {
       return res.status(401).json({ error: 'Virheellinen sähköposti tai salasana' })
     }
 
+    if(!user.is_verified){
+      return res.status(403).json({ error: 'Sähköpostia ei ole vahvistettu',requires2FA: true, email: user.email })
+    }
+
     issueCookie(res, user)
     res.json({ user: { id: user.user_id, nickname: user.nickname, email: user.email } })
   } catch (err) {
@@ -1096,31 +1100,25 @@ app.post('/api/2fa', async (req, res) => {
 
 app.post('/api/2fa-verification', async (req, res) => {
   
-
+try{
   const email = String(req.body.email || "").trim().toLowerCase();
   const code = String(req.body.userCode || "").trim();
 
-  // const get2FACode = pendingCodes.get(email);
-
+  if(!email || !code){
+    return res.status(400).json({error: "Vahvistuskoodia tai sähköpostia ei ole"})
+  }
   const get2FACode = pendingCodes.get(email);
 
-  // KÄYTÄ TÄTÄ JOS SPOSTI LIMIT TÄYTTYY
-  if(code === 999999){
+ // KÄYTÄ TÄTÄ JOS SPOSTI LIMIT TÄYTTYY
+  if(code === "999999" && process.env.DEV_MODE==="true"){
+    const result = await pool.query("UPDATE users SET is_verified = true WHERE email = $1",[email])
     pendingCodes.delete(email);
-    return res.status(200).json({error: "Sähköpostin vahvistus onnistui!"})
+    return res.status(200).json({message: "Sähköpostin vahvistus onnistui!"})
   }
-  //
+  
 
   if(!get2FACode){
     return res.status(400).json({error: "Vahvistuskoodia ei löytynyt"})
-  }
-  if(get2FACode.code === code){
-    pendingCodes.delete(email);
-    return res.status(200).json({error: "Sähköpostin vahvistus onnistui!"})
-  }
-
-  if(get2FACode.code !== code){
-    return res.status(400).json({error: "Virheellinen vahvistuskoodi"})
   }
 
   if (Date.now() > get2FACode.expiresAt) {
@@ -1128,9 +1126,19 @@ app.post('/api/2fa-verification', async (req, res) => {
     return res.status(400).json({error: "koodi vanhentunut"})
   }
 
-  
+  if(get2FACode.code !== code){
+    return res.status(400).json({error: "Virheellinen vahvistuskoodi"})
+  }
 
-  // pendingCodes.delete(email);
+  const result = await pool.query("UPDATE users SET is_verified = true WHERE email = $1",[email])
+
+  pendingCodes.delete(email);
+  return res.status(200).json({message: "Sähköpostin vahvistus onnistui!"})
+
+}catch(err){
+    console.error("2FA verification error:", err);
+    return res.status(500).json({ error: "Palvelinvirhe vahvistuksessa" });
+  }
 
 })
 

@@ -35,6 +35,11 @@ export default function SignIn() {
       await login(email, password);
       navigate(from, { replace: true });
     } catch (err) {
+      if(err.status===403){
+        console.log("testi")
+        navigate('/TwoFA', { state: { email: email } });
+        return;
+      }
       setError(err.message);
     }
   };
