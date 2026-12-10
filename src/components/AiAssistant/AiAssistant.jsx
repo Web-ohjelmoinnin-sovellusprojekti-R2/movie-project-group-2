@@ -5,8 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../../api'
 import { useAuth } from '../../AuthProvider';
 
-function AiMovieCard({ movie, onClose , showWatchList, isSaved, onAddWatchList}) {
-    let poster = <div className='ai-movie-no-poster'>No poster</div>
+function AiMovieCard({ movie, onClose, showWatchList, isSaved, onAddWatchList }) {
+    const { t } = useTranslation()
+
+    let poster = <div className='ai-movie-no-poster'>{t('ai.noPoster')}</div>
     if (movie.poster_path) {
         poster = (
             <img
@@ -27,9 +29,9 @@ function AiMovieCard({ movie, onClose , showWatchList, isSaved, onAddWatchList})
         rating = ` ★ ${movie.vote_average.toFixed(1)}`
     }
 
-    let watchText = '+ WatchList'
-    if(isSaved){
-        watchText = 'Added ✓'
+    let watchText = t('ai.addWatchlist')
+    if (isSaved) {
+        watchText = t('ai.addedWatchlist')
     }
 
     return (
@@ -56,7 +58,7 @@ function AiMovieCard({ movie, onClose , showWatchList, isSaved, onAddWatchList})
 export default function AiAssistant() {
     const [isOpen, setIsOpen] = useState(false)
     const [mode, setMode] = useState('mood')
-    const { i18n } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [message, setMessage] = useState([]);
     const [input, setInput] = useState('')
     const [loading, setLoading] = useState(false)
@@ -90,7 +92,7 @@ export default function AiAssistant() {
         const language = i18n.resolvedLanguage === 'en' ? 'en' : 'fi' 
         let userText = text;
         if(!userText){
-            userText = 'My taste'
+            userText = t('ai.taste')
         }
         const userMessage = { role: 'user', text: userText }
         const nextMessage = [...message,userMessage]
@@ -125,6 +127,12 @@ export default function AiAssistant() {
     }
 
 
+    function getPlaceholder() {
+        if (mode === 'scene') return t('ai.placeholderScene')
+        if (mode === 'taste') return t('ai.placeholderTaste')
+        return t('ai.placeholderMood')
+    }
+
     return (
         <div className='ai-assistant'>
         <button type="button" className="ai-btn" onClick={() => setIsOpen(!isOpen)}>
@@ -133,18 +141,18 @@ export default function AiAssistant() {
         {isOpen && (
             <div className = "ai-assistant-window">
                 <div className='ai-header'>
-                    <h3>AI Movie Assistant</h3>
+                    <h3>{t('ai.title')}</h3>
                     <button type="button" onClick = {() => setIsOpen(false)}>X</button>
                 </div>
                 <div className="ai-modes">
                     <button type="button" className={getBtnClass('mood')} onClick={() => setMode('mood')}>
-                        Mood
+                        {t('ai.mood')}
                     </button>
                     <button type="button" className={getBtnClass('scene')} onClick={() => setMode('scene')}>
-                        By scene
+                        {t('ai.scene')}
                     </button>
                     <button type="button" className={getBtnClass('taste')} onClick={() => setMode('taste')}>
-                        My taste
+                        {t('ai.taste')}
                     </button>
                     </div>
                 <div className='ai-messages'>
@@ -166,7 +174,7 @@ export default function AiAssistant() {
                             )}
                         </div>
                     ))}
-                    {loading && <p className='ai-loading'>Thinking...</p>}
+                    {loading && <p className='ai-loading'>{t('ai.thinking')}</p>}
                     {error && <p className='ai-error'>{error}</p>}
                 </div>
                 <form className='ai-form' onSubmit={handleSend}>
@@ -177,9 +185,9 @@ export default function AiAssistant() {
                         onChange={(e) => {
                             setInput(e.target.value);
                         }}
-                        placeholder="Ask about a movie..."
+                        placeholder={getPlaceholder()}
                     />
-                    <button type = "submit" disabled={loading}>Send</button>
+                    <button type = "submit" disabled={loading}>{t('ai.send')}</button>
                 </form>
             </div>
         )}

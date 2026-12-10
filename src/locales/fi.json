@@ -268,5 +268,19 @@
     "search": "Hae",
     "clearSearch": "Tyhjennä haku",
     "rateButton": "Arvostele"
+  },
+  "ai": {
+    "title": "AI-elokuva-avustaja",
+    "mood": "Tunnelma",
+    "scene": "Kohtauksella",
+    "taste": "Makuni",
+    "placeholderMood": "Kuvaile illan tunnelmaa...",
+    "placeholderScene": "Kuvaile kohtaus, jonka muistat...",
+    "placeholderTaste": "Lisätoive (tai paina vain Lähetä)...",
+    "send": "Lähetä",
+    "thinking": "Mietitään...",
+    "noPoster": "Ei julistetta",
+    "addWatchlist": "+ Katselulista",
+    "addedWatchlist": "Lisätty ✓"
   }
 }

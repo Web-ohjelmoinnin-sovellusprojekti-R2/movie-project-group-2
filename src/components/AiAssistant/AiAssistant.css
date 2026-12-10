@@ -17,8 +17,9 @@
   bottom: 84px;
   right: 24px;
   z-index: 1000;
-  width: 360px;
+  width: 380px;
   max-width: calc(100vw - 32px);
+  box-sizing: border-box;
   background: #fff;
   color: #212529;
   border: 1px solid #dee2e6;
@@ -36,8 +37,16 @@
 
 .ai-modes {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 10px;
+}
+
+.mode-btn {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
 .mode-btn.active {
