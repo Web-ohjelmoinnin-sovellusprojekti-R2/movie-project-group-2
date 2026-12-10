@@ -17,9 +17,11 @@ import SignIn from './pages/SignIn/SignIn';
 import Reviews from './pages/Reviews/Reviews';
 import ReviewsButton from './pages/Reviews/ReviewsButton';
 
+
 import ProtectedRoute from './ProtectedRoute.jsx';
 import { AuthProvider } from './AuthProvider.jsx';
 import UserPage from './pages/UserPage/UserPage';
+import AiAssistant from './components/AiAssistant/AiAssistant.jsx';
 
 function App() {
   return (
@@ -60,7 +62,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-
+      <AiAssistant/>
       <Footer/>
     </AuthProvider>
   )

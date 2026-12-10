@@ -373,5 +373,19 @@
     "search": "Search",
     "clearSearch": "Clear search",
     "rateButton": "Review"
+  },
+  "ai": {
+    "title": "AI Movie Assistant",
+    "mood": "Mood",
+    "scene": "By scene",
+    "taste": "My taste",
+    "placeholderMood": "Describe your mood for tonight...",
+    "placeholderScene": "Describe a scene you remember...",
+    "placeholderTaste": "Optional extra request (or press Send)...",
+    "send": "Send",
+    "thinking": "Thinking...",
+    "noPoster": "No poster",
+    "addWatchlist": "+ Watchlist",
+    "addedWatchlist": "Added ✓"
   }
 }

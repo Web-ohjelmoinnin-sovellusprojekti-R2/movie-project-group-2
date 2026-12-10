@@ -18,6 +18,7 @@ import groupsRouter from './routes/groupsRouter.js'
 import { parseId } from './parseId.js'
 import { fetchEnglishFallback, localizeMovieTitles } from './services/tmdbLocalization.js'
 import { fetchListMovies, loadListMoviePreviews, loadLocalizedMoviePreviews } from './services/tmdbListMovies.js'
+import aiRouter from './routes/aiRouter.js'
 
 import { createServer } from 'node:http'
 import { Server } from 'socket.io'
@@ -133,6 +134,7 @@ const requireAuth = sessionAuth()
 const optionalAuth = sessionAuth({ optional: true })
 
 app.use('/', testRouter)
+app.use('/api/ai', aiRouter)
 
 app.get('/api/health', async (req, res) => {
   try {

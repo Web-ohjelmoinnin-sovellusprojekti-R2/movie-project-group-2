@@ -1,0 +1,158 @@
+.ai-btn {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1000;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: none;
+  background-color: #0d6efd;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ai-assistant-window {
+  position: fixed;
+  bottom: 84px;
+  right: 24px;
+  z-index: 1000;
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  background: #fff;
+  color: #212529;
+  border: 1px solid #dee2e6;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  padding: 14px;
+}
+
+.ai-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.ai-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.mode-btn {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.mode-btn.active {
+  background-color: #0d6efd;
+  color: #fff;
+  border-color: #0d6efd;
+}
+
+.ai-messages {
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ai-msg {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.ai-msg.user {
+  background-color: #0d6efd;
+  color: #fff;
+  align-self: flex-end;
+}
+
+.ai-msg.model {
+  background-color: #f1f3f5;
+  color: #212529;
+  align-self: flex-start;
+}
+
+.ai-error {
+  color: #dc3545;
+  font-size: 13px;
+  margin: 0;
+}
+
+.ai-form {
+  display: flex;
+  gap: 6px;
+}
+
+.ai-form input {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+}
+
+.ai-msg-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-movies {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-movie-link {
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.ai-movie-link:hover {
+  background-color: rgba(128, 128, 128, 0.12);
+}
+
+.ai-movie-poster,
+.ai-movie-no-poster {
+  width: 48px;
+  height: 72px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.ai-movie-poster {
+  object-fit: cover;
+}
+
+.ai-movie-no-poster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(128, 128, 128, 0.2);
+  font-size: 11px;
+  text-align: center;
+}
+
+.ai-movie-info {
+  font-size: 13px;
+}
+
+.ai-movie-reason {
+  font-size: 12px;
+  margin: 4px 0 0;
+  opacity: 0.85;
+}
