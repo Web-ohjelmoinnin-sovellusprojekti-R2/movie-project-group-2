@@ -386,6 +386,22 @@
     "thinking": "Mietitään...",
     "noPoster": "Ei julistetta",
     "addWatchlist": "+ Katselulista",
-    "addedWatchlist": "Lisätty ✓"
+    "addedWatchlist": "Lisätty ✓",
+    "errors": {
+      "Liikaa pyyntöjä, yritä hetken päästä uudelleen": "Liikaa pyyntöjä, yritä hetken päästä uudelleen.",
+      "AI-palvelun avain puuttuu": "AI-palvelun avain puuttuu.",
+      "Virheellinen syöte": "Virheellinen syöte.",
+      "Kirjaudu sisään käyttääksesi tätä toimintoa": "Kirjaudu sisään käyttääksesi tätä toimintoa.",
+      "AI-palvelu ei vastannut": "AI-palvelu ei vastannut.",
+      "AI-palvelu ei vastannut ajoissa.": "AI-palvelu ei vastannut ajoissa. Yritä uudelleen.",
+      "AI-palvelun vastaus oli virheellinen": "AI-palvelun vastaus oli virheellinen.",
+      "Kirjautuminen vaaditaan": "Kirjautuminen vaaditaan.",
+      "Istunto ei ole voimassa": "Istunto ei ole voimassa.",
+      "Istunto on suljettu": "Istunto on suljettu.",
+      "Käyttäjää ei löydy": "Käyttäjää ei löydy.",
+      "Elokuvan ID puuttuu tai on virheellinen": "Elokuvan ID puuttuu tai on virheellinen.",
+      "Palvelimen virhe": "Palvelimen virhe. Yritä uudelleen.",
+      "Pyyntö epäonnistui": "Pyyntö epäonnistui. Yritä uudelleen."
+    }
   }
 }

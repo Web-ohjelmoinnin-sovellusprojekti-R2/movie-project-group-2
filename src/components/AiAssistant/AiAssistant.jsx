@@ -175,7 +175,7 @@ export default function AiAssistant() {
                         </div>
                     ))}
                     {loading && <p className='ai-loading'>{t('ai.thinking')}</p>}
-                    {error && <p className='ai-error'>{error}</p>}
+                    {error && <p className='ai-error'>{t(`ai.errors.${error}`, { defaultValue: error })}</p>}
                 </div>
                 <form className='ai-form' onSubmit={handleSend}>
                     <input

@@ -386,6 +386,22 @@
     "thinking": "Thinking...",
     "noPoster": "No poster",
     "addWatchlist": "+ Watchlist",
-    "addedWatchlist": "Added ✓"
+    "addedWatchlist": "Added ✓",
+    "errors": {
+      "Liikaa pyyntöjä, yritä hetken päästä uudelleen": "Too many requests. Please try again in a moment.",
+      "AI-palvelun avain puuttuu": "AI service key is missing.",
+      "Virheellinen syöte": "Invalid input.",
+      "Kirjaudu sisään käyttääksesi tätä toimintoa": "Sign in to use this feature.",
+      "AI-palvelu ei vastannut": "AI service did not respond.",
+      "AI-palvelu ei vastannut ajoissa.": "AI service timed out. Please try again.",
+      "AI-palvelun vastaus oli virheellinen": "AI service returned an invalid response.",
+      "Kirjautuminen vaaditaan": "Sign in to continue.",
+      "Istunto ei ole voimassa": "Your session has expired. Please sign in again.",
+      "Istunto on suljettu": "Your session has ended. Please sign in again.",
+      "Käyttäjää ei löydy": "User not found.",
+      "Elokuvan ID puuttuu tai on virheellinen": "Invalid movie ID.",
+      "Palvelimen virhe": "A server error occurred. Please try again.",
+      "Pyyntö epäonnistui": "Request failed. Please try again."
+    }
   }
 }
