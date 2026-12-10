@@ -84,46 +84,48 @@ function issueCookie(res, user) {
   res.cookie(cookieName, token, { ...cookieOptions, maxAge: 30 * 60 * 1000 })
 }
 
-async function requireAuth(req, res, next) {
-  try {
+function sessionAuth({ optional = false } = {}) {
+  return async (req, res, next) => {
+    function unauthenticated(message) {
+      if (optional) return next()
+      return res.status(401).json({ error: message })
+    }
+
     const token = req.cookies[cookieName]
-    if (!token)
-      return res.status(401).json({ error: 'Kirjautuminen vaaditaan' })
+    if (!token) return unauthenticated('Kirjautuminen vaaditaan')
 
-    const payload = jwt.verify(token, process.env.JWT_SECRET, {
-      algorithms: ['HS256'],
-      issuer: 'movie-demo',
-      audience: 'movie-demo-web'
-    })
+    try {
+      const payload = jwt.verify(token, process.env.JWT_SECRET, {
+        algorithms: ['HS256'],
+        issuer: 'movie-demo',
+        audience: 'movie-demo-web',
+      })
 
-    if (!payload.jti) {
-      return res.status(401).json({ error: 'Istunto ei ole voimassa' })
+      if (!payload.jti) return unauthenticated('Istunto ei ole voimassa')
+
+      const revoked = await pool.query(
+        'SELECT 1 FROM revoked_tokens WHERE jti = $1',
+        [payload.jti]
+      )
+      if (revoked.rowCount > 0) return unauthenticated('Istunto on suljettu')
+
+      const userResult = await pool.query(
+        'SELECT user_id, nickname, email, avatar_url FROM users WHERE user_id = $1',
+        [payload.sub]
+      )
+      const user = userResult.rows[0]
+      if (!user) return unauthenticated('Käyttäjää ei löydy')
+
+      req.user = user
+    } catch {
+      return unauthenticated('Istunto ei ole voimassa')
     }
-
-    const revoked = await pool.query(
-      'SELECT 1 FROM revoked_tokens WHERE jti = $1',
-      [payload.jti]
-    )
-    if (revoked.rowCount > 0) {
-      return res.status(401).json({ error: 'Istunto on suljettu' })
-    }
-
-    const userResult = await pool.query(
-      'SELECT user_id, nickname, email, avatar_url FROM users WHERE user_id = $1',
-      [payload.sub]
-    )
-    const user = userResult.rows[0]
-
-    if (!user) {
-      return res.status(401).json({ error: 'Käyttäjää ei löydy' })
-    }
-
-    req.user = user
     next()
-  } catch {
-    return res.status(401).json({ error: 'Istunto ei ole voimassa' })
   }
 }
+
+const requireAuth = sessionAuth()
+const optionalAuth = sessionAuth({ optional: true })
 
 app.use('/', testRouter)
 app.use('/api/ai', aiRouter)
@@ -374,6 +376,7 @@ app.post('/api/review', requireAuth, async (req, res, next) => {
     next(err)
   }
 })
+//
 
 const idParamSchema = z.object({
   id: z.coerce.number().int().positive().max(2147483647),
@@ -402,6 +405,94 @@ app.get('/api/reviews/recent', async (req, res, next) => {
   }
 })
 
+app.delete('/api/reviews/:log_id', requireAuth, async (req, res, next) => {
+
+  const log_id = req.params.log_id
+  if (log_id === null) {
+    return res.status(400).json({ error: 'Virheellinen arvostelun ID' });
+  }
+  try {
+
+
+    await pool.query(
+      'Delete from movie_logs where log_id = $1',
+      [log_id]
+    )
+
+    res.status(201).json({ message: 'Arvostelu poistettu!' })
+  } catch (err) {
+    next(err)
+  }
+})
+
+//
+
+app.get('/api/profile/reviews',requireAuth, async (req, res, next) => {
+
+  const userId = req.user.user_id
+  const token = process.env.TMDB_READ_TOKEN
+
+
+  try {
+    const result = await pool.query(
+      'SELECT movie_logs.log_id,movie_logs.user_id, movie_logs.movie_id, movie_logs.rating, movie_logs.review_text, movie_logs.created_at, movie_logs.is_private, users.nickname, users.avatar_url FROM movie_logs JOIN users ON movie_logs.user_id = users.user_id WHERE movie_logs.user_id = $1 ORDER BY movie_logs.log_id DESC',
+      [userId]
+    )
+    // const movieId = result.rows.movie_id;
+    // const resultNickname = await pool.query(
+    //    'SELECT Users.nickname FROM Movie_logs JOIN Users ON Movie_logs.user_id = Users.user_id WHERE Movie_logs.log_id = $1',
+    //   [result.log_id]
+    // )
+
+    // const url = `https://api.themoviedb.org/3/movie/${encodeURIComponent(movieId)}?language=fi`
+    
+    
+    const uniqueMovieIds = [...new Set(result.rows.map((r) => r.movie_id).filter(Boolean))]
+    const movieMap = new Map()
+
+    if (token) {
+      await Promise.all(
+        uniqueMovieIds.map(async (movieId) => {
+          try {
+            const url = `https://api.themoviedb.org/3/movie/${encodeURIComponent(movieId)}?language=fi-FI`
+            const response = await fetch(url, {
+              headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: 'application/json',
+              },
+              signal: AbortSignal.timeout(5000),
+            })
+
+            if (response.ok) {
+              const data = await response.json()
+              movieMap.set(movieId, {
+                movie_title: data.title ?? null,
+                poster_path: data.poster_path ?? null,
+              })
+            }
+          } catch {
+          }
+        })
+      )
+    }
+
+    const reviewsWithMovies = result.rows.map((review) => {
+      const movie = movieMap.get(review.movie_id)
+      return {
+        ...review,
+        movie_title: movie?.movie_title ?? null,
+        poster_path: movie?.poster_path ?? null,
+      }
+    })
+
+    res.json(reviewsWithMovies)
+    } catch (err) {
+    next(err)
+  }
+})
+
+//
+
 app.get('/api/:id/reviews', async (req, res, next) => {
   try {
     const parsed = idParamSchema.safeParse(req.params)
@@ -422,6 +513,8 @@ app.get('/api/:id/reviews', async (req, res, next) => {
     next(err)
   }
 })
+
+
 
 async function fetchListMoviePreviews(movieIds) {
   const movies = new Map()
@@ -489,7 +582,9 @@ app.get('/api/lists/recent', async (req, res, next) => {
   }
 })
 
-app.get('/api/lists', requireAuth, async (req, res, next) => {
+app.get('/api/lists', optionalAuth, async (req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  const viewerId = req.user?.user_id ?? null
   const movieId = parseId(req.query.movieId)
   if (req.query.movieId !== undefined && movieId === null) {
     return res.status(400).json({ error: 'Virheellinen elokuvan ID' })
@@ -507,12 +602,15 @@ app.get('/api/lists', requireAuth, async (req, res, next) => {
        FROM custom_lists AS lists
        JOIN users ON users.user_id = lists.user_id
        WHERE lists.group_id IS NULL
-         AND (lists.user_id = $1 OR lists.is_private = false)
+         AND (lists.user_id = $1 OR (
+           lists.is_private IS FALSE
+           AND ($1::integer IS NOT NULL OR lists.type = 'custom' OR lists.type IS NULL)
+         ))
          AND ($2::integer IS NULL OR EXISTS (
            SELECT 1 FROM list_items WHERE list_id = lists.list_id AND movie_id = $2
          ))
        ORDER BY lists.list_id DESC`,
-      [req.user.user_id, movieId]
+      [viewerId, movieId]
     )
     const movieIds = new Set(result.rows.flatMap((list) => list.preview_movie_ids))
     if (movieId !== null) movieIds.add(movieId)
@@ -520,8 +618,8 @@ app.get('/api/lists', requireAuth, async (req, res, next) => {
     const lists = formatListPreviews(result.rows, movies)
 
     res.json({
-      ownLists: lists.filter((list) => list.user_id === req.user.user_id),
-      communityLists: lists.filter((list) => list.user_id !== req.user.user_id),
+      ownLists: lists.filter((list) => list.user_id === viewerId),
+      communityLists: lists.filter((list) => list.user_id !== viewerId),
       ...(movieId === null ? {} : { movie: movies.get(movieId) }),
     })
   } catch (err) {
@@ -529,7 +627,9 @@ app.get('/api/lists', requireAuth, async (req, res, next) => {
   }
 })
 
-app.get('/api/lists/:id', requireAuth, async (req, res, next) => {
+app.get('/api/lists/:id', optionalAuth, async (req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  const viewerId = req.user?.user_id ?? null
   const listId = parseId(req.params.id)
   if (listId === null) {
     return res.status(400).json({ error: 'Virheellinen listan ID' })
@@ -538,7 +638,7 @@ app.get('/api/lists/:id', requireAuth, async (req, res, next) => {
   try {
     const result = await pool.query(
       `SELECT lists.list_id, lists.title, lists.description, lists.is_private, users.nickname,
-              lists.user_id = $2 AS is_owner,
+              COALESCE(lists.user_id = $2, false) AS is_owner,
               ARRAY(
                 SELECT movie_id FROM list_items WHERE list_id = lists.list_id
                 ORDER BY added_at, movie_id
@@ -547,8 +647,11 @@ app.get('/api/lists/:id', requireAuth, async (req, res, next) => {
        JOIN users ON users.user_id = lists.user_id
        WHERE lists.list_id = $1
          AND lists.group_id IS NULL
-         AND (lists.user_id = $2 OR lists.is_private = false)`,
-      [listId, req.user.user_id]
+         AND (lists.user_id = $2 OR (
+           lists.is_private IS FALSE
+           AND ($2::integer IS NOT NULL OR lists.type = 'custom' OR lists.type IS NULL)
+         ))`,
+      [listId, viewerId]
     )
 
     if (result.rows.length === 0) {

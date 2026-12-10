@@ -22,6 +22,33 @@ export async function fetchMovieReviews(movieId) {
   }
 }
 
+export async function fetchOwnReviews() {
+
+  try {
+    const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/profile/reviews`, 
+             {withCredentials: true});
+    console.log(response.data)
+    return response.data;
+  } catch (err) {
+    console.error("Virhe arvostelujen haussa:", err);
+    return [];
+  }
+}
+
+
+export async function deleteMovieReview(log_id) {
+
+  try {
+    const response = await axios.delete(`${import.meta.env.VITE_API_URL}/api/reviews/${log_id}`,
+      {withCredentials: true});
+    console.log(response.data)
+
+  } catch (err) {
+    console.error("Virhe arvostelun poistossa:", err);
+    return [];
+  }
+}
+
 
 export default function Reviews() {
   const { t } = useTranslation();
@@ -147,6 +174,7 @@ useEffect(() => {
 
       <div>
         {/* rating: {rating} review: {review} id:{id} */}
+      <button className="cancel" onClick={() => navigate(-1)}>Peruuta</button>
 
       <button type="submit">{t('reviews.submit')}
 
