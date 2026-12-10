@@ -42,6 +42,7 @@ export async function deleteMovieReview(log_id) {
     const response = await axios.delete(`${import.meta.env.VITE_API_URL}/api/reviews/${log_id}`,
       {withCredentials: true});
     console.log(response.data)
+    return true
 
   } catch (err) {
     console.error("Virhe arvostelun poistossa:", err);

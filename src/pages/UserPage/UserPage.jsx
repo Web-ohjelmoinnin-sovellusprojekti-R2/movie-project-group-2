@@ -25,6 +25,7 @@ export default function UserPage(){
     const [imageError, setImageError] = useState(false)
     const [reviews, setReviews] = useState([]);
     const [movies, setMovies] = useState([])
+    const [amount, setAmount] = useState(3)
     const[testi,setTesti] = useState("")
     const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
     const isValidAvatarUrl = (value) => {
@@ -75,7 +76,15 @@ export default function UserPage(){
   // return () => {
   //   cancelled = true
   // }
-}, [])  // reviews
+}, [])  
+
+  // async function deleteOwnReviews(id) {
+  //   await deleteMovieReview(id);
+  // }
+
+
+
+// reviews
 
     const handleSave = async (e) => {
       e.preventDefault();
@@ -345,34 +354,38 @@ export default function UserPage(){
           <p>Sinulla ei ole arvosteluja</p>
         ) : ( */}
           <ul className="movie-reviews-list">
-            {console.log(reviews)}
-            {reviews.map((review) => (
+            {reviews.slice(0,amount).map((review) => (
               
             <li className="movie-reviews-box" key={review.id}>
-              {/* {handleId(review.movie_id)} */}
               <img
                 src={`https://image.tmdb.org/t/p/w500${review.poster_path}`}
                 alt={`${review.title} - juliste`}
                 className="movie-detail-poster"
               />
-              <p className="movie-review-text" value= {review.id}> {review.nickname}   {review.created_at?.split('T')[0]} </p>
-              <p className="movie-review-text" value= {review.id} >{review.review_text}</p>
-              <div >{[1,2,3,4,5].map((star) => 
-              <span key={star} className={review.rating >= star ? "fa fa-star checked" : "fa fa-star"}></span>
-              )}
+            <div className="movie-review-content">
+              <div className="movie-review-meta">
+                <p value= {review.id}> {review.nickname}   {review.created_at?.split('T')[0]} </p>
+
+                <div >{[1,2,3,4,5].map((star) => 
+                <span key={star} className={review.rating >= star ? "fa fa-star checked" : "fa fa-star"}></span>
+                )}
+                </div>
+                <button type="button" onClick={() => {deleteMovieReview(review.log_id).then(() => fetchOwnReviews())
+              .then(data => {
+                setReviews(Array.isArray(data) ? data : [])
+              })
+              .catch(() => {setReviews([]) 
+              });
+              }} className="btn btn-outline-danger btn-sm ms-auto">Poista</button>
               </div>
-              <button type="button" onClick={() => {deleteMovieReview(review.log_id);}} className="btn btn-outline-danger btn-sm ms-lg-2">Poista</button>
-              
-              <dialog id="omaPopup">
-              <h2>Otsikko</h2>
-              <p>Tämä on ponnahdusikkunan sisältö.</p>
-              <button id="suljeNappi">Sulje</button>
-            </dialog>
-            
+
+              <p className="movie-review-text-profile" value= {review.id} >{review.review_text}</p>
+              </div>
+
             </li>
            ))}</ul>
         {/* )} */}
-        <Link to="/lists">Näytä kaikki arvostelut</Link>
+        <button type="button" onClick={() => {setAmount(reviews.length)}} className="btn btn-link p-0 align-baseline text-decoration-none">Näytä kaikki arvostelut</button>
       </section>
 
       

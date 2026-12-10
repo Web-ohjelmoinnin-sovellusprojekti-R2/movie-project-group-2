@@ -349,3 +349,29 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+
+.movie-review-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.movie-review-content p {
+  margin: 0;
+}
+
+.movie-review-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.movie-review-text-profile {
+  gap: 2px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 4px;
+}

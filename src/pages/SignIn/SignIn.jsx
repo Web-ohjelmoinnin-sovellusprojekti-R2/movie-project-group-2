@@ -35,7 +35,7 @@ export default function SignIn() {
       await login(email, password);
       navigate(from, { replace: true });
     } catch (err) {
-      if(err.status===403){
+      if(err.status===403 || err.requires2FA){
         console.log("testi")
         navigate('/TwoFA', { state: { email: email } });
         return;
