@@ -10,7 +10,7 @@
 
 * **Frontend:** React, Vite, CSS (`Azure Static Web Apps`), Bootstrap 
 
-* **Backend:** Node.js, Express REST API, Axios, Socket.io, Azure App Service, Azure Email Communication Service, Azure communication service 
+* **Backend:** Node.js, Express REST API, Axios, Socket.io, Azure App Service, Azure Email Communication Service
 
 * **Tietokanta:** PostgreSQL (`Azure Database for PostgreSQL Flexible Server`) 
 
@@ -72,9 +72,9 @@ flowchart LR
 
   - `/movieOwnPage/:id/cast` – Elokuvan näyttelijät ja työryhmä 
 
-  - `/personOwnPage/:id` – Nättelijän oma sivu 
+  - `/personOwnPage/:id` – Näyttelijän oma sivu 
 
-  - `/personOwnPage/:id/movies` – Nättelijän omat elokuvan roolit 
+  - `/personOwnPage/:id/movies` – Näyttelijän omat elokuvan roolit 
 
   - `/lists` – Elokuvan listat 
 
@@ -246,10 +246,15 @@ erDiagram
 | `GET` | `/api/search` | Elokuvahaku hakusanalla (TMDB) | Ei | 
 | `GET` | `/api/discover/movie` | Elokuvien suodatus genren, vuoden ja järjestyksen mukaan | Ei | 
 | `GET` | `/api/reviews/recent` | Viimeisimmät julkiset arvostelut | Ei | 
-| `GET` | `/api/:id/reviews` | Elokuvan arvostelut | Ei | 
+| `GET` | `/api/:id/reviews` | Elokuvan arvostelut | Ei |
 | `POST` | `/api/review` | Uuden arvostelun lisääminen | Kyllä | 
 | `GET` | `/api/lists/recent` | Viimeisimmät julkiset listat | Ei | 
 | `GET` / `POST` | `/api/lists` | Omat ja julkiset listat / uuden listan luonti | Kyllä | 
 | `GET` / `PUT` / `DELETE` | `/api/lists/:id` | Listan katselu, muokkaus ja poisto | Kyllä | 
-| `GET` / `POST` | `/api/watchlist` | Katselulistan haku ja elokuvan lisäys | Kyllä | 
-| `POST` | `/api/ai/assistant` | AI-elokuva-avustaja (`scene`, `mood`, `taste`) | Vain `taste` | 
+| `GET` / `POST` | `/api/watchlist` | Katselulistan haku ja elokuvan lisäys | Kyllä |
+| `POST` | `/api/ai/assistant` | AI-elokuva-avustaja (`scene`, `mood`, `taste`) | Vain `taste` |
+| `GET` / `POST` | `/api/groups` | Ryhmien haku, omat ryhmät ja uuden ryhmän luonti | Kyllä |
+| `GET` / `PUT` | `/api/groups/:groupId` | Ryhmän tiedot ja asetusten muokkaus | Kyllä |
+| `POST` / `PUT` / `DELETE` | `/api/groups/:groupId/join` ja `.../members/:userId` | Ryhmään liittyminen sekä jäsenten ja ylläpitäjien hallinta | Kyllä |
+| `POST` / `GET` / `DELETE` | `/api/groups/:groupId/messages` | Ryhmächatin viestien haku, lähetys ja poisto | Kyllä |
+| `GET` / `POST` / `PUT` / `DELETE` | `/api/groups/:groupId/lists` | Ryhmän yhteisten elokuvalistojen hallinta | Kyllä |
