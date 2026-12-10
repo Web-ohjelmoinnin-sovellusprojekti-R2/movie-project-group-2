@@ -1,6 +1,4 @@
-import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router'
-import axios from 'axios'
 import './App.css'
 import Footer from "./components/Footer/Footer.jsx";
 import Header from "./components/Header/Header.jsx";
@@ -24,39 +22,13 @@ import { AuthProvider } from './AuthProvider.jsx';
 import UserPage from './pages/UserPage/UserPage';
 
 function App() {
-  const [data, setData] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const page = 1;
-
-  const fetchData = async () => {
-    setLoading(true)
-    setError(null)
-    
-    try {
-      const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular?page=${encodeURIComponent(page)}`)
-      setData(response.data)
-    } catch (err) {
-      setError(err.response?.data?.error?.message || err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchData()
-  }, [])
-
   return (
     <AuthProvider>
       <NavBar/>
       
       <main>
         <Routes>  
-          <Route
-            path="/"
-            element={<Header data={data} loading={loading} error={error} />}
-          />
+          <Route path="/" element={<Header />} />
           <Route path="/films" element={<Films />} />
           <Route path="/login" element={<SignIn />} />
           <Route path="/register" element={<CrtAccount />} />

@@ -1,6 +1,8 @@
 import './Header.css'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import axios from 'axios'
 import { RecentLists } from '../../pages/Lists/Lists'
 import RecentReviews from './RecentReviews'
 
@@ -25,8 +27,42 @@ function MoviePoster({ movie }) {
   )
 }
 
-export default function Header({ data = [], loading, error }) {
-  const { t } = useTranslation()
+export default function Header() {
+  const { t, i18n } = useTranslation()
+  const [result, setResult] = useState(null)
+  let language = 'fi-FI'
+  if (i18n.resolvedLanguage === 'en') {
+    language = 'en-US'
+  }
+
+  const loading = result?.language !== language
+  let data = []
+  let error = null
+  if (!loading) {
+    data = result.data
+    error = result.error
+  }
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular`, {
+      params: { page: 1, language },
+      signal: controller.signal,
+    })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) {
+          setResult({ language, data, error: null })
+        }
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setResult({ language, data: [], error: err.response?.data?.error?.message || err.message })
+        }
+      })
+
+    return () => controller.abort()
+  }, [language])
 
   return (
     <header className="home-movies">
