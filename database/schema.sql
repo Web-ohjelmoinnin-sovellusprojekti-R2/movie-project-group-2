@@ -16,11 +16,22 @@ CREATE TABLE IF NOT EXISTS groups (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS description VARCHAR(500) NOT NULL DEFAULT '';
+
 CREATE TABLE IF NOT EXISTS group_members (
     group_id INT REFERENCES groups(group_id) ON DELETE CASCADE,
     user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
     role VARCHAR(20) CHECK (role IN ('admin', 'member')) DEFAULT 'member',
     joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (group_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_group_members_user_id ON group_members (user_id);
+
+CREATE TABLE IF NOT EXISTS group_join_requests (
+    group_id INT REFERENCES groups(group_id) ON DELETE CASCADE,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (group_id, user_id)
 );
 
@@ -33,6 +44,11 @@ CREATE TABLE IF NOT EXISTS group_messages (
     is_deleted BOOLEAN DEFAULT FALSE,
     reply_to_message_id INT REFERENCES group_messages(group_message_id) ON DELETE SET NULL
 );
+
+ALTER TABLE group_messages ADD COLUMN IF NOT EXISTS is_system BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE INDEX IF NOT EXISTS idx_group_messages_feed
+    ON group_messages (group_id, group_message_id) WHERE is_deleted IS NOT TRUE;
 
 CREATE TABLE IF NOT EXISTS movie_logs (
     log_id SERIAL PRIMARY KEY,

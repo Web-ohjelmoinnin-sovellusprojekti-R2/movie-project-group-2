@@ -14,9 +14,15 @@ import testRouter from './routes/testRouter.js'
 import movieDetailsRouter from './routes/movieDetailsRouter.js'
 import errorHandler from './middleware/errorHandler.js'
 import personDetailsRouter from './routes/personDetailsRouter.js'
+import groupsRouter from './routes/groupsRouter.js'
+import { parseId } from './parseId.js'
 import { fetchEnglishFallback, localizeMovieTitles } from './services/tmdbLocalization.js'
 import { fetchListMovies, loadListMoviePreviews, loadLocalizedMoviePreviews } from './services/tmdbListMovies.js'
 import aiRouter from './routes/aiRouter.js'
+
+import { createServer } from 'node:http'
+import { Server } from 'socket.io'
+
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error('JWT_SECRET puuttuu tai on liian lyhyt (vähintään 32 merkkiä)')
@@ -84,42 +90,42 @@ function issueCookie(res, user) {
   res.cookie(cookieName, token, { ...cookieOptions, maxAge: 30 * 60 * 1000 })
 }
 
+async function readSession(token) {
+  if (!token) return { error: 'Kirjautuminen vaaditaan' }
+
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET, {
+      algorithms: ['HS256'],
+      issuer: 'movie-demo',
+      audience: 'movie-demo-web',
+    })
+
+    if (!payload.jti) return { error: 'Istunto ei ole voimassa' }
+
+    const revoked = await pool.query(
+      'SELECT 1 FROM revoked_tokens WHERE jti = $1',
+      [payload.jti],
+    )
+    if (revoked.rowCount > 0) return { error: 'Istunto on suljettu' }
+
+    const { rows: [user] } = await pool.query(
+      'SELECT user_id, nickname, email, avatar_url FROM users WHERE user_id = $1',
+      [payload.sub],
+    )
+    if (!user) return { error: 'Käyttäjää ei löydy' }
+
+    return { user, payload }
+  } catch {
+    return { error: 'Istunto ei ole voimassa' }
+  }
+}
+
 function sessionAuth({ optional = false } = {}) {
   return async (req, res, next) => {
-    function unauthenticated(message) {
-      if (optional) return next()
-      return res.status(401).json({ error: message })
-    }
+    const { user, error } = await readSession(req.cookies[cookieName])
+    if (error && !optional) return res.status(401).json({ error })
 
-    const token = req.cookies[cookieName]
-    if (!token) return unauthenticated('Kirjautuminen vaaditaan')
-
-    try {
-      const payload = jwt.verify(token, process.env.JWT_SECRET, {
-        algorithms: ['HS256'],
-        issuer: 'movie-demo',
-        audience: 'movie-demo-web',
-      })
-
-      if (!payload.jti) return unauthenticated('Istunto ei ole voimassa')
-
-      const revoked = await pool.query(
-        'SELECT 1 FROM revoked_tokens WHERE jti = $1',
-        [payload.jti]
-      )
-      if (revoked.rowCount > 0) return unauthenticated('Istunto on suljettu')
-
-      const userResult = await pool.query(
-        'SELECT user_id, nickname, email, avatar_url FROM users WHERE user_id = $1',
-        [payload.sub]
-      )
-      const user = userResult.rows[0]
-      if (!user) return unauthenticated('Käyttäjää ei löydy')
-
-      req.user = user
-    } catch {
-      return unauthenticated('Istunto ei ole voimassa')
-    }
+    if (user) req.user = user
     next()
   }
 }
@@ -170,6 +176,8 @@ app.use((req, res, next) => {
 
   next()
 })
+
+app.use('/api/groups', requireAuth, groupsRouter)
 
 const registerSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(100)),
@@ -333,6 +341,7 @@ app.post('/api/auth/logout', async (req, res) => {
            ON CONFLICT (jti) DO NOTHING`,
           [payload.jti, payload.exp]
         )
+        req.app.locals.groupChat?.in(`session:${payload.jti}`).disconnectSockets(true)
         await pool.query('DELETE FROM revoked_tokens WHERE expires_at < NOW()')
       }
     } catch {
@@ -543,12 +552,6 @@ async function fetchListMoviePreviews(movieIds) {
     }))
   }
   return movies
-}
-
-function parseId(value) {
-  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return null
-  const id = Number(value)
-  return id <= 2147483647 ? id : null
 }
 
 function formatListPreviews(rows, movies) {
@@ -1067,7 +1070,63 @@ app.use(errorHandler)
 
 if (import.meta.main) {
   const port = process.env.PORT || 3000
-  app.listen(port, () => {
+  const appOrigin = process.env.APP_ORIGIN || 'http://localhost:5173'
+  const server = createServer(app)
+
+  const io = new Server(server, {
+    transports: ['websocket'],
+    allowRequest: (req, callback) => {
+      callback(null, req.headers.origin === appOrigin)
+    },
+  })
+
+  app.locals.groupChat = io
+  io.engine.use(cookieParser())
+
+  io.use(async (socket, next) => {
+    const groupId = parseId(socket.handshake.auth.groupId)
+    if (groupId === null) return next(new Error('Virheellinen tunniste.'))
+
+    const { user, payload, error } = await readSession(
+      socket.request.cookies?.[cookieName],
+    )
+    if (error) return next(new Error(error))
+
+    try {
+      const membership = await pool.query(
+        'SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2',
+        [groupId, user.user_id],
+      )
+      if (!membership.rowCount) return next(new Error('Ryhmää ei löytynyt.'))
+
+      socket.data = {
+        groupId,
+        userId: user.user_id,
+        sessionId: payload.jti,
+        expiresAt: payload.exp * 1000,
+      }
+      next()
+    } catch {
+      next(new Error('Ryhmän jäsenyyden tarkistus epäonnistui.'))
+    }
+  })
+
+  io.on('connection', socket => {
+    const { groupId, userId, sessionId, expiresAt } = socket.data
+    socket.join([
+      `group:${groupId}`,
+      `group:${groupId}:user:${userId}`,
+      `session:${sessionId}`,
+    ])
+
+    const timer = setTimeout(
+      () => socket.disconnect(true),
+      Math.max(0, expiresAt - Date.now()),
+    )
+    socket.once('disconnect', () => clearTimeout(timer))
+  })
+
+  server.listen(port, () => {
     console.log(`Server is running on http://localhost:${port}`)
   })
 }

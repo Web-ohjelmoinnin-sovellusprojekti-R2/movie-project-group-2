@@ -7,7 +7,8 @@ import ListPoster from './ListPoster';
 import './Lists.css';
 import './ListDetails.css';
 
-function ListCard({ list, isOwn = false, heading = 'h2' }) {
+export function ListCard({ list, isOwn = false, heading = 'h2', linkTo }) {
+
   const Heading = heading;
   const { t } = useTranslation();
   const posters = list.preview_movies.slice(0, 3);
@@ -34,10 +35,11 @@ function ListCard({ list, isOwn = false, heading = 'h2' }) {
       />
     ));
   }
-
+  
+//<Link to={linkTo || `/lists/${list.list_id}`} className="lists-card-link" aria-label={list.title}>
   return (
     <li className="lists-card">
-      <Link to={`/lists/${list.list_id}`} className="lists-card-link" aria-label={list.title}>
+      <Link to={linkTo || `/lists/${list.list_id}`} className="lists-card-link" aria-label={list.title}>
         <div className="lists-poster-stack" data-count={posters.length}>
           {posterContent}
         </div>

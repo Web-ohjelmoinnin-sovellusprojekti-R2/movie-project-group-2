@@ -1,6 +1,4 @@
-import { useState, useEffect } from 'react'
-import { Routes, Route , BrowserRouter, Navigate} from 'react-router'
-import axios from 'axios'
+import { Routes, Route, Navigate } from 'react-router'
 import './App.css'
 import Footer from "./components/Footer/Footer.jsx";
 import Header from "./components/Header/Header.jsx";
@@ -10,7 +8,8 @@ import Lists, { MovieLists } from "./pages/Lists/Lists";
 import ListDetails from "./pages/Lists/ListDetails";
 import EditList from "./pages/Lists/EditList";
 import NewList from "./pages/Lists/NewList";
-import Groups from "./pages/Groups/Groups";
+import Groups from './pages/Groups/Groups';
+import GroupsPage from './pages/Groups/GroupsPage';
 import MovieOwnPage from './pages/movieOwnPage/movieOwnPage.jsx';
 import PersonOwnPage from './pages/personOwnPage/personOwnPage.jsx';
 import CrtAccount from "./pages/CrtAccount/CrtAccount"
@@ -25,39 +24,13 @@ import UserPage from './pages/UserPage/UserPage';
 import AiAssistant from './components/AiAssistant/AiAssistant.jsx';
 
 function App() {
-  const [data, setData] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const page = 1;
-
-  const fetchData = async () => {
-    setLoading(true)
-    setError(null)
-    
-    try {
-      const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/movies/popular?page=${encodeURIComponent(page)}`)
-      setData(response.data)
-    } catch (err) {
-      setError(err.response?.data?.error?.message || err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchData()
-  }, [])
-
   return (
     <AuthProvider>
       <NavBar/>
       
       <main>
         <Routes>  
-          <Route
-            path="/"
-            element={<Header data={data} loading={loading} error={error} />}
-          />
+          <Route path="/" element={<Header />} />
           <Route path="/films" element={<Films />} />
           <Route path="/login" element={<SignIn />} />
           <Route path="/register" element={<CrtAccount />} />
@@ -76,7 +49,11 @@ function App() {
           <Route element = {<ProtectedRoute />}>
             <Route path="/lists/new" element={<NewList />} />
             <Route path="/lists/:id/edit" element={<EditList />} />
-            <Route path="/groups" element = {<Groups />} />
+            <Route path="/groups" element={<Groups />} />
+            <Route path="/groups/:id" element={<GroupsPage />} />
+            <Route path="/groups/:groupId/lists/new" element={<NewList />} />
+            <Route path="/groups/:groupId/lists/:id" element={<ListDetails />} />
+            <Route path="/groups/:groupId/lists/:id/edit" element={<EditList />} />
             <Route path="/profile" element={<UserPage />} />
             <Route path="/reviews" element={<Reviews />} />
             <Route path="/Reviews/:id" element={<Reviews />} />

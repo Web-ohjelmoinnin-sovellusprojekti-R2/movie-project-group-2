@@ -24,7 +24,7 @@
 
 * **Tietoturva:** Zod, Helmet, JWT, Argon2, cookie-parser, express-rate-limit 
 
-* **Testaus:** node:test, node:assert/strict, Playwright, PGlite 
+* **Testaus:** node:test, node:assert/strict, PGlite
 
  
 
@@ -41,6 +41,8 @@ flowchart LR
     User([Käyttäjä]) --> FE["Frontend<br/>React"] 
 
     FE -->|REST API / JSON| BE[Backend<br/>Node.js & Express] 
+
+    FE <-->|Socket.IO / WebSocket| BE
 
     BE -->|SQL| DB[(PostgreSQL)] 
 
@@ -88,7 +90,15 @@ flowchart LR
 
   - `/lists/:id/edit` – Elokuvalistan muokkaus 
 
-  - `/groups` – Käyttäjäryhmät 
+  - `/groups` – Omat ryhmät, ryhmän luonti ja ryhmähaku
+
+  - `/groups/:id` – Ryhmän tiedot, jäsenet, chat ja yhteiset elokuvalistat
+
+  - `/groups/:groupId/lists/new` – Uuden ryhmälistan luonti
+
+  - `/groups/:groupId/lists/:id` – Ryhmälistan tiedot
+
+  - `/groups/:groupId/lists/:id/edit` – Ryhmälistan muokkaus
 
   - `/profile` – Profiili 
 
@@ -122,6 +132,7 @@ erDiagram
     Groups{ 
         int group_id PK 
         string group_name 
+        string description
         boolean is_private 
         int max_members 
         int createdby FK 
@@ -133,6 +144,11 @@ erDiagram
         string role 
         timestamp joined_at  
     } 
+    Group_Join_Requests {
+        int group_id PK,FK
+        int user_id PK,FK
+        timestamp requested_at
+    }
     Group_Messages{ 
         int group_message_id PK 
         int group_id FK 
@@ -140,6 +156,7 @@ erDiagram
         text message_text 
         timestamp created_at 
         boolean is_deleted 
+        boolean is_system
         int reply_to_message_id FK 
     } 
     Movie_logs{ 
@@ -182,11 +199,13 @@ erDiagram
 
     Users ||--o{ Group_Members : "" 
     Groups ||--o{ Group_Members : "" 
+    Users ||--o{ Group_Join_Requests : lähettää
+    Groups ||--o{ Group_Join_Requests : vastaanottaa
     Groups ||--o{ Group_Messages : "" 
-    Users ||--o{ Group_Messages : "" 
+    Users |o..o{ Group_Messages : ""
     Users ||--o{ Movie_logs : "" 
     Users ||--o{ Custom_Lists : "" 
-    Groups ||--o{ Custom_Lists : "" 
+    Groups |o..o{ Custom_Lists : ""
     Custom_Lists ||--o{ List_Items : "" 
 ``` 
 
@@ -195,6 +214,8 @@ erDiagram
 ## 4. Tietoturva 
 
 * **Tunnistautuminen:** Salasanat Argon2; istunto HttpOnly, Secure, SameSite. JWT HS256, 30 min. Uloskirjautuessa revoked_tokens. 
+
+* **Ryhmäkohtaiset oikeudet** – Palvelin tarkistaa jäsenyyden suojatuilla ryhmä- ja chatreiteillä sekä ylläpitäjän roolin hallintatoiminnoissa. Socket.IO-yhteys katkeaa ryhmästä poistuttaessa tai poistettaessa, uloskirjautuessa ja istunnon vanhentuessa.
 
 * **Validointi ja SQL:** Kaikki syötteet Zod-kirjastolla ja SQL-kyselyt ovat parametrisoituja ($1, $2). 
 
@@ -232,7 +253,3 @@ erDiagram
 | `GET` / `PUT` / `DELETE` | `/api/lists/:id` | Listan katselu, muokkaus ja poisto | Kyllä | 
 | `GET` / `POST` | `/api/watchlist` | Katselulistan haku ja elokuvan lisäys | Kyllä | 
 | `POST` | `/api/ai/assistant` | AI-elokuva-avustaja (`scene`, `mood`, `taste`) | Vain `taste` | 
-
- 
-
- 
