@@ -57,6 +57,10 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     assert.ok([200, 204].includes(leave.status), `leave returned ${leave.status}`)
     assert.ok([403, 404].includes((await chat(member)).status))
     await assertCanReadChat(admin)
+    assert.deepEqual((await chat(admin)).data.map(row => [row.message_text, row.is_system]), [
+      [message, false],
+      ['guest-member poistui ryhmästä.', true],
+    ])
   })
 
   test('only an admin can remove another member', async () => {
@@ -113,12 +117,26 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     assert.equal(detail.data.group.member_count, 3)
     const adminIds = detail.data.group.members.filter(user => user.role === 'admin').map(user => user.id)
     assert.deepEqual(new Set(adminIds), new Set([member.id, admin.id]))
+    assert.deepEqual(detail.data.group.messages.map(row => [row.message_text, row.is_system]), [
+      [message, false],
+      ['host teki käyttäjästä guest-member ylläpitäjän.', true],
+    ])
 
     const otherGroup = await api.request(`/api/groups/${otherGroupId}`, { cookie: member.cookie })
     assert.equal(otherGroup.data.group.is_admin, false)
   })
 
-  test('regular members can view group lists and only group admins can manage them', async () => {
+  test('group list changes are limited to admins and notify members only when a list changes', async context => {
+    const { app } = await import('../api/index.js')
+    const broadcasts = []
+    const previousChat = app.locals.groupChat
+    app.locals.groupChat = {
+      to: room => ({ emit: (event, changes) => broadcasts.push({ room, event, ...changes }) }),
+    }
+    context.after(() => {
+      app.locals.groupChat = previousChat
+    })
+
     const listsPath = `${groupPath}/lists`
     const body = { title: 'Film night', movieIds: [42] }
     const deniedCreate = await api.request(listsPath, { method: 'POST', cookie: member.cookie, body })
@@ -139,7 +157,7 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     assert.deepEqual(details.data.list.movies.map(movie => movie.movie_id), [42])
     assert.equal(details.data.list.is_owner, false)
 
-    const updatedBody = { title: 'Saturday films', movieIds: [43] }
+    const updatedBody = { title: 'Saturday films', movieIds: [42] }
     const deniedEdit = await api.request(listPath, { method: 'PUT', cookie: member.cookie, body: updatedBody })
     assert.equal(deniedEdit.status, 403)
     assert.equal((await api.request(listPath, { method: 'DELETE', cookie: member.cookie })).status, 403)
@@ -154,14 +172,30 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     assert.equal(adminDetails.data.list.title, body.title)
     assert.deepEqual(adminDetails.data.list.movies.map(movie => movie.movie_id), [42])
 
-    const updated = await api.request(listPath, { method: 'PUT', cookie: secondMember.cookie, body: updatedBody })
+    const edit = body => api.request(listPath, { method: 'PUT', cookie: secondMember.cookie, body })
+    const updated = await edit(updatedBody)
     assert.equal(updated.status, 200)
+    assert.equal((await edit({ ...updatedBody, movieIds: [43] })).status, 200)
+    assert.equal((await edit({ ...updatedBody, movieIds: [43, 43] })).status, 200)
     const updatedDetails = await api.request(listPath, { cookie: member.cookie })
     assert.equal(updatedDetails.status, 200)
     assert.equal(updatedDetails.data.list.title, updatedBody.title)
     assert.deepEqual(updatedDetails.data.list.movies.map(movie => movie.movie_id), [43])
-    assert.equal((await api.request(listPath, { method: 'DELETE', cookie: secondMember.cookie })).status, 200)
+    assert.equal((await remove(`lists/${listId}`, secondMember)).status, 200)
+    assert.equal((await remove(`lists/${listId}`, secondMember)).status, 404)
     assert.equal((await api.request(listPath, { cookie: member.cookie })).status, 404)
+
+    assert.deepEqual((await chat(member)).data.map(row => [row.message_text, row.is_system]), [
+      [message, false],
+      ['host loi ryhmän listan ”Film night”.', true],
+      ['host teki käyttäjästä second-member ylläpitäjän.', true],
+      ['second-member muokkasi ryhmän listaa ”Saturday films”.', true],
+      ['second-member muokkasi ryhmän listaa ”Saturday films”.', true],
+      ['second-member poisti ryhmän listan ”Saturday films”.', true],
+    ])
+    assert.equal(broadcasts.length, 5)
+    assert.ok(broadcasts.every(({ room, event }) => room === `group:${groupId}` && event === 'chat:changed'))
+    assert.equal(broadcasts.filter(({ listsChanged }) => listsChanged).length, 4)
   })
 
   test('admins can remove regular members and can only leave as admins themselves', async () => {
@@ -191,7 +225,9 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     assert.ok([200, 204].includes(removed.status), `remove message returned ${removed.status}`)
     const response = await chat(member)
     assert.equal(response.status, 200)
-    assert.ok(response.data.every(row => row.message_text !== message))
+    assert.deepEqual(response.data.map(row => [row.message_text, row.is_system]), [
+      ['host poisti viestin ryhmän chatista.', true],
+    ])
   })
 
   test('group discovery lists all active groups while name search stays filtered', async () => {
@@ -270,6 +306,7 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     const group = (await api.request(path, { cookie: member.cookie })).data.group
     assert.equal(group.members.length, 2)
     assert.deepEqual(group.messages.map(row => [row.message_text, row.is_system, row.own]), [
+      ['host loi ryhmän.', true, false],
       ['host hyväksyi käyttäjän guest-member liittymispyynnön.', true, false],
       ['Hello!', false, true],
     ])
@@ -293,15 +330,20 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     assert.equal(joined.status, 200)
     assert.deepEqual(joined.data, { is_member: true, join_requested: false, member_count: 4 })
     assert.deepEqual((await join()).data, joined.data)
+    assert.equal((await update(admin, { ...settings, open_join: false })).status, 200)
 
     const detail = await api.request(groupPath, { cookie: newcomer.cookie })
     assert.equal(detail.status, 200)
     assert.equal(detail.data.group.name, settings.name)
     assert.equal(detail.data.group.description, settings.description)
+    assert.equal(detail.data.group.open_join, false)
     assert.deepEqual(detail.data.group.messages.map(row => [row.message_text, row.is_system]), [
       [message, false],
       ['host vaihtoi ryhmän nimeksi ”New name”.', true],
       ['host muutti ryhmän kuvausta.', true],
+      ['host salli ryhmään liittymisen ilman hyväksyntää.', true],
+      ['newcomer liittyi ryhmään.', true],
+      ['host otti käyttöön liittymispyyntöjen hyväksynnän.', true],
     ])
   })
 
@@ -311,6 +353,11 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     const detail = await api.request(groupPath, { cookie: member.cookie })
     assert.equal(detail.status, 200)
     assert.equal(detail.data.group.is_admin, true)
+    assert.deepEqual(detail.data.group.messages.map(row => [row.message_text, row.is_system]), [
+      [message, false],
+      ['host poistui ryhmästä.', true],
+      ['guest-member sai automaattisesti ylläpitäjän oikeudet.', true],
+    ])
     assert.deepEqual((await search()).data.groups.map(group => group.id), [groupId])
     assert.equal((await remove(`members/${secondMember.id}`, secondMember)).status, 200)
     assert.equal((await remove(`members/${member.id}`, member)).status, 200)
@@ -319,9 +366,15 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     assert.equal((await chat(admin)).status, 404)
     assert.equal((await api.request(`${groupPath}/join`, { method: 'POST', cookie: admin.cookie })).status, 404)
     const { rows } = await api.database.query(
-      'SELECT message_text FROM group_messages WHERE group_id = $1',
+      'SELECT message_text FROM group_messages WHERE group_id = $1 ORDER BY group_message_id',
       [groupId],
     )
-    assert.deepEqual(rows, [{ message_text: message }])
+    assert.deepEqual(rows.map(row => row.message_text), [
+      message,
+      'host poistui ryhmästä.',
+      'guest-member sai automaattisesti ylläpitäjän oikeudet.',
+      'second-member poistui ryhmästä.',
+      'guest-member poistui ryhmästä.',
+    ])
   })
 })

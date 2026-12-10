@@ -13,11 +13,22 @@ import '../Lists/Lists.css'
 
 // Chat history stores system notices as Finnish text.
 const noticePatterns = {
+  groupCreated: /^(?<actor>.+) loi ryhmän\.$/s,
   renamed: /^(?<actor>.+?) vaihtoi ryhmän nimeksi ”(?<name>.+)”\.$/s,
   descriptionChanged: /^(?<actor>.+) muutti ryhmän kuvausta\.$/s,
+  openJoinEnabled: /^(?<actor>.+) salli ryhmään liittymisen ilman hyväksyntää\.$/s,
+  joinApprovalRequired: /^(?<actor>.+) otti käyttöön liittymispyyntöjen hyväksynnän\.$/s,
   requestApproved: /^(?<actor>.+?) hyväksyi käyttäjän (?<member>.+) liittymispyynnön\.$/s,
   memberAdded: /^(?<actor>.+?) lisäsi käyttäjän (?<member>.+) ryhmään\.$/s,
   memberRemoved: /^(?<actor>.+?) poisti käyttäjän (?<member>.+) ryhmästä\.$/s,
+  memberJoined: /^(?<actor>.+) liittyi ryhmään\.$/s,
+  memberLeft: /^(?<actor>.+) poistui ryhmästä\.$/s,
+  memberPromoted: /^(?<actor>.+?) teki käyttäjästä (?<member>.+) ylläpitäjän\.$/s,
+  adminAssigned: /^(?<member>.+) sai automaattisesti ylläpitäjän oikeudet\.$/s,
+  listCreated: /^(?<actor>.+?) loi ryhmän listan ”(?<title>.+)”\.$/s,
+  listEdited: /^(?<actor>.+?) muokkasi ryhmän listaa ”(?<title>.+)”\.$/s,
+  listDeleted: /^(?<actor>.+?) poisti ryhmän listan ”(?<title>.+)”\.$/s,
+  messageDeleted: /^(?<actor>.+) poisti viestin ryhmän chatista\.$/s,
 }
 
 function translateNotice(text, t) {
@@ -49,6 +60,8 @@ function GroupDetails({ id }) {
  
 
   const [chatVersion, setChatVersion] = useState(0)
+  const [listVersion, setListVersion] = useState(0)
+  const groupId = group?.id
   const isMember = Boolean(group?.is_member)
 
   useEffect(() => {
@@ -62,8 +75,18 @@ function GroupDetails({ id }) {
 
     const reloadGroup = () => setChatVersion(version => version + 1)
 
-    socket.on('chat:changed', reloadGroup)
-    socket.on('connect', reloadGroup)
+    function reloadLists() {
+      setListVersion(version => version + 1)
+    }
+
+    socket.on('chat:changed', changes => {
+      reloadGroup()
+      if (changes?.listsChanged) reloadLists()
+    })
+    socket.on('connect', () => {
+      reloadGroup()
+      reloadLists()
+    })
     socket.on('disconnect', reason => {
       if (reason === 'io server disconnect') reloadGroup()
     })
@@ -118,16 +141,18 @@ function GroupDetails({ id }) {
   }, [lastMessageId, editing])
 
   useEffect(() => {
-    if (!group) return
+    if (!groupId) return
+    const controller = new AbortController()
 
-    api(`/groups/${group.id}/lists`)
+    api(`/groups/${groupId}/lists`, { signal: controller.signal })
       .then(data => {
-        setGroupLists(data.lists || [])
+        if (!controller.signal.aborted) setGroupLists(data.lists || [])
       })
       .catch(() => {
-        setGroupLists([])
+        if (!controller.signal.aborted) setGroupLists([])
       })
-  }, [group?.id])
+    return () => controller.abort()
+  }, [groupId, listVersion])
 
   async function changeGroup(endpoint, options, onSuccess) {
     if (busy) return

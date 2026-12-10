@@ -228,11 +228,22 @@
     "noLists": "Ei listoja.",
     "createList": "Luo lista",
     "notices": {
+      "groupCreated": "{{actor}} loi ryhmän.",
       "renamed": "{{actor}} vaihtoi ryhmän nimeksi ”{{name}}”.",
       "descriptionChanged": "{{actor}} muutti ryhmän kuvausta.",
+      "openJoinEnabled": "{{actor}} salli ryhmään liittymisen ilman hyväksyntää.",
+      "joinApprovalRequired": "{{actor}} otti käyttöön liittymispyyntöjen hyväksynnän.",
       "requestApproved": "{{actor}} hyväksyi käyttäjän {{member}} liittymispyynnön.",
       "memberAdded": "{{actor}} lisäsi käyttäjän {{member}} ryhmään.",
-      "memberRemoved": "{{actor}} poisti käyttäjän {{member}} ryhmästä."
+      "memberRemoved": "{{actor}} poisti käyttäjän {{member}} ryhmästä.",
+      "memberJoined": "{{actor}} liittyi ryhmään.",
+      "memberLeft": "{{actor}} poistui ryhmästä.",
+      "memberPromoted": "{{actor}} teki käyttäjästä {{member}} ylläpitäjän.",
+      "adminAssigned": "{{member}} sai automaattisesti ylläpitäjän oikeudet.",
+      "listCreated": "{{actor}} loi ryhmän listan ”{{title}}”.",
+      "listEdited": "{{actor}} muokkasi ryhmän listaa ”{{title}}”.",
+      "listDeleted": "{{actor}} poisti ryhmän listan ”{{title}}”.",
+      "messageDeleted": "{{actor}} poisti viestin ryhmän chatista."
     },
     "errors": {
       "requestFailed": "Pyyntö epäonnistui. Yritä uudelleen.",

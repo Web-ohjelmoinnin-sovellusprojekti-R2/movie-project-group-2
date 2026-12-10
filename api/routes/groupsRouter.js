@@ -83,14 +83,15 @@ function validateListInput(body) {
 }
 
 async function insertListItems(client, listId, movieIds) {
-  if (movieIds.length === 0) return
+  if (movieIds.length === 0) return 0
 
-  await client.query(
+  const { rowCount } = await client.query(
     `INSERT INTO list_items (list_id, movie_id)
      SELECT $1, movie_id FROM unnest($2::integer[]) AS movies(movie_id)
      ON CONFLICT (list_id, movie_id) DO NOTHING`,
     [listId, movieIds]
   )
+  return rowCount
 }
 
 // Serialize writes for the same group so permissions and capacity stay consistent.
@@ -126,8 +127,8 @@ function addChatNotice(client, groupId, text) {
   )
 }
 
-function notifyChatChanged(req) {
-  req.app.locals.groupChat?.to(`group:${req.groupId}`).emit('chat:changed')
+function notifyChatChanged(req, changes = {}) {
+  req.app.locals.groupChat?.to(`group:${req.groupId}`).emit('chat:changed', changes)
 }
 
 async function countMembers(client, groupId) {
@@ -195,11 +196,15 @@ router.post('/', async (req, res) => {
        INSERT INTO groups (group_name, description, is_private, createdby)
        VALUES ($1, $2, $3, $4)
        RETURNING group_id
+     ), creator AS (
+       INSERT INTO group_members (group_id, user_id, role)
+       SELECT group_id, $4, 'admin' FROM new_group
+       RETURNING group_id
      )
-     INSERT INTO group_members (group_id, user_id, role)
-     SELECT group_id, $4, 'admin' FROM new_group
+     INSERT INTO group_messages (group_id, message_text, is_system)
+     SELECT group_id, $5, TRUE FROM creator
      RETURNING group_id AS id`,
-    [name, description, !open_join, req.user.user_id],
+    [name, description, !open_join, req.user.user_id, `${req.user.nickname} loi ryhmän.`],
   )
   res.status(201).json({ group })
 })
@@ -250,13 +255,21 @@ router.put('/:groupId', async (req, res) => {
 
     const nameChanged = group.name !== name
     const descriptionChanged = (group.description ?? '') !== description
+    const joinSettingChanged = group.open_join !== open_join
     if (nameChanged) {
       await addChatNotice(client, req.groupId, `${nickname} vaihtoi ryhmän nimeksi ”${name}”.`)
     }
     if (descriptionChanged) {
       await addChatNotice(client, req.groupId, `${nickname} muutti ryhmän kuvausta.`)
     }
-    return nameChanged || descriptionChanged
+    if (joinSettingChanged) {
+      if (open_join) {
+        await addChatNotice(client, req.groupId, `${nickname} salli ryhmään liittymisen ilman hyväksyntää.`)
+      } else {
+        await addChatNotice(client, req.groupId, `${nickname} otti käyttöön liittymispyyntöjen hyväksynnän.`)
+      }
+    }
+    return nameChanged || descriptionChanged || joinSettingChanged
   })
   if (chatChanged) notifyChatChanged(req)
   res.json({ message: 'Ryhmän muutokset tallennettiin.' })
@@ -264,7 +277,7 @@ router.put('/:groupId', async (req, res) => {
 
 router.post('/:groupId/join', async (req, res) => {
   const params = [req.groupId, req.user.user_id]
-  const membershipStatus = await changeGroup(req, async (client, group, membership) => {
+  const { joined, ...membershipStatus } = await changeGroup(req, async (client, group, membership) => {
     const memberCount = await countMembers(client, req.groupId)
     if (membership) return { is_member: true, join_requested: false, member_count: memberCount }
     if (memberCount === 0) fail(404, 'Ryhmää ei löytynyt.')
@@ -280,8 +293,10 @@ router.post('/:groupId/join', async (req, res) => {
 
     await client.query('INSERT INTO group_members (group_id, user_id) VALUES ($1, $2)', params)
     await client.query('DELETE FROM group_join_requests WHERE group_id = $1 AND user_id = $2', params)
-    return { is_member: true, join_requested: false, member_count: memberCount + 1 }
+    await addChatNotice(client, req.groupId, `${req.user.nickname} liittyi ryhmään.`)
+    return { is_member: true, join_requested: false, member_count: memberCount + 1, joined: true }
   })
+  if (joined) notifyChatChanged(req)
   res.json(membershipStatus)
 })
 
@@ -377,7 +392,13 @@ router.put('/:groupId/members/:userId', async (req, res) => {
 router.put('/:groupId/members/:userId/admin', async (req, res) => {
   const promoted = await changeGroup(req, async (client, _group, membership) => {
     requireAdmin(membership)
-    const target = await findMembership(client, req.groupId, req.userId)
+    const { rows: [target] } = await client.query(
+      `SELECT members.role, users.nickname
+       FROM group_members AS members
+       JOIN users ON users.user_id = members.user_id
+       WHERE members.group_id = $1 AND members.user_id = $2`,
+      [req.groupId, req.userId],
+    )
     if (!target) fail(404, 'Jäsentä ei löytynyt.')
     if (target.role === 'admin') return false
 
@@ -385,6 +406,7 @@ router.put('/:groupId/members/:userId/admin', async (req, res) => {
       "UPDATE group_members SET role = 'admin' WHERE group_id = $1 AND user_id = $2",
       [req.groupId, req.userId],
     )
+    await addChatNotice(client, req.groupId, `${req.user.nickname} teki käyttäjästä ${target.nickname} ylläpitäjän.`)
     return true
   })
   if (promoted) notifyChatChanged(req)
@@ -410,11 +432,16 @@ router.delete('/:groupId/members/:userId', async (req, res) => {
     if (!removed) fail(404, 'Jäsentä ei löytynyt.')
     if (removingOtherMember) {
       await addChatNotice(client, req.groupId, `${req.user.nickname} poisti käyttäjän ${removed.nickname} ryhmästä.`)
+    } else {
+      await addChatNotice(client, req.groupId, `${removed.nickname} poistui ryhmästä.`)
     }
     if (removed.role === 'admin') {
       const { rows: [remaining] } = await client.query(
-        `SELECT user_id, role FROM group_members WHERE group_id = $1
-         ORDER BY (role = 'admin') DESC NULLS LAST, joined_at, user_id LIMIT 1`,
+        `SELECT members.user_id, members.role, users.nickname
+         FROM group_members AS members
+         JOIN users ON users.user_id = members.user_id
+         WHERE members.group_id = $1
+         ORDER BY (members.role = 'admin') DESC NULLS LAST, members.joined_at, members.user_id LIMIT 1`,
         [req.groupId],
       )
       if (!remaining) return
@@ -423,6 +450,7 @@ router.delete('/:groupId/members/:userId', async (req, res) => {
           "UPDATE group_members SET role = 'admin' WHERE group_id = $1 AND user_id = $2",
           [req.groupId, remaining.user_id],
         )
+        await addChatNotice(client, req.groupId, `${remaining.nickname} sai automaattisesti ylläpitäjän oikeudet.`)
       }
     }
   })
@@ -431,7 +459,7 @@ router.delete('/:groupId/members/:userId', async (req, res) => {
       .in(`group:${req.groupId}:user:${req.userId}`)
       .disconnectSockets(true)
   }
-  if (removingOtherMember) notifyChatChanged(req)
+  notifyChatChanged(req)
   res.json({ message: 'Jäsenyys päättyi.' })
 })
 
@@ -500,26 +528,33 @@ router.put('/:groupId/lists/:listId', async (req, res) => {
     return res.status(400).json({ error: input.error })
   }
 
-  const list = await changeGroup(
+  const { list, changed } = await changeGroup(
     req,
     async (client, _group, membership) => {
       requireAdmin(membership)
 
-      const result = await client.query(
-        `UPDATE custom_lists
+      const { rows: [updated] } = await client.query(
+        `WITH previous AS (
+           SELECT list_id, title, description, is_private
+           FROM custom_lists
+           WHERE list_id = $1 AND group_id = $2 AND type = 'group_list'
+         )
+         UPDATE custom_lists AS lists
          SET title = $3,
              description = $4,
              is_private = $5
-         WHERE list_id = $1
-           AND group_id = $2
-           AND type = 'group_list'
+         FROM previous
+         WHERE lists.list_id = previous.list_id
          RETURNING
-           list_id,
-           user_id,
-           group_id,
-           title,
-           description,
-           is_private`,
+           lists.list_id,
+           lists.user_id,
+           lists.group_id,
+           lists.title,
+           lists.description,
+           lists.is_private,
+           (previous.title <> lists.title
+             OR COALESCE(previous.description, '') <> lists.description
+             OR COALESCE(previous.is_private, FALSE) <> lists.is_private) AS details_changed`,
         [
           listId,
           req.groupId,
@@ -529,29 +564,29 @@ router.put('/:groupId/lists/:listId', async (req, res) => {
         ]
       )
 
-      const list = result.rows[0]
-
-      if (!list) {
+      if (!updated) {
         fail(404, 'Listaa ei löytynyt.')
       }
+      const { details_changed: detailsChanged, ...list } = updated
 
-      await client.query(
+      const { rowCount: removedCount } = await client.query(
         `DELETE FROM list_items
          WHERE list_id = $1
          AND NOT (movie_id = ANY($2::integer[]))`,
         [listId, input.movieIds]
       )
 
-      await insertListItems(
-        client,
-        listId,
-        input.movieIds
-      )
+      const addedCount = await insertListItems(client, listId, input.movieIds)
 
-      return list
+      const changed = detailsChanged || removedCount > 0 || addedCount > 0
+      if (changed) {
+        await addChatNotice(client, req.groupId, `${req.user.nickname} muokkasi ryhmän listaa ”${list.title}”.`)
+      }
+      return { list, changed }
     }
   )
 
+  if (changed) notifyChatChanged(req, { listsChanged: true })
   res.json({ list })
 })
 
@@ -565,19 +600,22 @@ router.delete('/:groupId/lists/:listId', async (req, res) => {
   await changeGroup(req, async (client, _group, membership) => {
     requireAdmin(membership)
 
-    const result = await client.query(
+    const { rows: [list] } = await client.query(
       `DELETE FROM custom_lists
        WHERE list_id = $1
          AND group_id = $2
-         AND type = 'group_list'`,
+         AND type = 'group_list'
+       RETURNING title`,
       [listId, req.groupId]
     )
 
-    if (!result.rowCount) {
+    if (!list) {
       fail(404, 'Listaa ei löytynyt.')
     }
+    await addChatNotice(client, req.groupId, `${req.user.nickname} poisti ryhmän listan ”${list.title}”.`)
   })
 
+  notifyChatChanged(req, { listsChanged: true })
   res.json({ message: 'Lista poistettu.' })
 })
 
@@ -691,10 +729,12 @@ router.post('/:groupId/lists', async (req, res) => {
       list.list_id,
       input.movieIds
     )
+    await addChatNotice(client, req.groupId, `${req.user.nickname} loi ryhmän listan ”${list.title}”.`)
 
     return list
   })
 
+  notifyChatChanged(req, { listsChanged: true })
   res.status(201).json({ list })
 })
 
@@ -726,6 +766,7 @@ router.delete('/:groupId/messages/:messageId', async (req, res) => {
       [req.groupId, req.messageId],
     )
     if (!rowCount) fail(404, 'Viestiä ei löytynyt.')
+    await addChatNotice(client, req.groupId, `${req.user.nickname} poisti viestin ryhmän chatista.`)
   })
   notifyChatChanged(req)
   res.json({ message: 'Viesti poistettiin.' })

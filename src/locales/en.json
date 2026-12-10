@@ -228,11 +228,22 @@
     "noLists": "No lists.",
     "createList": "Create list",
     "notices": {
+      "groupCreated": "{{actor}} created the group.",
       "renamed": "{{actor}} renamed the group to “{{name}}”.",
       "descriptionChanged": "{{actor}} changed the group description.",
+      "openJoinEnabled": "{{actor}} allowed people to join without approval.",
+      "joinApprovalRequired": "{{actor}} turned on join approval.",
       "requestApproved": "{{actor}} approved the join request from {{member}}.",
       "memberAdded": "{{actor}} added {{member}} to the group.",
-      "memberRemoved": "{{actor}} removed {{member}} from the group."
+      "memberRemoved": "{{actor}} removed {{member}} from the group.",
+      "memberJoined": "{{actor}} joined the group.",
+      "memberLeft": "{{actor}} left the group.",
+      "memberPromoted": "{{actor}} made {{member}} a group admin.",
+      "adminAssigned": "{{member}} automatically became a group admin.",
+      "listCreated": "{{actor}} created the group list “{{title}}”.",
+      "listEdited": "{{actor}} edited the group list “{{title}}”.",
+      "listDeleted": "{{actor}} deleted the group list “{{title}}”.",
+      "messageDeleted": "{{actor}} deleted a message from the group chat."
     },
     "errors": {
       "requestFailed": "The request failed. Please try again.",
