@@ -118,6 +118,52 @@ describe('group API for membership and moderation (FR-08 to FR-10)', () => {
     assert.equal(otherGroup.data.group.is_admin, false)
   })
 
+  test('regular members can view group lists and only group admins can manage them', async () => {
+    const listsPath = `${groupPath}/lists`
+    const body = { title: 'Film night', movieIds: [42] }
+    const deniedCreate = await api.request(listsPath, { method: 'POST', cookie: member.cookie, body })
+    assert.equal(deniedCreate.status, 403)
+
+    const created = await api.request(listsPath, { method: 'POST', cookie: admin.cookie, body })
+    assert.equal(created.status, 201)
+    const listId = created.data.list.list_id
+    const listPath = `${listsPath}/${listId}`
+
+    const catalog = await api.request(listsPath, { cookie: member.cookie })
+    assert.equal(catalog.status, 200)
+    assert.deepEqual(catalog.data.lists.map(list => list.list_id), [listId])
+
+    const details = await api.request(listPath, { cookie: member.cookie })
+    assert.equal(details.status, 200)
+    assert.equal(details.data.list.title, body.title)
+    assert.deepEqual(details.data.list.movies.map(movie => movie.movie_id), [42])
+    assert.equal(details.data.list.is_owner, false)
+
+    const updatedBody = { title: 'Saturday films', movieIds: [43] }
+    const deniedEdit = await api.request(listPath, { method: 'PUT', cookie: member.cookie, body: updatedBody })
+    assert.equal(deniedEdit.status, 403)
+    assert.equal((await api.request(listPath, { method: 'DELETE', cookie: member.cookie })).status, 403)
+
+    const promoted = await api.request(`${groupPath}/members/${secondMember.id}/admin`, {
+      method: 'PUT', cookie: admin.cookie,
+    })
+    assert.equal(promoted.status, 200)
+    const adminDetails = await api.request(listPath, { cookie: secondMember.cookie })
+    assert.equal(adminDetails.status, 200)
+    assert.equal(adminDetails.data.list.is_owner, true)
+    assert.equal(adminDetails.data.list.title, body.title)
+    assert.deepEqual(adminDetails.data.list.movies.map(movie => movie.movie_id), [42])
+
+    const updated = await api.request(listPath, { method: 'PUT', cookie: secondMember.cookie, body: updatedBody })
+    assert.equal(updated.status, 200)
+    const updatedDetails = await api.request(listPath, { cookie: member.cookie })
+    assert.equal(updatedDetails.status, 200)
+    assert.equal(updatedDetails.data.list.title, updatedBody.title)
+    assert.deepEqual(updatedDetails.data.list.movies.map(movie => movie.movie_id), [43])
+    assert.equal((await api.request(listPath, { method: 'DELETE', cookie: secondMember.cookie })).status, 200)
+    assert.equal((await api.request(listPath, { cookie: member.cookie })).status, 404)
+  })
+
   test('admins can remove regular members and can only leave as admins themselves', async () => {
     const promote = await api.request(`${groupPath}/members/${member.id}/admin`, {
       method: 'PUT', cookie: admin.cookie,

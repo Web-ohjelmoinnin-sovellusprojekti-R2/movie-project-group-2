@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
 import ListPoster from './ListPoster';
@@ -59,14 +59,23 @@ function NewGroupList({ groupId }) {
     return () => controller.abort();
   }, [groupId]);
 
-  if (result?.group) {
+  if (result?.group?.is_admin) {
     return <ListForm groupId={groupId} groupName={result.group.name} />;
+  }
+
+  let status;
+  if (!result) {
+    status = <p role="status">{t('newList.groupLoading')}</p>;
+  } else if (result.error) {
+    status = <p role="alert">{result.error}</p>;
+  } else {
+    status = <p role="alert">{t('lists.groupAdminOnly')}</p>;
   }
 
   return (
     <div className="lists-page new-list-page" lang={i18n.resolvedLanguage || 'fi'}>
-      {result?.error && <p role="alert">{result.error}</p>}
-      {!result && <p role="status">{t('newList.groupLoading')}</p>}
+      {status}
+      <Link to={`/groups/${groupId}`}>← {t('lists.backToLists')}</Link>
     </div>
   );
 }

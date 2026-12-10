@@ -442,10 +442,7 @@ router.get('/:groupId/lists/:listId', async (req, res) => {
     return res.status(400).json({ error: 'Virheellinen listan ID' })
   }
 
-  const { rows: [membership] } = await pool.query(
-    'SELECT role FROM group_members WHERE group_id = $1 AND user_id = $2',
-    [req.groupId, req.user.user_id]
-  )
+  const membership = await findMembership(pool, req.groupId, req.user.user_id)
 
   if (!membership) {
     fail(404, 'Ryhmää ei löytynyt.')
@@ -458,7 +455,6 @@ router.get('/:groupId/lists/:listId', async (req, res) => {
       lists.description,
       lists.is_private,
       users.nickname,
-      TRUE AS is_owner,
       ARRAY(
         SELECT movie_id
         FROM list_items
@@ -485,6 +481,7 @@ router.get('/:groupId/lists/:listId', async (req, res) => {
   res.json({
     list: {
       ...list,
+      is_owner: membership.role === 'admin',
       movies: movie_ids.map(id => movies.get(id))
     }
   })

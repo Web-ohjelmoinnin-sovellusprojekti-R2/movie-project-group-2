@@ -280,7 +280,8 @@
     "detailMovies": "Movies ({{count}})",
     "detailNoMovies": "There are no movies on this list.",
     "editOrDelete": "Edit or delete this list",
-    "ownerOnly": "Only the list owner can edit or delete this list."
+    "ownerOnly": "Only the list owner can edit or delete this list.",
+    "groupAdminOnly": "Only group admins can manage group lists."
   },
   "newList": {
     "posterAlt": "{{title}} - poster",

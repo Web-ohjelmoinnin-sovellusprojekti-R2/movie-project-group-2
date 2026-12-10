@@ -280,7 +280,8 @@
     "detailMovies": "Elokuvat ({{count}})",
     "detailNoMovies": "Listalla ei ole elokuvia.",
     "editOrDelete": "Muokkaa tai poista tätä listaa",
-    "ownerOnly": "Vain listan omistaja voi muokata tai poistaa listan."
+    "ownerOnly": "Vain listan omistaja voi muokata tai poistaa listan.",
+    "groupAdminOnly": "Vain ryhmän ylläpitäjät voivat hallita ryhmän listoja."
   },
   "newList": {
     "posterAlt": "{{title}} - juliste",
