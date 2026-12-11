@@ -403,5 +403,9 @@
       "Palvelimen virhe": "A server error occurred. Please try again.",
       "Pyyntö epäonnistui": "Request failed. Please try again."
     }
+  },
+  "footer": {
+  "text": "Web Programming Project · Group 2 (2026)",
+  "tmdb": "Movie data by TMDB"
   }
 }

@@ -12,4 +12,13 @@ footer {
 
 footer .text-muted {
   color: #fff !important;
+  margin: 0;
 }
+
+footer .text-tmdb {
+  color: #bbb;
+  font-size: 0.85rem;
+  margin: 4px 0 0;
+}
+
+

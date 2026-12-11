@@ -403,5 +403,9 @@
       "Palvelimen virhe": "Palvelimen virhe. Yritä uudelleen.",
       "Pyyntö epäonnistui": "Pyyntö epäonnistui. Yritä uudelleen."
     }
+  },
+  "footer": {
+  "text": "Web-ohjelmoinnin sovellusprojekti · Ryhmä 2 (2026)",
+  "tmdb": "Elokuvatiedot: TMDB"
   }
 }
