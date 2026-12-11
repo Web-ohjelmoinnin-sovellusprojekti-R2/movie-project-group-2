@@ -165,6 +165,7 @@
     "invalidAvatarUrl": "Please enter a valid image URL (up to 255 characters, starting with https://, http://, or /)",
     "Anna kelvollinen kuvan osoite": "Please enter a valid image URL (up to 255 characters, starting with https://, http://, or /)",
     "currentPasswordRequired": "Please enter your current password to set a new password",
+    "passwordMismatch": "New passwords do not match",
     "Nykyinen salasana vaaditaan": "Please enter your current password",
     "Nykyinen salasana on virheellinen": "Current password is incorrect"
   },
@@ -348,6 +349,7 @@
     "currentPassword": "Current password",
     "currentPasswordPlaceholder": "Required when changing password",
     "password": "New password",
+    "retypePassword": "Retype new password",
     "passwordPlaceholder": "Leave empty to keep current password",
     "showPassword": "Show password",
     "hidePassword": "Hide password",

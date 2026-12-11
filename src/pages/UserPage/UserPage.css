@@ -112,10 +112,6 @@
   border-top: 1px solid #e9ecef;
 }
 
-.user-password-row.is-single {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 .password-input-wrap {
   position: relative;
   display: flex;

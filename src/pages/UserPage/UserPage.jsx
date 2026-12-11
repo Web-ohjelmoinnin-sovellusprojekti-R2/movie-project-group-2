@@ -14,6 +14,7 @@ export default function UserPage(){
     const [nickname, setNickname] = useState(user?.nickname || '');
     const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url || '');
     const [password, setPassword] = useState('');
+    const [retypedPassword, setRetypedPassword] = useState('');
     const [currentPassword, setCurrentPassword] = useState('');
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -95,6 +96,11 @@ export default function UserPage(){
         return;
       }
 
+      if (password !== retypedPassword) {
+        setError('passwordMismatch');
+        return;
+      }
+
       if (
         !password &&
         email.trim() === (user?.email || '') &&
@@ -140,6 +146,7 @@ export default function UserPage(){
           updateUser(data.user);
         }
         setPassword('');
+        setRetypedPassword('');
         setCurrentPassword('');
         setShowNewPassword(false);
         setShowCurrentPassword(false);
@@ -247,7 +254,7 @@ export default function UserPage(){
             </div>
           </div>
 
-          <div className={`user-form-row user-password-row${password ? '' : ' is-single'}`}>
+          <div className="user-form-row user-password-row">
             <div className="form-group">
               <label htmlFor="profile-password">{t('profile.password')}</label>
               <div className="password-input-wrap">
@@ -277,6 +284,19 @@ export default function UserPage(){
                   <i className={showNewPassword ? 'fa fa-eye-slash' : 'fa fa-eye'} aria-hidden="true" />
                 </button>
               </div>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="profile-retype-password">{t('profile.retypePassword')}</label>
+              <input
+                id="profile-retype-password"
+                type="password"
+                className="form-input"
+                value={retypedPassword}
+                onChange={(e) => setRetypedPassword(e.target.value)}
+                autoComplete="new-password"
+                aria-invalid={error === 'passwordMismatch'}
+              />
             </div>
 
             {password && (
