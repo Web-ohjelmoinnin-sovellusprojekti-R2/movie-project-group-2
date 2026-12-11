@@ -2,11 +2,65 @@ import "./UserPage.css"
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from "../../api";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useAuth } from "../../AuthProvider";
 import { fetchOwnReviews } from '../Reviews/Reviews.jsx'
 import { deleteMovieReview } from '../Reviews/Reviews.jsx'
 
+function ProfileGroups() {
+  const { t } = useTranslation();
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api('/groups', { signal: controller.signal })
+      .then(({ groups }) => {
+        if (!controller.signal.aborted) setResult({ groups });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResult({ error: true });
+      });
+    return () => controller.abort();
+  }, []);
+
+  let content;
+  if (!result) {
+    content = <p>{t('groups.loadingGroups')}</p>;
+  } else if (result.error) {
+    content = <p role="alert">{t('groups.errors.requestFailed')}</p>;
+  } else if (result.groups.length === 0) {
+    content = (
+      <p>
+        <Trans i18nKey="groups.noMemberships" components={{ searchLink: <Link to="/groups?tab=search" /> }} />
+      </p>
+    );
+  } else {
+    content = (
+      <ul className="user-summary-list">
+        {result.groups.map((group) => {
+          let roleLabel = 'groups.member';
+          if (group.is_admin) roleLabel = 'groups.admin';
+
+          return (
+            <li key={group.id}>
+              <span>
+                <Link to={`/groups/${group.id}`}>{group.name}</Link>{' - '}{t(roleLabel)}
+              </span>
+              <span>{t('groups.memberCount', { current: group.member_count, max: group.max_members })}</span>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
+  return (
+    <section className="user-summary" aria-labelledby="profile-groups-heading">
+      <h2 id="profile-groups-heading">{t('profile.myGroups')}</h2>
+      {content}
+    </section>
+  );
+}
 
 export default function UserPage(){
     const { user, logout, updateUser } = useAuth();
@@ -335,14 +389,16 @@ export default function UserPage(){
         </form>
       </section>
 
-      <section className="user-lists-summary">
+      <ProfileGroups />
+
+      <section className="user-summary">
         <h2>{t('profile.myLists')}</h2>
         {loading ? (
           <p>{t('lists.loading')}</p>
         ) : ownLists.length === 0 ? (
           <p>{t('lists.noOwnLists')}</p>
         ) : (
-          <ul className="user-lists-preview">
+          <ul className="user-summary-list">
             {ownLists.map((list) => (
               <li key={list.list_id}>
                 <span>{list.title}</span>{' '}
@@ -358,7 +414,7 @@ export default function UserPage(){
 
 {/* tee omat arvostelut näkyviin */}
 
-      <section className="user-lists-summary">
+      <section className="user-summary">
         <h2>Omat arvostelut</h2>
         {/* {loading ? (
           <p>{t('lists.loading')}</p>
