@@ -69,6 +69,11 @@ export async function startTestApi({ origin = 'http://localhost:5173', tmdbToken
       method: 'POST', body: { nickname, ...credentials },
     })
     assert.equal(registration.status, 201, JSON.stringify(registration.data))
+
+    await testPool.query(
+    'UPDATE users SET is_verified = true WHERE email = $1',
+    [credentials.email]
+  )
     const login = await request('/api/auth/login', { method: 'POST', body: credentials })
     assert.equal(login.status, 200, JSON.stringify(login.data))
     const cookie = login.headers.get('set-cookie')
