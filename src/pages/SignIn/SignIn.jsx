@@ -85,7 +85,9 @@ export default function SignIn() {
           {t('signin.signin')}
         </button>
       </form>
-
+      <p className="register-text">
+           <Link to="/twoFa">Unohtunut salasana?</Link>
+      </p>
       <p className="register-text">
         {t('signin.doNotHaveAccount')} <Link to="/register">{t('signin.register')}</Link>
       </p>

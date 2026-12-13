@@ -73,6 +73,7 @@ export default function TwoFA({ userEmail = "" }) {
   return(
     <div className="twofa-container">
       <h1>Sähköpostin vahvistus</h1>
+      {/* <input type="text" className="twofa-form" onChange={(e) => {setUserCode(e.target.value)}}/> */}
       <button type="button" className="twofa-send-btn" onClick={() => {handleSubmit(); setSending(1);}}>Lähetä vahvistuskoodi</button>
       <form onSubmit={handleCheck} className="twofa-form">
         <label>Kirjoita vahvistuskoodisi sähköpostista:</label>

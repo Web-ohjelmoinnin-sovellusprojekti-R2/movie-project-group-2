@@ -1081,13 +1081,13 @@ app.post('/api/2fa', async (req, res) => {
   const emailMessage = {
         senderAddress: "DoNotReply@c30235fb-9ea1-498a-98d1-deb1670aa113.azurecomm.net",
         content: {
-            subject: "hieno testi",
-            plainText: "testataan ominaisuuksia.",
+            subject: "Vahvistuskoodi",
+            plainText: "Vahvistuskoodi.",
             html: `
 			<html>
 				<body>
 					<h1>
-						Tässä on koodis: ${code}.
+						Tässä on vahvistuskoodisi: ${code}.
 					</h1>
 				</body>
 			</html>`,
