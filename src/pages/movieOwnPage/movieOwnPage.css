@@ -225,6 +225,7 @@
   padding-top: 2rem;
   border-top: 1px solid #ced4da;
 }
+
 .movie-reviews-box {
   margin-top: 2rem;
   padding-top: 2rem;
@@ -234,7 +235,8 @@
   border-radius: 10px;
   align-content: center;
   width: 500px;
-}
+} 
+
 
 .movie-review-author {
   display: flex;

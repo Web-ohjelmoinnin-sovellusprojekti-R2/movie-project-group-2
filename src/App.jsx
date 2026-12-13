@@ -16,6 +16,10 @@ import CrtAccount from "./pages/CrtAccount/CrtAccount"
 import SignIn from './pages/SignIn/SignIn';
 import Reviews from './pages/Reviews/Reviews';
 import ReviewsButton from './pages/Reviews/ReviewsButton';
+import TwoFA from './pages/TwoFA/TwoFA';
+import ResetPassword from './pages/TwoFA/ResetPassword';
+
+
 
 
 import ProtectedRoute from './ProtectedRoute.jsx';
@@ -44,6 +48,9 @@ function App() {
           <Route path="/movieownpage/:id/cast" element={<MovieOwnPage showCredits />} />
           <Route path="/personownpage/:id" element={<PersonOwnPage />} />
           <Route path="/personownpage/:id/movies" element={<PersonOwnPage showMovies />} />
+          <Route path="/TwoFa" element={<TwoFA/>} />
+          <Route path="/ResetPassword" element={<ResetPassword/>} />
+
 
     
           <Route element = {<ProtectedRoute />}>

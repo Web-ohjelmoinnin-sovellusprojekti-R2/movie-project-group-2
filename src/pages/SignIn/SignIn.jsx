@@ -35,6 +35,11 @@ export default function SignIn() {
       await login(email, password);
       navigate(from, { replace: true });
     } catch (err) {
+      if(err.status===403 || err.requires2FA){
+        console.log("testi")
+        navigate('/TwoFA', { state: { email: email } });
+        return;
+      }
       setError(err.message);
     }
   };
@@ -80,7 +85,9 @@ export default function SignIn() {
           {t('signin.signin')}
         </button>
       </form>
-
+      <p className="register-text">
+           <Link to="/resetpassword">Unohtunut salasana?</Link>
+      </p>
       <p className="register-text">
         {t('signin.doNotHaveAccount')} <Link to="/register">{t('signin.register')}</Link>
       </p>

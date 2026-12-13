@@ -6,10 +6,14 @@ export async function api(path, options = {}) {
     headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers }
   });
   const data = await response.json();
-  if (!response.ok) {
+  if (!response.ok){
     const error = new Error(data.error?.message || data.error || 'Pyyntö epäonnistui');
     error.status = response.status;
-    throw error;
+    error.requires2FA = Boolean(data.requires2FA);
+    if(data.email){
+      error.email = data.email;
+    }
+    throw error
   }
   return data;
 }

@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from "../../api";
 import { useTranslation } from "react-i18next";
+import TwoFA from "../TwoFA/TwoFA.jsx";
+
 
 export default function CrtAccount() {
   const [email, setEmail] = useState('');
@@ -33,12 +35,17 @@ export default function CrtAccount() {
         method: 'POST',
         body: JSON.stringify({ email, nickname, password })
       });
-
-      navigate('/login', {
+    
+      navigate('/TwoFA', {
         state: {
-          message: 'register.registered'
+          email: email
         }
       });
+      // navigate('/login', {
+      //   state: {
+      //     message: 'register.registered'
+      //   }
+      // });
     } catch (err) {
       setError(err.message);
     }

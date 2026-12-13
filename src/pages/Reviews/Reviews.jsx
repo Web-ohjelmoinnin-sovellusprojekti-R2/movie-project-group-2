@@ -42,6 +42,7 @@ export async function deleteMovieReview(log_id) {
     const response = await axios.delete(`${import.meta.env.VITE_API_URL}/api/reviews/${log_id}`,
       {withCredentials: true});
     console.log(response.data)
+    return true
 
   } catch (err) {
     console.error("Virhe arvostelun poistossa:", err);
@@ -129,7 +130,7 @@ useEffect(() => {
       console.log(response.status)
       if(response.status === 201 || response.status === 200){
           setReviewSuccess(true);
-          setTimeout(() => {navigate(-1);}, 1000); 
+          setTimeout(() => {navigate('/films');}, 1000); 
 
       }
       console.log('Arvostelu luotu!.');
@@ -174,7 +175,7 @@ useEffect(() => {
 
       <div>
         {/* rating: {rating} review: {review} id:{id} */}
-      <button className="cancel" onClick={() => navigate(-1)}>Peruuta</button>
+      <button className="cancel" onClick={() => navigate('/films')}>Peruuta</button>
 
       <button type="submit">{t('reviews.submit')}
 

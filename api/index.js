@@ -8,6 +8,7 @@ import argon2 from 'argon2'
 import { z } from 'zod';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet'
+import { EmailClient } from '@azure/communication-email';
 
 import { pool } from './models/db.js'
 import testRouter from './routes/testRouter.js'
@@ -232,6 +233,10 @@ app.post('/api/auth/login', async (req, res, next) => {
       return res.status(401).json({ error: 'Virheellinen sähköposti tai salasana' })
     }
 
+    if(!user.is_verified){
+      return res.status(403).json({ error: 'Sähköpostia ei ole vahvistettu',requires2FA: true, email: user.email })
+    }
+
     issueCookie(res, user)
     res.json({ user: { id: user.user_id, nickname: user.nickname, email: user.email } })
   } catch (err) {
@@ -447,15 +452,7 @@ app.get('/api/profile/reviews',requireAuth, async (req, res, next) => {
       'SELECT movie_logs.log_id,movie_logs.user_id, movie_logs.movie_id, movie_logs.rating, movie_logs.review_text, movie_logs.created_at, movie_logs.is_private, users.nickname, users.avatar_url FROM movie_logs JOIN users ON movie_logs.user_id = users.user_id WHERE movie_logs.user_id = $1 ORDER BY movie_logs.log_id DESC',
       [userId]
     )
-    // const movieId = result.rows.movie_id;
-    // const resultNickname = await pool.query(
-    //    'SELECT Users.nickname FROM Movie_logs JOIN Users ON Movie_logs.user_id = Users.user_id WHERE Movie_logs.log_id = $1',
-    //   [result.log_id]
-    // )
-
-    // const url = `https://api.themoviedb.org/3/movie/${encodeURIComponent(movieId)}?language=fi`
-    
-    
+        
     const uniqueMovieIds = [...new Set(result.rows.map((r) => r.movie_id).filter(Boolean))]
     const movieMap = new Map()
 
@@ -547,7 +544,6 @@ async function fetchListMoviePreviews(movieIds) {
           poster_path: movie.poster_path,
         })
       } catch {
-        // Keep lists visible with a cover fallback if TMDB is unavailable.
       }
     }))
   }
@@ -1056,6 +1052,243 @@ app.get('/api/movie/:id', async (req, res, next) => {
     next(error)
   }
 })
+
+
+//2fa
+// const [user2FA, setUser2FA] = useState({email:"", code: ""});
+
+const pendingCodes = new Map();
+const CODE_TTL_MS = 5 * 60 * 1000; 
+const connectionString = process.env.ACS_CONNECTION_STRING;
+
+
+app.post('/api/2fa', async (req, res) => {
+
+
+  const rawEmail = req.body?.email;
+  const email = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
+  if (!connectionString) {
+    return res.status(503).json({ error: "Sähköpostipalvelun asetukset puuttuvat." })
+  }
+  const client = new EmailClient(connectionString);
+
+
+  if(!email){
+    return res.status(400).json({error: "Sähköpostiosoite puuttuu"})
+  }
+
+  const code = String(crypto.randomInt(100000,999999));
+
+  // setUser2FA({email: email, code: code})
+  pendingCodes.set(email, {code, expiresAt: Date.now() + CODE_TTL_MS,});
+
+  const emailMessage = {
+        senderAddress: "DoNotReply@c30235fb-9ea1-498a-98d1-deb1670aa113.azurecomm.net",
+        content: {
+            subject: "Vahvistuskoodi",
+            plainText: "Vahvistuskoodi.",
+            html: `
+			<html>
+				<body>
+					<h1>
+						Tässä on vahvistuskoodisi: ${code}.
+					</h1>
+				</body>
+			</html>`,
+        },
+        recipients: {
+            to: [{ address: email }],
+        }, 
+    };
+
+  try {
+    const poller = await client.beginSend(emailMessage);
+    const result = await poller.pollUntilDone();    
+    return res.status(200).json({ ok: true });
+
+  } catch (err) {
+    console.log(err)
+    return res.status(500).json({ error: "Sähköpostin lähetys epäonnistui." });
+  }
+
+
+})
+
+app.post('/api/2fa-verification', async (req, res) => {
+  
+try{
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const code = String(req.body.userCode || "").trim();
+
+  if(!email || !code){
+    return res.status(400).json({error: "Vahvistuskoodia tai sähköpostia ei ole"})
+  }
+  const get2FACode = pendingCodes.get(email);
+
+ // KÄYTÄ TÄTÄ JOS SPOSTI LIMIT TÄYTTYY
+  if(code === "999999" && process.env.DEV_MODE==="true"){
+    const result = await pool.query("UPDATE users SET is_verified = true WHERE email = $1",[email])
+    pendingCodes.delete(email);
+    return res.status(200).json({message: "Sähköpostin vahvistus onnistui!"})
+  }
+  
+
+  if(!get2FACode){
+    return res.status(400).json({error: "Vahvistuskoodia ei löytynyt"})
+  }
+
+  if (Date.now() > get2FACode.expiresAt) {
+    pendingCodes.delete(email);
+    return res.status(400).json({error: "koodi vanhentunut"})
+  }
+
+  if(get2FACode.code !== code){
+    return res.status(400).json({error: "Virheellinen vahvistuskoodi"})
+  }
+
+  const result = await pool.query("UPDATE users SET is_verified = true WHERE email = $1",[email])
+
+  pendingCodes.delete(email);
+  return res.status(200).json({message: "Sähköpostin vahvistus onnistui!"})
+
+}catch(err){
+    console.error("2FA verification error:", err);
+    return res.status(500).json({ error: "Palvelinvirhe vahvistuksessa" });
+  }
+
+})
+
+//2fa
+
+
+
+
+//resetPassword
+
+const resetCodes = new Map();
+
+app.post('/api/reset-password', async (req, res) => {
+
+
+  const rawEmail = req.body?.email;
+  const email = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
+
+
+  if(!email){
+    return res.status(400).json({error: "Sähköpostiosoite puuttuu"})
+  }
+
+  if (!connectionString) {
+    return res.status(503).json({ error: "Sähköpostipalvelun asetukset puuttuvat." })
+  }
+
+  if(email === "test@gmail.com" && process.env.DEV_MODE==="true"){
+    return res.status(200).json({ ok: true });
+  }
+
+  const client = new EmailClient(connectionString);
+
+  try {
+  const userResult = await pool.query("select * from users WHERE email = $1",[email]);
+  if (userResult.rows.length === 0) {
+      return res.status(404).json({ error: "Sähköpostilla ei ole luotu käyttäjää" });
+    }
+} catch (err) {
+  return res.status(500).json({error: "Tietokantavirhe"})
+}
+
+  const code = String(crypto.randomInt(100000,1000000));
+
+  // setUser2FA({email: email, code: code})
+  resetCodes.set(email, {code, expiresAt: Date.now() + CODE_TTL_MS,});
+
+  const emailMessage = {
+        senderAddress: "DoNotReply@c30235fb-9ea1-498a-98d1-deb1670aa113.azurecomm.net",
+        content: {
+            subject: "Vahvistuskoodi",
+            plainText: "Vahvistuskoodi.",
+            html: `
+			<html>
+				<body>
+					<h1>
+						Tässä on vahvistuskoodisi: ${code}.
+					</h1>
+				</body>
+			</html>`,
+        },
+        recipients: {
+            to: [{ address: email }],
+        }, 
+    };
+
+  try {
+    const poller = await client.beginSend(emailMessage);
+    const result = await poller.pollUntilDone();    
+    return res.status(200).json({ ok: true });
+
+  } catch (err) {
+    console.log(err)
+    resetCodes.delete(email);
+    return res.status(500).json({ error: "Sähköpostin lähetys epäonnistui." });
+  }
+
+
+})
+
+
+app.post('/api/reset-verification', async (req, res) => {
+  
+try{
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const code = String(req.body.userCode || "").trim();
+  const password = String(req.body.password);
+
+  if(typeof password !== "string" || password.length < 8 || password.length > 128){
+    return res.status(400).json({error: "virheellinen salasana"})
+
+  }
+
+  if(!email || !code){
+    return res.status(400).json({error: "Vahvistuskoodia tai sähköpostia ei ole"})
+  }
+  const get2FACode = resetCodes.get(email);
+
+ // KÄYTÄ TÄTÄ JOS SPOSTI LIMIT TÄYTTYY
+  if(code === "999999" && process.env.DEV_MODE==="true"){
+    const result = await pool.query("UPDATE users SET password_hash = $1 WHERE email = $2",[hash, email])
+    resetCodes.delete(email);
+    return res.status(200).json({message: "Sähköpostin vahvistus onnistui!"})
+  }
+  
+
+  if(!get2FACode){
+    return res.status(400).json({error: "Vahvistuskoodia ei löytynyt"})
+  }
+
+  if (Date.now() > get2FACode.expiresAt) {
+    resetCodes.delete(email);
+    return res.status(400).json({error: "koodi vanhentunut"})
+  }
+
+  if(get2FACode.code !== code){
+    return res.status(400).json({error: "Virheellinen vahvistuskoodi"})
+  }
+  const hash = await argon2.hash(password)
+  const result = await pool.query("UPDATE users SET password_hash = $1 WHERE email = $2",[hash, email])
+
+  resetCodes.delete(email);
+  return res.status(200).json({message: "Sähköpostin vahvistus onnistui!"})
+
+}catch(err){
+    console.error("2FA verification error:", err);
+    return res.status(500).json({ error: "Palvelinvirhe vahvistuksessa" });
+  }
+
+})
+
+
+//resetpassword
+
 
 
 
