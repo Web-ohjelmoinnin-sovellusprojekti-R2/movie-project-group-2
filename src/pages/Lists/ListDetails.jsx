@@ -36,9 +36,12 @@ function ListMovies({ movies }) {
 }
 
 export default function ListDetails() {
-  const { id } = useParams();
+//const { id } = useParams();
+  const { id, groupId } = useParams();
+  const path = groupId ? `/groups/${groupId}/lists/${id}` : undefined;
   const { t, i18n } = useTranslation();
-  const result = useListDetails(id);
+//const result = useListDetails(id);
+  const result = useListDetails(id, path);
 
   let content;
   if (!result) {
@@ -58,7 +61,8 @@ export default function ListDetails() {
               <p className="list-detail-meta">{list.nickname} · {visibility}</p>
             </div>
             {list.is_owner && (
-              <Link to={`/lists/${list.list_id}/edit`} className="lists-create-button list-detail-edit-link">
+//<Link to={`/lists/${list.list_id}/edit`} className="lists-create-button list-detail-edit-link">
+              <Link to={groupId? `/groups/${groupId}/lists/${list.list_id}/edit` : `/lists/${list.list_id}/edit`} className="lists-create-button list-detail-edit-link">
                 {t('lists.editOrDelete')}
               </Link>
             )}
@@ -75,7 +79,7 @@ export default function ListDetails() {
 
   return (
     <article className="lists-page list-detail-page" lang={i18n.resolvedLanguage || 'fi'}>
-      <Link to="/lists" className="list-detail-back-link">← {t('lists.backToLists')}</Link>
+      <Link to={groupId ? `/groups/${groupId}` : '/lists'}className="list-detail-back-link">← {t('lists.backToLists')}</Link>
       {content}
     </article>
   );

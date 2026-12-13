@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { api } from '../../api';
 
-export function useListDetails(id) {
+export function useListDetails(id, path) {
   const [result, setResult] = useState(null);
+  const requestPath = path || `/lists/${encodeURIComponent(id)}`;
 
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -10,20 +11,20 @@ export function useListDetails(id) {
 
   useEffect(() => {
     const controller = new AbortController();
-    api(`/lists/${encodeURIComponent(id)}`, { signal: controller.signal })
+    api(requestPath, { signal: controller.signal })
       .then(({ list }) => {
         if (!controller.signal.aborted) {
-          setResult({ id, list });
+          setResult({ requestPath, list });
         }
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
-          setResult({ id, error: error.message });
+          setResult({ requestPath, error: error.message });
         }
       });
     return () => controller.abort();
-  }, [id]);
+  }, [requestPath]);
 
-  if (result?.id === id) return result;
+  if (result?.requestPath === requestPath) return result;
   return null;
 }

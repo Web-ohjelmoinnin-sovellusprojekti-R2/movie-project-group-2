@@ -15,8 +15,14 @@ import testRouter from './routes/testRouter.js'
 import movieDetailsRouter from './routes/movieDetailsRouter.js'
 import errorHandler from './middleware/errorHandler.js'
 import personDetailsRouter from './routes/personDetailsRouter.js'
+import groupsRouter from './routes/groupsRouter.js'
+import { parseId } from './parseId.js'
 import { fetchEnglishFallback, localizeMovieTitles } from './services/tmdbLocalization.js'
 import { fetchListMovies, loadListMoviePreviews, loadLocalizedMoviePreviews } from './services/tmdbListMovies.js'
+import aiRouter from './routes/aiRouter.js'
+
+import { createServer } from 'node:http'
+import { Server } from 'socket.io'
 
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -85,42 +91,42 @@ function issueCookie(res, user) {
   res.cookie(cookieName, token, { ...cookieOptions, maxAge: 30 * 60 * 1000 })
 }
 
+async function readSession(token) {
+  if (!token) return { error: 'Kirjautuminen vaaditaan' }
+
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET, {
+      algorithms: ['HS256'],
+      issuer: 'movie-demo',
+      audience: 'movie-demo-web',
+    })
+
+    if (!payload.jti) return { error: 'Istunto ei ole voimassa' }
+
+    const revoked = await pool.query(
+      'SELECT 1 FROM revoked_tokens WHERE jti = $1',
+      [payload.jti],
+    )
+    if (revoked.rowCount > 0) return { error: 'Istunto on suljettu' }
+
+    const { rows: [user] } = await pool.query(
+      'SELECT user_id, nickname, email, avatar_url FROM users WHERE user_id = $1',
+      [payload.sub],
+    )
+    if (!user) return { error: 'Käyttäjää ei löydy' }
+
+    return { user, payload }
+  } catch {
+    return { error: 'Istunto ei ole voimassa' }
+  }
+}
+
 function sessionAuth({ optional = false } = {}) {
   return async (req, res, next) => {
-    function unauthenticated(message) {
-      if (optional) return next()
-      return res.status(401).json({ error: message })
-    }
+    const { user, error } = await readSession(req.cookies[cookieName])
+    if (error && !optional) return res.status(401).json({ error })
 
-    const token = req.cookies[cookieName]
-    if (!token) return unauthenticated('Kirjautuminen vaaditaan')
-
-    try {
-      const payload = jwt.verify(token, process.env.JWT_SECRET, {
-        algorithms: ['HS256'],
-        issuer: 'movie-demo',
-        audience: 'movie-demo-web',
-      })
-
-      if (!payload.jti) return unauthenticated('Istunto ei ole voimassa')
-
-      const revoked = await pool.query(
-        'SELECT 1 FROM revoked_tokens WHERE jti = $1',
-        [payload.jti]
-      )
-      if (revoked.rowCount > 0) return unauthenticated('Istunto on suljettu')
-
-      const userResult = await pool.query(
-        'SELECT user_id, nickname, email, avatar_url FROM users WHERE user_id = $1',
-        [payload.sub]
-      )
-      const user = userResult.rows[0]
-      if (!user) return unauthenticated('Käyttäjää ei löydy')
-
-      req.user = user
-    } catch {
-      return unauthenticated('Istunto ei ole voimassa')
-    }
+    if (user) req.user = user
     next()
   }
 }
@@ -129,6 +135,7 @@ const requireAuth = sessionAuth()
 const optionalAuth = sessionAuth({ optional: true })
 
 app.use('/', testRouter)
+app.use('/api/ai', aiRouter)
 
 app.get('/api/health', async (req, res) => {
   try {
@@ -170,6 +177,8 @@ app.use((req, res, next) => {
 
   next()
 })
+
+app.use('/api/groups', requireAuth, groupsRouter)
 
 const registerSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(100)),
@@ -337,6 +346,7 @@ app.post('/api/auth/logout', async (req, res) => {
            ON CONFLICT (jti) DO NOTHING`,
           [payload.jti, payload.exp]
         )
+        req.app.locals.groupChat?.in(`session:${payload.jti}`).disconnectSockets(true)
         await pool.query('DELETE FROM revoked_tokens WHERE expires_at < NOW()')
       }
     } catch {
@@ -538,12 +548,6 @@ async function fetchListMoviePreviews(movieIds) {
     }))
   }
   return movies
-}
-
-function parseId(value) {
-  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return null
-  const id = Number(value)
-  return id <= 2147483647 ? id : null
 }
 
 function formatListPreviews(rows, movies) {
@@ -1157,6 +1161,138 @@ try{
 //2fa
 
 
+
+
+//resetPassword
+
+const resetCodes = new Map();
+
+app.post('/api/reset-password', async (req, res) => {
+
+
+  const rawEmail = req.body?.email;
+  const email = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
+
+
+  if(!email){
+    return res.status(400).json({error: "Sähköpostiosoite puuttuu"})
+  }
+
+  if (!connectionString) {
+    return res.status(503).json({ error: "Sähköpostipalvelun asetukset puuttuvat." })
+  }
+
+  if(email === "test@gmail.com" && process.env.DEV_MODE==="true"){
+    return res.status(200).json({ ok: true });
+  }
+
+  const client = new EmailClient(connectionString);
+
+  try {
+  const userResult = await pool.query("select * from users WHERE email = $1",[email]);
+  if (userResult.rows.length === 0) {
+      return res.status(404).json({ error: "Sähköpostilla ei ole luotu käyttäjää" });
+    }
+} catch (err) {
+  return res.status(500).json({error: "Tietokantavirhe"})
+}
+
+  const code = String(crypto.randomInt(100000,1000000));
+
+  // setUser2FA({email: email, code: code})
+  resetCodes.set(email, {code, expiresAt: Date.now() + CODE_TTL_MS,});
+
+  const emailMessage = {
+        senderAddress: "DoNotReply@c30235fb-9ea1-498a-98d1-deb1670aa113.azurecomm.net",
+        content: {
+            subject: "Vahvistuskoodi",
+            plainText: "Vahvistuskoodi.",
+            html: `
+			<html>
+				<body>
+					<h1>
+						Tässä on vahvistuskoodisi: ${code}.
+					</h1>
+				</body>
+			</html>`,
+        },
+        recipients: {
+            to: [{ address: email }],
+        }, 
+    };
+
+  try {
+    const poller = await client.beginSend(emailMessage);
+    const result = await poller.pollUntilDone();    
+    return res.status(200).json({ ok: true });
+
+  } catch (err) {
+    console.log(err)
+    resetCodes.delete(email);
+    return res.status(500).json({ error: "Sähköpostin lähetys epäonnistui." });
+  }
+
+
+})
+
+
+app.post('/api/reset-verification', async (req, res) => {
+  
+try{
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const code = String(req.body.userCode || "").trim();
+  const password = String(req.body.password);
+
+  if(typeof password !== "string" || password.length < 8 || password.length > 128){
+    return res.status(400).json({error: "virheellinen salasana"})
+
+  }
+
+  if(!email || !code){
+    return res.status(400).json({error: "Vahvistuskoodia tai sähköpostia ei ole"})
+  }
+  const get2FACode = resetCodes.get(email);
+
+ // KÄYTÄ TÄTÄ JOS SPOSTI LIMIT TÄYTTYY
+  if(code === "999999" && process.env.DEV_MODE==="true"){
+    const result = await pool.query("UPDATE users SET password_hash = $1 WHERE email = $2",[hash, email])
+    resetCodes.delete(email);
+    return res.status(200).json({message: "Sähköpostin vahvistus onnistui!"})
+  }
+  
+
+  if(!get2FACode){
+    return res.status(400).json({error: "Vahvistuskoodia ei löytynyt"})
+  }
+
+  if (Date.now() > get2FACode.expiresAt) {
+    resetCodes.delete(email);
+    return res.status(400).json({error: "koodi vanhentunut"})
+  }
+
+  if(get2FACode.code !== code){
+    return res.status(400).json({error: "Virheellinen vahvistuskoodi"})
+  }
+  const hash = await argon2.hash(password)
+  const result = await pool.query("UPDATE users SET password_hash = $1 WHERE email = $2",[hash, email])
+
+  resetCodes.delete(email);
+  return res.status(200).json({message: "Sähköpostin vahvistus onnistui!"})
+
+}catch(err){
+    console.error("2FA verification error:", err);
+    return res.status(500).json({ error: "Palvelinvirhe vahvistuksessa" });
+  }
+
+})
+
+
+//resetpassword
+
+
+
+
+
 app.use((req, res, next) => {
   const error = new Error('Not found')
   error.status = 404
@@ -1167,7 +1303,63 @@ app.use(errorHandler)
 
 if (import.meta.main) {
   const port = process.env.PORT || 3000
-  app.listen(port, () => {
+  const appOrigin = process.env.APP_ORIGIN || 'http://localhost:5173'
+  const server = createServer(app)
+
+  const io = new Server(server, {
+    transports: ['websocket'],
+    allowRequest: (req, callback) => {
+      callback(null, req.headers.origin === appOrigin)
+    },
+  })
+
+  app.locals.groupChat = io
+  io.engine.use(cookieParser())
+
+  io.use(async (socket, next) => {
+    const groupId = parseId(socket.handshake.auth.groupId)
+    if (groupId === null) return next(new Error('Virheellinen tunniste.'))
+
+    const { user, payload, error } = await readSession(
+      socket.request.cookies?.[cookieName],
+    )
+    if (error) return next(new Error(error))
+
+    try {
+      const membership = await pool.query(
+        'SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2',
+        [groupId, user.user_id],
+      )
+      if (!membership.rowCount) return next(new Error('Ryhmää ei löytynyt.'))
+
+      socket.data = {
+        groupId,
+        userId: user.user_id,
+        sessionId: payload.jti,
+        expiresAt: payload.exp * 1000,
+      }
+      next()
+    } catch {
+      next(new Error('Ryhmän jäsenyyden tarkistus epäonnistui.'))
+    }
+  })
+
+  io.on('connection', socket => {
+    const { groupId, userId, sessionId, expiresAt } = socket.data
+    socket.join([
+      `group:${groupId}`,
+      `group:${groupId}:user:${userId}`,
+      `session:${sessionId}`,
+    ])
+
+    const timer = setTimeout(
+      () => socket.disconnect(true),
+      Math.max(0, expiresAt - Date.now()),
+    )
+    socket.once('disconnect', () => clearTimeout(timer))
+  })
+
+  server.listen(port, () => {
     console.log(`Server is running on http://localhost:${port}`)
   })
 }

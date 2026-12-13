@@ -4,9 +4,17 @@ import NewList from './NewList';
 import { useListDetails } from './useListDetails';
 
 export default function EditList() {
-  const { id } = useParams();
+  const { id, groupId } = useParams();
+  let path;
+  let backPath = '/lists';
+  let deniedMessage = 'lists.ownerOnly';
+  if (groupId) {
+    backPath = `/groups/${groupId}`;
+    path = `${backPath}/lists/${id}`;
+    deniedMessage = 'lists.groupAdminOnly';
+  }
   const { t, i18n } = useTranslation();
-  const result = useListDetails(id);
+  const result = useListDetails(id, path);
 
   let status;
   if (!result) {
@@ -14,7 +22,7 @@ export default function EditList() {
   } else if (result.error) {
     status = <p role="alert">{result.error}</p>;
   } else if (!result.list.is_owner) {
-    status = <p role="alert">{t('lists.ownerOnly')}</p>;
+    status = <p role="alert">{t(deniedMessage)}</p>;
   } else {
     return <NewList list={result.list} />;
   }
@@ -23,7 +31,7 @@ export default function EditList() {
     <div className="lists-page new-list-page" lang={i18n.resolvedLanguage || 'fi'}>
       <h1>{t('newList.editTitle')}</h1>
       {status}
-      <Link to="/lists">← {t('lists.backToLists')}</Link>
+      <Link to={backPath}>← {t('lists.backToLists')}</Link>
     </div>
   );
 }

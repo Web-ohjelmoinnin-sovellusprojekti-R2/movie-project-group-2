@@ -2,9 +2,9 @@
 
  
 
-**Versio:** 1.0   
+**Versio:** 1.2   
 
-**Päivämäärä:** 29.10.2026   
+**Päivämäärä:** 10.12.2026   
 
 **Laatija:** Projektiryhmä   
 
@@ -103,8 +103,8 @@ Jokaisella vaatimuksella on yksilöllinen tunniste. **Must** = ensimmäisen julk
 | **FR-11** | Käyttäjä voi luoda omia toivelistoja (watchlist) ja jakaa niitä muille. | **Must** | 
 | **FR-12** | Ryhmäsivulla voidaan pitää yhteistä ryhmän toivelistaa, jota ryhmän ylläpitäjä voi hallinnoida. | **Should** | 
 | **FR-13** | Palvelu näyttää elokuvien teatteriesitysajat (esim. Finnkino-integraatio). | **Should** | 
-| **FR-14** | Käyttäjä voi vaihtaa näkyvää nimimerkkiään arvosteluissa. | **Should** | 
-| **FR-15** | Elokuvasuositukset aiemman arvosteluhistorian ja toivelistojen perusteella. | **Could** | 
+| **FR-14** | Käyttäjä voi muokata omaa profiiliaan (nimimerkki, sähköposti, salasana ja profiilikuva). | **Should** | 
+| **FR-15** | AI-elokuva-avustaja: elokuvasuositukset tunnelman, kohtauksen kuvauksen tai käyttäjän aiemman arvosteluhistorian perusteella. | **Could** | 
 | **FR-16** | Kaksivaiheinen tunnistautuminen (2FA) esimerkiksi sähköpostilla kirjautumisen yhteydessä. | **Could** | 
 
  
@@ -134,7 +134,7 @@ Jokaisella vaatimuksella on yksilöllinen tunniste. **Must** = ensimmäisen julk
 | **NFR-01** | **Mobiiliyhteensopivuus:** Käyttöliittymän tulee mukautua saumattomasti mobiililaitteiden näytöille (Responsive design). | Käyttöliittymätestaus eri näytönkoilla. | 
 | **NFR-02** | **Kielituki:** Palvelun käyttöliittymä on lähtökohtaisesti suomeksi, ja arkkitehtuurin tulee tukea monikielisyyttä (englanti, ruotsi). | Lokalisointitestaus. | 
 | **NFR-03** | **Ulkoasu:** Sivuston ulkoasun tulee olla siisti, selkeä ja asiallinen. | Asiakaskatselmus / UX-arviointi. | 
-| **NFR-04** | **Tietoturva:** Salasanat tallennetaan turvallisesti tiivisteinä (hash), ja ryhmäkohtaiset oikeudet tarkistetaan aina taustajärjestelmässä (backend API). | Koodikatselmus ja tietoturvatestaus. | 
+| **NFR-04** | **Tietoturva:** Salasanat tallennetaan turvallisesti tiivisteinä (hash),istunto suojataan HttpOnly JWT-evästeellä, syötteet validoidaan (Zod) ja pyyntömääriä rajoitetaan (rate limiting). Oikeudet tarkistetaan aina backendissä. | Koodikatselmus ja tietoturvatestaus. | 
 
 
 --- 
@@ -151,21 +151,25 @@ Jokaisella vaatimuksella on yksilöllinen tunniste. **Must** = ensimmäisen julk
 
 * Elokuvien selaus ja haku (TMDB-rajapinta). 
 
-* Käyttäjärekisteröityminen ja kirjautuminen. 
+* Käyttäjärekisteröityminen ja kirjautuminen. Oman profiilin hallinta.
 
 * Arvostelujen ja tähtiarvostelujen jättäminen (julkiset vs. ryhmäkohtaiset). 
 
 * Ryhmien luonti, chatti ja ryhmän jäsenten hallinta. 
 
-* Omat toivelistat. 
+* Omat ja ryhmien toivelistat sekä katselulista (watchlist). 
+
+* AI-elokuva-avustaja (suositukset tunnelman, kohtauksen kuvauksen tai oman arvosteluhistorian perusteella).
 
 * Mobiiliystävällinen käyttöliittymä. 
+
+* Kielituki (suomi ja englanti). 
 
  
 
 **Rajauksen ulkopuolelle jätetään tässä vaiheessa:** 
 
-* Tekoälypohjaiset suositusalgoritmit (Recboxd-tyyppiset ominaisuudet). 
+* Elokuvien katselu. 
 
 * Monimutkaiset maksutapahtumat tai teatterivaraukset. 
 
@@ -246,6 +250,6 @@ Tämä vaatimusmäärittely katselmoidaan yhdessä asiakkaan kanssa ennen toteut
 |---|---|---| 
 | **0.1** | 29.10.2026 | Ensimmäinen luonnos Word-muistiinpanojen pohjalta. | 
 | **1.0** | 29.10.2026 | Vaatimusmäärittely muotoiltu standardiformaatin mukaisesti. |
-| **1.1** | 13.11.2026 | Lisätty uusi ominaisuus vaatimusmäärittelyyn
-
+| **1.1** | 13.11.2026 | Lisätty uusi ominaisuus vaatimusmäärittelyyn |
+| **1.2** | 10.12.2026 | Lisätty AI-avustaja ja profiilin hallinta sekä päivitetty rajaus. |
  

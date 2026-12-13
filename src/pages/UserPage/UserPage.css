@@ -11,7 +11,7 @@
 
 .user-profile-header,
 .user-about,
-.user-lists-summary {
+.user-summary {
   padding: 24px;
   background-color: #ffffff;
   color: #212529;
@@ -88,7 +88,7 @@
 }
 
 .user-about h2,
-.user-lists-summary h2 {
+.user-summary h2 {
   margin: 0 0 18px;
   font-size: 19px;
   font-weight: 600;
@@ -110,10 +110,6 @@
 .user-password-row {
   padding-top: 18px;
   border-top: 1px solid #e9ecef;
-}
-
-.user-password-row.is-single {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .password-input-wrap {
@@ -273,7 +269,7 @@
   cursor: not-allowed;
 }
 
-.user-lists-preview {
+.user-summary-list {
   list-style: none;
   margin: 0 0 16px;
   padding: 0;
@@ -282,7 +278,11 @@
   gap: 8px;
 }
 
-.user-lists-preview li {
+.user-summary-list:last-child {
+  margin-bottom: 0;
+}
+
+.user-summary-list li {
   display: flex;
   justify-content: space-between;
   gap: 12px;
@@ -293,13 +293,18 @@
   font-size: 14px;
 }
 
-.user-lists-summary a {
+.user-summary a {
   display: inline-block;
   font-weight: 500;
   color: #2196f3;
 }
 
-.user-lists-summary a:hover {
+.user-summary-list a {
+  display: inline;
+  overflow-wrap: anywhere;
+}
+
+.user-summary a:hover {
   color: #0b7dda;
 }
 

@@ -79,6 +79,7 @@ export default function TwoFA({ userEmail = "" }) {
         <label>Kirjoita vahvistuskoodisi sähköpostista:</label>
         <input type="text" onChange={(e) => {setUserCode(e.target.value)}}/>
         <input type="submit"/>
+        {error}
       </form>
       {success}
     </div>

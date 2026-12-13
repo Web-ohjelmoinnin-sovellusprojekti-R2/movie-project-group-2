@@ -11,23 +11,24 @@ Rate and talk about movies website
 - **User accounts & profile:** Register, sign in securely with HttpOnly JWT cookies and edit nickname, email, avatar and password.
 - **Reviews & ratings:** Rate movies (0.5–5 stars), write public or private reviews and mark rewatches.
 - **Custom lists & Watchlist:** Create, edit and share public or private movie lists and save movies to a personal Watchlist.
-- **Groups:** Collaborate and share movie interests in user groups.
+- **Groups and chat:** Create or join groups, manage members and shared group lists, and chat live.
 - **Multilingual UI:** Full support for Finnish (FI) and English (EN) with i18next.
+- **AI Assistant:** Get movie recommendations by mood, remembered scene, or your own review history and save them straight to your Watchlist.
 
 
 ## Tech Stack
 
 - **Frontend:** React, Vite, React Router, Bootstrap, Axios, i18next (FI / EN)
-- **Backend:** Node.js, Express, Zod, Helmet, Argon2, JWT (jsonwebtoken), express-rate-limit
+- **Backend:** Node.js, Express, Zod, Helmet, Argon2, JWT (jsonwebtoken), express-rate-limit, Socket.IO
 - **Database:** PostgreSQL (Azure Database for PostgreSQL Flexible Server)
-- **External APIs:** The Movie Database (TMDB)
+- **External APIs:** The Movie Database (TMDB), Google Gemini API
 - **DevOps & Hosting:** Docker, GitHub Actions, Azure Static Web Apps, Azure App Service
-- **Testing:** node:test, PGlite, Playwright, ESLint
+- **Testing:** node:test, PGlite, ESLint
 
 ## How to use
 
 1. Make sure **Docker Desktop** is running.
-2. Copy the example environment file and fill in your own secrets (`JWT_SECRET` at least 32 characters and `TMDB_READ_TOKEN`):
+2. Copy the example environment file and fill in your own secrets (`JWT_SECRET` at least 32 characters, `TMDB_READ_TOKEN` and `GEMINI_API_KEY` for the AI assistant):
    ```bash
    cp .env.example .env
    ```
@@ -49,16 +50,17 @@ Rate and talk about movies website
 
 Use Node.js 24 and run `npm ci` from the project root.
 
-- `npm test` runs the Node tests. The API tests start a local Express server backed by a fresh in-memory PostgreSQL database.
-- `npx playwright install chromium` installs the browser for the UI tests. Run `npm run test:browser` to start the test site on port 4175 and run the browser suite. To use an installed Google Chrome, set `PLAYWRIGHT_CHANNEL` to `chrome`.
+`npm test` runs the Node tests. The API tests start a local Express server backed by a fresh in-memory PostgreSQL database.
 
-Both suites run without Docker or a TMDB key. The review, film browsing, and group acceptance tests assert the intended user behavior, including features still under development. The group permission tests propose routes under `/api/groups/:id` for membership and chat.
+The tests run without Docker or a TMDB key. The group permission tests cover membership and chat under `/api/groups/:id`.
 
-The review browser tests click each of the five whole stars and verify the saved rating. The API tests also send values such as `4.2` directly to check server-side validation. Separate cases cover the 500-character limit, the private checkbox, and the rewatch checkbox. Group-specific review sharing is marked TODO until the form and API support choosing a group.
+The review API tests cover rating validation, the 500-character limit, privacy, and rewatch status. Group-specific review sharing is marked TODO until the form and API support choosing a group.
 
 ## Documentation
 
-- [Tekninen määrittely](docs/tekninen-maarittely.md) (architecture, UI routes, ER diagram, security & REST API)
+- [Tekninen määrittely](docs/tekninen-maarittely.md) (architecture, UI routes, ER diagram, security and REST API)
+
+- [Vaatimusmäärittely](docs/Vaatimusmaarittely.md) (requirements specification, user roles and scope)
 
 ## Project scrum
 ![Project Scrum](docs/images/project_scrum.png)
