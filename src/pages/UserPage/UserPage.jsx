@@ -433,7 +433,7 @@ export default function UserPage(){
             {reviews.slice(0,amount).map((review) => (
               
             <li className="movie-reviews-box" key={review.id}>
-              <Link to={`/movieownpage/${review.movie_id}`} className="movie-review-poster-link">
+              <Link to={`/movieownpage/${review.movie_id}`} >
               <img
                 src={`https://image.tmdb.org/t/p/w500${review.poster_path}`}
                 alt={`${review.title} - juliste`}
@@ -464,11 +464,11 @@ export default function UserPage(){
            ))}</ul>
            )}
         {/* )} */}
-        {reviews.length !== amount ? (
+        {reviews.length > amount ? (
         <button type="button" onClick={() => {setAmount(reviews.length)}} className="btn btn-link p-0 align-baseline text-decoration-none">Näytä kaikki arvostelut</button>
-        ) : (
+        ) : reviews.length > 3 && amount > 3 ? (
           <button type="button" onClick={() => {setAmount(3)}} className="btn btn-link p-0 align-baseline text-decoration-none">Piilota</button>
-        )}
+        ) : null}
       </section>
 
       
