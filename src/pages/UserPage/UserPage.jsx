@@ -425,21 +425,21 @@ export default function UserPage(){
 
       <section className="user-summary">
         <h2>Omat arvostelut</h2>
-        {/* {loading ? (
-          <p>{t('lists.loading')}</p>
-        ) : reviews.length === 0 ? (
-          <p>Sinulla ei ole arvosteluja</p>
-        ) : ( */}
-        {reviews.length === 0 ? (<p>Sinulla ei ole arvosteluja</p>) : (
+        
+        {loading ? (
+          <p>Ladataan arvosteluja</p>
+        ) : reviews.length === 0 ? (<p>Sinulla ei ole arvosteluja</p>) : (
           <ul className="movie-reviews-list">
             {reviews.slice(0,amount).map((review) => (
               
             <li className="movie-reviews-box" key={review.id}>
+              <Link to={`/movieownpage/${review.movie_id}`} className="movie-review-poster-link">
               <img
                 src={`https://image.tmdb.org/t/p/w500${review.poster_path}`}
                 alt={`${review.title} - juliste`}
-                className="movie-detail-poster"
+                className="movie-detail-poster"                
               />
+              </Link>
             <div className="movie-review-content">
               <div className="movie-review-meta">
                 <p value= {review.id}> {review.nickname}   {review.created_at?.split('T')[0]} </p>
@@ -464,7 +464,11 @@ export default function UserPage(){
            ))}</ul>
            )}
         {/* )} */}
+        {reviews.length !== amount ? (
         <button type="button" onClick={() => {setAmount(reviews.length)}} className="btn btn-link p-0 align-baseline text-decoration-none">Näytä kaikki arvostelut</button>
+        ) : (
+          <button type="button" onClick={() => {setAmount(3)}} className="btn btn-link p-0 align-baseline text-decoration-none">Piilota</button>
+        )}
       </section>
 
       

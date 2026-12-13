@@ -152,4 +152,9 @@ body {
     gap: 0.75rem;
   }
 }
-
+@media (hover: hover) and (pointer: fine) {
+  .films-poster:hover {
+    filter: drop-shadow(0 0 1em #464a9caa);
+    transform: scale(1.02);
+  }
+}

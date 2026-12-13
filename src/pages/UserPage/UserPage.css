@@ -324,7 +324,6 @@
     text-align: center;
   }
 }
-
 .movie-reviews-list {
   list-style: none;
   padding: 0;
@@ -342,17 +341,18 @@
   border-radius: 8px;
 }
 
+.movie-reviews-box .movie-review-poster-link {
+  flex: 0 0 72px;
+  width: 72px;
+  display: block;
+}
+
 .movie-reviews-box .movie-detail-poster {
+  display: block;
   width: 72px;
   height: 108px;
   object-fit: cover;
   border-radius: 4px;
-  flex-shrink: 0;
-}
-
-.movie-reviews-box > :not(.movie-detail-poster) {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .movie-review-content {
@@ -375,8 +375,9 @@
 }
 
 .movie-review-text-profile {
-  gap: 2px;
   border: 1px solid #d1d5db;
   border-radius: 4px;
-  padding: 4px;
+  padding: 6px 8px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
