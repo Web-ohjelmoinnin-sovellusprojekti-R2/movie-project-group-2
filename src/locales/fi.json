@@ -112,6 +112,7 @@
     "genres": "Genret",
     "mainCast": "Pääosanesittäjät",
     "reviews": "Arvostelut",
+    "writeReview": "Luo arvostelu",
     "noReviews": "Ei arvosteluja vielä"
   },
   "personOwnPage": {

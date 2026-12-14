@@ -28,7 +28,7 @@ Käyttäjillä ei ole nykyisin riittävästi aikaa kokoontua yhteen katsomaan el
 
  
 
-**Tavoite:** Luoda elokuva-harrastajille suunnattu verkkopalvelu, jossa elokuvien löytäminen, niistä keskustelu ja arvostelujen jakaminen ryhmissä on helppoa ja vaivatonta. Palvelun tarkoituksena ei ole suoratoistaa elokuvia, vaan toimia yhteisöllisenä alustana ja muistilistana. 
+**Tavoite:** Luoda elokuvaharrastajille suunnattu verkkopalvelu, jossa elokuvien löytäminen ja arvosteleminen sekä niistä keskusteleminen ryhmissä on helppoa ja vaivatonta. Palvelun tarkoituksena ei ole suoratoistaa elokuvia, vaan toimia yhteisöllisenä alustana ja muistilistana.
 
  
 
@@ -53,7 +53,7 @@ Käyttäjillä ei ole nykyisin riittävästi aikaa kokoontua yhteen katsomaan el
 | Rooli | Tarve | Oikeudet | 
 |---|---|---| 
 | **Kirjautumaton vierailija** | Selailla ajankohtaisia elokuvia, lukea julkisia arvosteluja ja hakea teatteriesityksiä. | Selaus- ja hakuoikeudet; ei voi kirjoittaa arvosteluja eikä liittyä ryhmiin. | 
-| **Kirjautunut käyttäjä** | Kirjoittaa arvosteluja, hallinnoida omia/yhteisiä toivelistoja, perustaa ryhmiä ja keskustella ryhmissä. | Vierailijan oikeuksien lisäksi arvostelujen luonti (julkinen/ryhmä), toivelistojen hallinta, ryhmien luonti ja niihin liittyminen. | 
+| **Kirjautunut käyttäjä** | Kirjoittaa arvosteluja, hallinnoida omia/yhteisiä toivelistoja, perustaa ryhmiä ja keskustella ryhmissä. | Vierailijan oikeuksien lisäksi julkisten ja yksityisten arvostelujen kirjoittaminen, toivelistojen hallinta, ryhmien luonti ja niihin liittyminen. |
 | **Ryhmän ylläpitäjä (Admin)** | Hallinnoida ryhmän jäseniä, viestejä ja ryhmän yhteistä toivelistaa. | Käyttäjän oikeuksien lisäksi jäsenten poistaminen ryhmästä, viestien poistaminen sekä ryhmän yhteisen toivelistan muokkaus. | 
 
  
@@ -68,7 +68,7 @@ Käyttäjillä ei ole nykyisin riittävästi aikaa kokoontua yhteen katsomaan el
 
 1. **Selaus ja haku:** Kirjautumaton käyttäjä saapuu sivustolle, näkee etusivulla ajankohtaiset elokuvat ja hakee tiettyä elokuvaa julkaisuvuoden tai näyttelijän perusteella. 
 
-2. **Kirjautuminen ja arvostelu:** Käyttäjä kirjautuu sisään, antaa elokuvalle tähtiarvion (esim. 3.5/5) ja kirjoittaa sanallisen arvostelun. Hän päättää jättää arvostelun vain oman ryhmänsä näkyville. 
+2. **Kirjautuminen ja arvostelu:** Käyttäjä kirjautuu sisään, antaa elokuvalle tähtiarvion (esim. 4/5) ja kirjoittaa sanallisen arvostelun. Hän merkitsee arvostelun yksityiseksi.
 
 3. **Ryhmätoiminta ja keskustelu:** Käyttäjä avaa elokuvaruudun omassa ryhmässään ja lisää sen ryhmän toivelistalle. Ryhmän jäsenet keskustelevat elokuvan katsomisesta ryhmän chatissä. 
 
@@ -95,8 +95,7 @@ Jokaisella vaatimuksella on yksilöllinen tunniste. **Must** = ensimmäisen julk
 | **FR-03** | Elokuvia voi suodattaa julkaisuvuoden, näyttelijän tai muiden kriteerien mukaan. | **Must** |
 | **FR-04** | Näyttelijän tiedot haetaan ulkoisesta rajapinnasta ja näytetään sivulla. | **Must** |
 | **FR-05** | Käyttäjä voi rekisteröityä ja kirjautua palveluun. | **Must** | 
-| **FR-06** | Kirjautunut käyttäjä voi antaa elokuvalle tähtiarvion (1–5 tähteä, puolikkaat tähdet sallittu) ja kirjoittaa arvostelun aikaleimalla. | **Must** | 
-| **FR-07** | Käyttäjä voi valita, meneekö arvostelu julkiseksi vai pelkästään tiettyyn ryhmään. | **Must** | 
+| **FR-06** | Kirjautunut käyttäjä voi antaa elokuvalle tähtiarvion (1–5 tähteä, puolikkaat tähdet sallittu) ja kirjoittaa julkisen tai yksityisen arvostelun, joka tallennetaan aikaleiman kanssa. | **Must** |
 | **FR-08** | Käyttäjä voi luoda ryhmän (julkinen tai yksityinen) ja poistua ryhmästä. | **Must** | 
 | **FR-09** | Ryhmän jäsenet voivat keskustella ryhmän sisäisessä chatissa (samaantapaan kuin Discord). | **Must** | 
 | **FR-10** | Ryhmän ylläpitäjä voi poistaa käyttäjiä ja viestejä ryhmästä. Ryhmässä voi olla useita ylläpitäjiä. | **Must** | 
@@ -109,15 +108,15 @@ Jokaisella vaatimuksella on yksilöllinen tunniste. **Must** = ensimmäisen julk
 
  
 
-### 4.1 Tarkemmat hyväksymiskriteerit: FR-05 & FR-06 (Arvostelun jättäminen ja näkyvyys) 
+### 4.1 Arvostelun jättämisen ja näkyvyyden hyväksymiskriteerit (FR-06)
 
  
 
 * **Tilanne:** Kirjautunut käyttäjä avaa elokuvan tiedot. 
 
-* **Kun:** Käyttäjä valitsee pistemäärän (esim. 4.5 tähteä), kirjoittaa arvostelun, valitsee näkyvyydeksi "Vain ryhmä X" ja painaa tallenna. 
+* **Kun:** Käyttäjä antaa elokuvalle tähtiarvion, kirjoittaa arvostelun ja lähettää sen julkisena tai yksityisenä.
 
-* **Niin:** Arvostelu tallentuu aikaleiman kanssa. Arvostelu näkyy vain kyseisen ryhmän jäsenille, eikä se tule näkyviin julkisella sivulla kirjautumattomille käyttäjille. 
+* **Niin:** Arvostelu tallentuu aikaleiman kanssa. Julkinen arvostelu näkyy elokuvan sivulla. Yksityinen arvostelu näkyy vain kirjoittajalle hänen profiilissaan.
 
  
 
@@ -153,7 +152,7 @@ Jokaisella vaatimuksella on yksilöllinen tunniste. **Must** = ensimmäisen julk
 
 * Käyttäjärekisteröityminen ja kirjautuminen. Oman profiilin hallinta.
 
-* Arvostelujen ja tähtiarvostelujen jättäminen (julkiset vs. ryhmäkohtaiset). 
+* Elokuvien tähtiarviot sekä julkiset ja yksityiset arvostelut.
 
 * Ryhmien luonti, chatti ja ryhmän jäsenten hallinta. 
 
@@ -252,4 +251,3 @@ Tämä vaatimusmäärittely katselmoidaan yhdessä asiakkaan kanssa ennen toteut
 | **1.0** | 29.10.2026 | Vaatimusmäärittely muotoiltu standardiformaatin mukaisesti. |
 | **1.1** | 13.11.2026 | Lisätty uusi ominaisuus vaatimusmäärittelyyn |
 | **1.2** | 10.12.2026 | Lisätty AI-avustaja ja profiilin hallinta sekä päivitetty rajaus. |
- 

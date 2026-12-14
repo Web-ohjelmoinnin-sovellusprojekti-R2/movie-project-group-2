@@ -146,6 +146,4 @@ describe('movie review API', () => {
     assert.deepEqual(cached.data, finnish.data)
     assert.equal(upstream.mock.callCount(), calls)
   })
-
-  test.todo('FR-07: share a review with a selected group once the review form and API support a group audience')
 })

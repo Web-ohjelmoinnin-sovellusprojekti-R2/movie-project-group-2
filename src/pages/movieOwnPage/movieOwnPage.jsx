@@ -207,7 +207,10 @@ export function MovieDetails({ movie, reviews, showCredits }) {
     return <CastAndCrew movie={movie} cast={cast} crew={crew} />
   }
 
-  const reviewState = reviews.length === 0 ? 'Ei arvosteluja vielä' : ''
+  let reviewStatus = null
+  if (reviews.length === 0) {
+    reviewStatus = <p>{t('movieOwnPage.noReviews')}</p>
+  }
 
   let poster
   if (movie.poster_path) {
@@ -322,11 +325,12 @@ export function MovieDetails({ movie, reviews, showCredits }) {
       </section>
 
       <section className="movie-reviews" aria-labelledby="movie-reviews-title">
-        <h2 className="movie-reviews-header">Arvostelut
-          <button type="button">
-              <Link to={`/Reviews/${movie.id}`} className="nav-link">Luo arvostelu</Link>
-          </button>
-        </h2>
+        <div className="movie-reviews-header">
+          <h2 id="movie-reviews-title">{t('movieOwnPage.reviews')}</h2>
+          <Link to={`/Reviews/${movie.id}`} className="movie-action">
+            {t('movieOwnPage.writeReview')}
+          </Link>
+        </div>
         <div>
           <ul className="movie-reviews-list">
             {reviews.map((review) => (
@@ -345,9 +349,7 @@ export function MovieDetails({ movie, reviews, showCredits }) {
            ))}</ul>
 
         </div>
-        <p>{reviewState}</p>
-        {/* <h2 id="movie-reviews-title">{t('movieOwnPage.reviews')}</h2>
-        <p>{t('movieOwnPage.noReviews')}</p> */}
+        {reviewStatus}
       </section>
     </article>
   )
