@@ -410,7 +410,31 @@
     }
   },
   "footer": {
-  "text": "Web Programming Project · Group 2 (2026)",
-  "tmdb": "Movie data by TMDB"
+    "text": "Web Programming Project · Group 2 (2026)",
+    "tmdb": "Movie data by TMDB"
+  },
+  "twoFA": {
+    "title": "Email verification",
+    "sendCode": "Send verification code",
+    "codeLabel": "Enter the verification code from your email:",
+    "submit": "Verify",
+    "success": "Verification successful!"
+  },
+  "resetPassword": {
+    "title": "Reset password",
+    "emailPlaceholder": "Enter your email...",
+    "sendCode": "Send verification code",
+    "codeLabel": "Enter the verification code from your email:",
+    "newPasswordLabel": "Enter your new password:",
+    "newPasswordPlaceholder": "Enter new password...",
+    "confirmPasswordPlaceholder": "Confirm new password...",
+    "submit": "Change password",
+    "success": "Password changed successfully!",
+    "errors": {
+      "invalidEmail": "Please enter a valid email address (e.g. example@mail.com)",
+      "emptyFields": "Please fill in all fields",
+      "Password has to be between 8-128 characters": "Password must be 8–128 characters",
+      "Password mismatch": "Passwords do not match"
+    }
   }
 }
