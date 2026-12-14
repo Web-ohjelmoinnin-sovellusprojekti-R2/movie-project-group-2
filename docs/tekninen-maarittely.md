@@ -82,6 +82,9 @@ flowchart LR
 
   - `/TwoFA` – Sähköposti varmennus 
 
+  - `/resetPassword` – Unohtuneen salasanan vaihto
+
+
  
 
 - **Suojatut reitit:** 
@@ -258,3 +261,7 @@ erDiagram
 | `POST` / `PUT` / `DELETE` | `/api/groups/:groupId/join` ja `.../members/:userId` | Ryhmään liittyminen sekä jäsenten ja ylläpitäjien hallinta | Kyllä |
 | `POST` / `GET` / `DELETE` | `/api/groups/:groupId/messages` | Ryhmächatin viestien haku, lähetys ja poisto | Kyllä |
 | `GET` / `POST` / `PUT` / `DELETE` | `/api/groups/:groupId/lists` | Ryhmän yhteisten elokuvalistojen hallinta | Kyllä |
+| `POST` | `/api/2fa` | Varmenteen luonti ja lähetys sähköpostiin | Ei |
+| `POST` | `/api/2fa-verification` | Käyttäjän syöttämän varmenteen tarkistus ja käyttäjän varmentaminen | Ei |
+| `POST` | `/api/reset-password` | Varmenteen luonti ja lähetys sähköpostiin | Ei |
+| `POST` | `/api/reset-verification` | Käyttäjän syöttämän varmenteen tarkistus ja uuden salasanan tallentaminen | Ei |
