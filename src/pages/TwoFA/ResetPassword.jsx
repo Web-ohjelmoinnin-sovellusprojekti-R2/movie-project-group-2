@@ -13,7 +13,7 @@ import { useLocation } from "react-router"
 // const [userCode, setUserCode] = useState({email:"", code:""});
 
 export default function resetPassword() {
-
+  const { t } = useTranslation();
   const {state} = useLocation();
   const [step, setStep] = useState(1);
   const [userCode, setUserCode] = useState("");
@@ -77,7 +77,7 @@ export default function resetPassword() {
     
       console.log(response.status)
       if(response.status===200){
-        setSuccess("Salasanan vaihto onnistui!")
+        setSuccess(t('resetPassword.success'))
 
         navigate('/login', {
         state: {
@@ -95,24 +95,24 @@ export default function resetPassword() {
 
   return(
     <div className="twofa-container">
-      <h1>Salasanan vaihto</h1>
+      <h1>{t('resetPassword.title')}</h1>
       {step === 1 ? (
       <form className="twofa-form">
-        <input type="text" className="twofa-form" onChange={(e) => {setEmail(e.target.value)}} placeholder="Syötä sähköposti..."/>
-        <button type="button" className="twofa-send-btn" onClick={() => {handleSubmit(); setSending(1);}}>Lähetä vahvistuskoodi</button>
-        {error}
+        <input type="text" className="twofa-form" onChange={(e) => {setEmail(e.target.value)}} placeholder={t('resetPassword.emailPlaceholder')}/>
+        <button type="button" className="twofa-send-btn" onClick={() => {handleSubmit(); setSending(1);}}>{t('resetPassword.sendCode')}</button>
+        {error && <p role="alert">{t(`resetPassword.errors.${error}`, { defaultValue: error })}</p>}
       </form>
       ) : (
         <>
       <form onSubmit={handleCheck} className="twofa-form">
-        <label>Kirjoita vahvistuskoodisi sähköpostista:</label>
+        <label>{t('resetPassword.codeLabel')}</label>
         <input type="text" onChange={(e) => {setUserCode(e.target.value)}}/>
-        <label>Kirjoita uusi salasanasi:</label>
-        <input type="text" onChange={(e) => {setPassword(e.target.value)}} placeholder="Kirjoita uusi salasana..."/>
-        <input type="text" onChange={(e) => {setRetypedPassword(e.target.value)}} placeholder="Vahvista uusi salasanasi..."/>
+        <label>{t('resetPassword.newPasswordLabel')}</label>
+        <input type="text" onChange={(e) => {setPassword(e.target.value)}} placeholder={t('resetPassword.newPasswordPlaceholder')}/>
+        <input type="text" onChange={(e) => {setRetypedPassword(e.target.value)}} placeholder={t('resetPassword.confirmPasswordPlaceholder')}/>
 
-        <input type="submit"/>
-        {error}
+        <input type="submit" value={t('resetPassword.submit')}/>
+        {error && <p role="alert">{t(`resetPassword.errors.${error}`, { defaultValue: error })}</p>}
       </form>
       {success}
       </>

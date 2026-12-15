@@ -13,7 +13,7 @@ import { useLocation } from "react-router"
 // const [userCode, setUserCode] = useState({email:"", code:""});
 
 export default function TwoFA({ userEmail = "" }) {
-
+  const { t } = useTranslation();
   const {state} = useLocation();
   const [userCode, setUserCode] = useState("");
   const [email, setEmail] = useState(state?.email)
@@ -54,7 +54,7 @@ export default function TwoFA({ userEmail = "" }) {
 
       console.log(response.status)
       if(response.status===200){
-        setSuccess("Vahvistus onnistui!")
+        setSuccess(t('twoFA.success'))
 
         navigate('/login', {
         state: {
@@ -72,13 +72,13 @@ export default function TwoFA({ userEmail = "" }) {
 // /api/2fa-verification
   return(
     <div className="twofa-container">
-      <h1>Sähköpostin vahvistus</h1>
+      <h1>{t('twoFA.title')}</h1>
       {/* <input type="text" className="twofa-form" onChange={(e) => {setUserCode(e.target.value)}}/> */}
-      <button type="button" className="twofa-send-btn" onClick={() => {handleSubmit(); setSending(1);}}>Lähetä vahvistuskoodi</button>
+      <button type="button" className="twofa-send-btn" onClick={() => {handleSubmit(); setSending(1);}}>{t('twoFA.sendCode')}</button>
       <form onSubmit={handleCheck} className="twofa-form">
-        <label>Kirjoita vahvistuskoodisi sähköpostista:</label>
+        <label>{t('twoFA.codeLabel')}</label>
         <input type="text" onChange={(e) => {setUserCode(e.target.value)}}/>
-        <input type="submit"/>
+        <input type="submit" value={t('twoFA.submit')} />
         {error}
       </form>
       {success}

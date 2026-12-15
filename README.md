@@ -54,7 +54,7 @@ Use Node.js 24 and run `npm ci` from the project root.
 
 The tests run without Docker or a TMDB key. The group permission tests cover membership and chat under `/api/groups/:id`.
 
-The review API tests cover rating validation, the 500-character limit, privacy, and rewatch status. Group-specific review sharing is marked TODO until the form and API support choosing a group.
+The review API tests cover rating validation, the 500-character limit, privacy, and rewatch status.
 
 ## Documentation
 

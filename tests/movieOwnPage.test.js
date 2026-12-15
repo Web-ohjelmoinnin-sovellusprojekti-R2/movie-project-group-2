@@ -7,6 +7,7 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { createServer } from 'vite'
 import english from '../src/locales/en.json' with { type: 'json' }
+import finnish from '../src/locales/fi.json' with { type: 'json' }
 
 describe('movie detail page', () => {
   const i18n = createInstance()
@@ -21,7 +22,10 @@ describe('movie detail page', () => {
   let MovieDetails
 
   before(async () => {
-    await i18n.init({ lng: 'en', resources: { en: { translation: english } } })
+    await i18n.init({
+      lng: 'en',
+      resources: { en: { translation: english }, fi: { translation: finnish } },
+    })
     vite = await createServer({
       configFile: false,
       envFile: false,
@@ -85,7 +89,22 @@ describe('movie detail page', () => {
     assert.ok(html.includes('No overview available.'))
     assert.ok(html.includes('No genres available.'))
     assert.ok(html.includes('No cast information available.'))
-    assert.ok(html.includes('Ei arvosteluja vielä'))
+    assert.match(html, /<h2 id="movie-reviews-title">Reviews<\/h2>/)
+    assert.match(html, /<a [^>]*href="\/Reviews\/42"[^>]*>Write a review<\/a>/)
+    assert.ok(html.includes('No reviews yet'))
+  })
+
+  test('shows Finnish labels when the page language changes to Finnish', async () => {
+    await i18n.changeLanguage('fi')
+    try {
+      const html = renderMovieDetails()
+
+      assert.match(html, /<h2 id="movie-reviews-title">Arvostelut<\/h2>/)
+      assert.match(html, /<a [^>]*href="\/Reviews\/42"[^>]*>Luo arvostelu<\/a>/)
+      assert.ok(html.includes('Ei arvosteluja vielä'))
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 
   test('shows up to six main cast members and links to the full credits', () => {
@@ -120,6 +139,7 @@ describe('movie detail page', () => {
     })
 
     assert.ok(html.includes('A great adventure.'))
+    assert.ok(!html.includes('No reviews yet'))
     assert.equal((html.match(/class="fa fa-star checked"/g) ?? []).length, 4)
     assert.ok(html.includes('href="/Reviews/42"'))
     assert.ok(html.includes('href="/movieownpage/42/lists"'))

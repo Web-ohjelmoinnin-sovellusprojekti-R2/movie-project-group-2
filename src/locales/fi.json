@@ -112,6 +112,7 @@
     "genres": "Genret",
     "mainCast": "Pääosanesittäjät",
     "reviews": "Arvostelut",
+    "writeReview": "Luo arvostelu",
     "noReviews": "Ei arvosteluja vielä"
   },
   "personOwnPage": {
@@ -409,7 +410,31 @@
     }
   },
   "footer": {
-  "text": "Web-ohjelmoinnin sovellusprojekti · Ryhmä 2 (2026)",
-  "tmdb": "Elokuvatiedot: TMDB"
+    "text": "Web-ohjelmoinnin sovellusprojekti · Ryhmä 2 (2026)",
+    "tmdb": "Elokuvatiedot: TMDB"
+  },
+  "twoFA": {
+    "title": "Sähköpostin vahvistus",
+    "sendCode": "Lähetä vahvistuskoodi",
+    "codeLabel": "Kirjoita vahvistuskoodisi sähköpostista:",
+    "submit": "Vahvista",
+    "success": "Vahvistus onnistui!"
+  },
+  "resetPassword": {
+    "title": "Salasanan vaihto",
+    "emailPlaceholder": "Syötä sähköposti...",
+    "sendCode": "Lähetä vahvistuskoodi",
+    "codeLabel": "Kirjoita vahvistuskoodisi sähköpostista:",
+    "newPasswordLabel": "Kirjoita uusi salasanasi:",
+    "newPasswordPlaceholder": "Kirjoita uusi salasana...",
+    "confirmPasswordPlaceholder": "Vahvista uusi salasanasi...",
+    "submit": "Vaihda salasana",
+    "success": "Salasanan vaihto onnistui!",
+    "errors": {
+      "invalidEmail": "Anna kelvollinen sähköpostiosoite (esim. esimerkki@mail.com)",
+      "emptyFields": "Täytä kaikki kentät",
+      "Password has to be between 8-128 characters": "Salasanan on oltava 8–128 merkkiä",
+      "Password mismatch": "Salasanat eivät täsmää"
+    }
   }
 }
